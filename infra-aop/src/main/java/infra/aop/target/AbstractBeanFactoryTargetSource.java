@@ -166,7 +166,7 @@ public abstract class AbstractBeanFactoryTargetSource implements TargetSource, B
   }
 
   /**
-   * Copy configuration from the other AbstractBeanFactoryBasedTargetSource
+   * Copy configuration from the other AbstractBeanFactoryTargetSource
    * object. Subclasses should override this if they wish to expose it.
    *
    * @param other object to copy configuration from
