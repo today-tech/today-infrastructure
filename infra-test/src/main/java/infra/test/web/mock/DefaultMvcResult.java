@@ -20,14 +20,16 @@ package infra.test.web.mock;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 import infra.core.Conventions;
 import infra.ui.ModelMap;
 import infra.util.Assert;
 import infra.util.concurrent.Future;
 import infra.web.BindingContext;
 import infra.web.HandlerInterceptor;
-import infra.web.ServerHttpExchange;
 import infra.web.RedirectModel;
+import infra.web.ServerHttpExchange;
 import infra.web.mock.MockAsyncContext;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
@@ -55,7 +57,7 @@ class DefaultMvcResult implements MvcResult {
 
   private @Nullable Object handler;
 
-  private HandlerInterceptor @Nullable [] interceptors;
+  private @Nullable List<HandlerInterceptor> interceptors;
 
   private @Nullable ModelAndView modelAndView;
 
@@ -98,12 +100,12 @@ class DefaultMvcResult implements MvcResult {
     return this.handler;
   }
 
-  public void setInterceptors(HandlerInterceptor @Nullable ... interceptors) {
+  public void setInterceptors(@Nullable List<HandlerInterceptor> interceptors) {
     this.interceptors = interceptors;
   }
 
   @Override
-  public HandlerInterceptor @Nullable [] getInterceptors() {
+  public @Nullable List<HandlerInterceptor> getInterceptors() {
     return this.interceptors;
   }
 

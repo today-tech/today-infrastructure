@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Locale;
 
 import infra.context.ApplicationContext;
+import infra.context.annotation.DependsOn;
 import infra.http.HttpHeaders;
 import infra.http.support.NettyHeaders;
 import infra.web.DispatcherHandler;
@@ -289,6 +290,7 @@ final class Http2ServerHttpExchange extends NettyServerHttpExchange implements R
     }
 
     @Override
+    @Deprecated
     public @Nullable Http2DataFrame readChunk(ChannelHandlerContext ctx) throws Exception {
       return readChunk(ctx.alloc());
     }

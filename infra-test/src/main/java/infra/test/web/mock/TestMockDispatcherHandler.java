@@ -23,15 +23,14 @@ import org.jspecify.annotations.Nullable;
 import java.io.Serial;
 
 import infra.context.ApplicationContext;
-import infra.web.HandlerInterceptor;
-import infra.web.ServerHttpExchange;
 import infra.web.HttpExchangeHolder;
 import infra.web.ReturnValueHandler;
+import infra.web.ServerHttpExchange;
 import infra.web.handler.HandlerExecutionChain;
 import infra.web.mock.MockDispatcherHandler;
-import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
+import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockUtils;
 import infra.web.mock.api.MockException;
 import infra.web.view.ModelAndView;
@@ -87,7 +86,7 @@ public final class TestMockDispatcherHandler extends MockDispatcherHandler {
     if (handler instanceof HandlerExecutionChain chain) {
       mvcResult.setHandler(chain.getRawHandler());
       var interceptors = chain.getInterceptors();
-      mvcResult.setInterceptors(interceptors.isEmpty() ? null : interceptors.toArray(HandlerInterceptor.EMPTY_ARRAY));
+      mvcResult.setInterceptors(interceptors);
     }
     else {
       mvcResult.setHandler(handler);

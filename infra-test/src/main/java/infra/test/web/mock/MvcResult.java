@@ -20,11 +20,13 @@ package infra.test.web.mock;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 import infra.core.Conventions;
 import infra.web.HandlerExceptionHandler;
 import infra.web.HandlerInterceptor;
-import infra.web.ServerHttpExchange;
 import infra.web.RedirectModel;
+import infra.web.ServerHttpExchange;
 import infra.web.mock.MockAsyncContext;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
@@ -77,7 +79,8 @@ public interface MvcResult {
    *
    * @return interceptors, or {@code null} if none were selected
    */
-  HandlerInterceptor @Nullable [] getInterceptors();
+  @Nullable
+  List<HandlerInterceptor> getInterceptors();
 
   /**
    * Return the {@code ModelAndView} prepared by the handler.

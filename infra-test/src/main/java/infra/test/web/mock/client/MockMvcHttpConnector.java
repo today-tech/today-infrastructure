@@ -43,7 +43,6 @@ import infra.http.reactive.ReactiveHttpInputMessage;
 import infra.http.reactive.client.ClientHttpConnector;
 import infra.http.reactive.client.ClientHttpRequest;
 import infra.http.reactive.client.ClientHttpResponse;
-import infra.util.Assert;
 import infra.test.mock.http.client.reactive.MockClientHttpRequest;
 import infra.test.mock.http.client.reactive.MockClientHttpResponse;
 import infra.test.mock.http.server.reactive.MockServerHttpRequest;
@@ -56,11 +55,12 @@ import infra.test.web.mock.request.MockMvcRequestBuilders;
 import infra.test.web.mock.request.MockRequestCustomizer;
 import infra.test.web.mock.result.MockMvcResultHandlers;
 import infra.test.web.reactive.server.MockServerClientHttpResponse;
+import infra.util.Assert;
 import infra.util.ObjectUtils;
 import infra.util.StringUtils;
 import infra.web.HandlerInterceptor;
-import infra.web.ServerHttpExchange;
 import infra.web.RedirectModel;
+import infra.web.ServerHttpExchange;
 import infra.web.mock.MockMemoryPart;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
@@ -269,7 +269,7 @@ public class MockMvcHttpConnector implements ClientHttpConnector {
     }
 
     @Override
-    public HandlerInterceptor @Nullable [] getInterceptors() {
+    public @Nullable List<HandlerInterceptor> getInterceptors() {
       return this.mvcResult.getInterceptors();
     }
 

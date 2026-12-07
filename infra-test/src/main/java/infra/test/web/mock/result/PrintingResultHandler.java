@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -40,8 +41,8 @@ import infra.util.ObjectUtils;
 import infra.validation.BindingResult;
 import infra.validation.Errors;
 import infra.web.HandlerInterceptor;
-import infra.web.ServerHttpExchange;
 import infra.web.RedirectModel;
+import infra.web.ServerHttpExchange;
 import infra.web.handler.method.HandlerMethod;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
@@ -188,7 +189,7 @@ public class PrintingResultHandler implements ResultHandler {
   /**
    * Print the handler.
    */
-  protected void printHandler(@Nullable Object handler, @Nullable HandlerInterceptor[] interceptors)
+  protected void printHandler(@Nullable Object handler, @Nullable List<HandlerInterceptor> interceptors)
           throws Exception {
 
     if (handler == null) {

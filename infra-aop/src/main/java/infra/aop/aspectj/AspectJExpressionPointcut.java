@@ -631,6 +631,7 @@ public class AspectJExpressionPointcut extends AbstractExpressionPointcut
     }
 
     @Override
+    @Deprecated
     public boolean couldMatchJoinPointsInType(Class someClass) {
       return (contextMatch(someClass) == FuzzyBoolean.YES);
     }
