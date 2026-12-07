@@ -2,7 +2,7 @@ plugins {
   id 'infra.building.runtimehints-agent'
 }
 
-description = "Context infrastructure"
+description = "Application contexts, component scanning, events, auto-configuration, and configuration property binding."
 
 dependencies {
   api(project(":infra-aop"))

@@ -2,7 +2,7 @@ plugins {
   id "java-library"
 }
 
-description = "Infra App Configuration Annotation Processor"
+description = "Annotation processor that generates configuration property metadata for IDEs and other tools."
 
 jar {
   manifest.attributes["Infra-App-Jar-Type"] = "annotation-processor"

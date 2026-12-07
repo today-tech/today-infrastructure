@@ -1,4 +1,4 @@
-description = "Infra Expression Language"
+description = "Expression language for evaluating and compiling expressions against Java objects."
 
 dependencies {
   api project(":infra-core")

@@ -4,7 +4,7 @@ plugins {
   id 'com.github.bjornvester.xjc' version '1.9.1'
 }
 
-description = "Infra Object/XML Marshalling"
+description = "Object-to-XML marshalling and unmarshalling APIs with JAXB and XStream adapters."
 
 xjc {
   xsdDir.set(layout.projectDirectory.dir("src/test/schema"))

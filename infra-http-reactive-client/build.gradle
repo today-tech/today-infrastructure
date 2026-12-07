@@ -1,6 +1,6 @@
 apply plugin: "java-test-fixtures"
 
-description = "Reactive HTTP clients and connectors"
+description = "Reactive HTTP client connectors for JDK HttpClient, Apache HttpComponents, and Reactor Netty."
 
 dependencies {
   api(project(":infra-http-reactive"))

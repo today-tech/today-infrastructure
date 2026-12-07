@@ -1,6 +1,6 @@
 apply plugin: "infra.maven-plugin"
 
-description = "Maven plugin for TODAY Infrastructure Applications"
+description = "Maven plugin for running, repackaging, and applying AOT processing to TODAY Infrastructure applications."
 
 dependencies {
 

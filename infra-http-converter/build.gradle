@@ -1,4 +1,4 @@
-description = "HTTP message converter infrastructure"
+description = "HTTP message converters for reading and writing request and response bodies in blocking HTTP exchanges."
 
 dependencies {
   api(project(":infra-http"))

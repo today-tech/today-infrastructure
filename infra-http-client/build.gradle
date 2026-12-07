@@ -1,4 +1,4 @@
-description = "TODAY Infrastructure HTTP Client"
+description = "Blocking HTTP request factories and interceptors, with transports for JDK HttpClient, Apache HttpComponents, and Reactor Netty."
 
 dependencies {
   api(project(":infra-http-client-support"))

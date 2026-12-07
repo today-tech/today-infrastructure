@@ -1,4 +1,4 @@
-description = 'Starter for Jackson'
+description = "Starter for Jackson mapper auto-configuration and customization."
 
 dependencies {
   api project(':infra-starter')

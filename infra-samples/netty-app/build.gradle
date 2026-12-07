@@ -1,4 +1,4 @@
-description = "Netty Demo"
+description = "Sample Web MVC application running on the embedded Netty server."
 
 apply plugin: 'application'
 

@@ -1,4 +1,4 @@
-description = "Infra application Jackson integration"
+description = "Jackson mapper auto-configuration, customization, and component registration."
 
 dependencies {
   api("tools.jackson.core:jackson-databind")

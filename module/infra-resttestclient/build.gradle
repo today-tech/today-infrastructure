@@ -1,4 +1,4 @@
-description = "Infra application RestTestClient integration"
+description = "Auto-configuration for RestTestClient and TestRestTemplate in application tests."
 
 dependencies {
   api(project(":infra-app"))

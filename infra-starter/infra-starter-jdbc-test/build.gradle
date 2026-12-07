@@ -1,4 +1,4 @@
-description = "Starter for testing JDBC with the HikariCP connection pool"
+description = "Starter for JDBC test slices and test database configuration."
 
 dependencies {
   api project(':infra-starter:infra-starter-jdbc')

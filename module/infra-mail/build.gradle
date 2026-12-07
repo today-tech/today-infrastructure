@@ -1,4 +1,4 @@
-description = 'Infra Mail Support'
+description = "Email and MIME message sending with Jakarta Mail and mail sender auto-configuration."
 
 dependencies {
   api(project(":infra-beans"))

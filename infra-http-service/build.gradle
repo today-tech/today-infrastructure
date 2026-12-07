@@ -1,4 +1,4 @@
-description = "HTTP service infrastructure"
+description = "Declarative HTTP clients built from annotated service interfaces, with support for client groups."
 
 dependencies {
   api(project(":infra-http"))

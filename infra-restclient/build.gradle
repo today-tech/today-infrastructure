@@ -1,4 +1,4 @@
-description = "Web Client (RestClient) infrastructure"
+description = "Blocking HTTP client APIs and auto-configuration for RestClient and RestTemplate."
 
 dependencies {
   api(project(":infra-http"))

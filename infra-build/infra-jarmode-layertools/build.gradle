@@ -3,7 +3,7 @@ plugins {
   id "infra.building.conventions"
 }
 
-description = "Infra Layers Tools"
+description = "JAR mode for listing and extracting layers from executable application archives."
 
 dependencies {
   implementation(project(":infra-build:infra-app-loader"))

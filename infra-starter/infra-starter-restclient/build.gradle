@@ -1,4 +1,4 @@
-description = "Starter using blocking HTTP clients (RestClient, RestTemplate and HTTP Service Clients)"
+description = "Starter for blocking HTTP clients with RestClient, RestTemplate, and Jackson support."
 
 dependencies {
 	api(project(":infra-starter"))

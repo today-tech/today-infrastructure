@@ -1,4 +1,4 @@
-description = "Infra application GSON integration"
+description = "Gson auto-configuration and builder customization for JSON serialization and deserialization."
 
 dependencies {
   api(project(":infra-context"))

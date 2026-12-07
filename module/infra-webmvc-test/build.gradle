@@ -3,7 +3,7 @@ plugins {
   id "java-test-fixtures"
 }
 
-description = "Infra Web MVC Test"
+description = "Web MVC test slices and auto-configuration for MockMvc."
 
 dependencies {
   api(project(":infra-context"))

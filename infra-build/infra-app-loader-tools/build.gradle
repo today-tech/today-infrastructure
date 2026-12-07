@@ -3,7 +3,7 @@ plugins {
   id "infra.building.conventions"
 }
 
-description = "Infra Application Loader Tools"
+description = "Build-time tools for repackaging applications into executable archives and defining archive layers."
 
 def generatedResources = "$buildDir/generated-resources/main"
 

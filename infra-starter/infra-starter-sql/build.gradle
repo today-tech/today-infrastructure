@@ -1,4 +1,4 @@
-description = "Starter Infra SQL"
+description = "Starter for initializing JDBC databases from SQL scripts."
 
 dependencies {
   api project(':infra-starter')

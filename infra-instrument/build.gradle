@@ -1,4 +1,4 @@
-description = "Infra Instrument"
+description = "Java agent that exposes JVM Instrumentation for load-time weaving."
 
 jar {
   manifest.attributes["Agent-Class"] = "infra.instrument.InstrumentationSavingAgent"

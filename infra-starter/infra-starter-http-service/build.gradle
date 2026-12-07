@@ -1,4 +1,4 @@
-description = 'Starter for HTTP Service Interface Clients.'
+description = "Starter for declarative HTTP service clients backed by RestClient."
 
 dependencies {
   api project(':infra-http-service')

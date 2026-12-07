@@ -1,4 +1,4 @@
-description = "Infra Flyway integration"
+description = "Flyway auto-configuration for database schema migrations."
 
 apply plugin: "infra.building.docker-test"
 

@@ -1,4 +1,4 @@
-description = 'Starter for using Netty as the embedded container.'
+description = "Starter for the embedded Netty web server used by Web MVC applications."
 
 dependencies {
   api project(':infra-starter')

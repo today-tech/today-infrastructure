@@ -1,4 +1,4 @@
-description = "Infra application starter"
+description = "Starter for bootstrapping TODAY Infrastructure applications."
 
 dependencies {
   api project(':infra-app')

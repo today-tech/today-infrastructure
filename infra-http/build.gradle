@@ -1,6 +1,6 @@
 apply plugin: "java-test-fixtures"
 
-description = "HTTP infrastructure"
+description = "Shared HTTP types for headers, cookies, methods, status codes, media types, and messages."
 
 dependencies {
   api(project(":infra-core"))

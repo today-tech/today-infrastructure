@@ -1,4 +1,4 @@
-description = "Testing infrastructure"
+description = "Application context and integration testing with TestContext, MockMvc, and HTTP test clients."
 
 dependencies {
   api(project(":infra-core"))

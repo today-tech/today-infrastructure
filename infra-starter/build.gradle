@@ -1,4 +1,4 @@
-description = "Infrastructure starters parent"
+description = "Base starter providing the core APIs shared by TODAY Infrastructure starters."
 
 dependencies {
   api project(':infra-core')

@@ -1,4 +1,4 @@
-description = "Web MVC infrastructure"
+description = "Web MVC request dispatch, annotated controllers, functional routing, and view rendering."
 
 apply plugin: "infra.building.multiReleaseJar"
 

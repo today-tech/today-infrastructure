@@ -1,4 +1,4 @@
-description = "TODAY Infrastructure (Bill of Materials)"
+description = "Bill of materials (BOM) for aligning TODAY Infrastructure module and starter versions."
 
 apply plugin: 'java-platform'
 apply from: "$rootDir/gradle/publications.gradle"

@@ -1,4 +1,4 @@
-description = "Starter for using Groovy Templates"
+description = "Starter for rendering Groovy Markup Templates, including Web MVC views."
 
 dependencies {
 	api(project(":infra-starter"))

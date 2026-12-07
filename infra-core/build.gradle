@@ -1,7 +1,7 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import infra.building.shadow.ShadowSource
 
-description = "Core infrastructure Technologies"
+description = "Core APIs for resources, type conversion, reflection, bytecode generation, and AOT runtime hints."
 
 apply plugin: "infra.building.multiReleaseJar"
 

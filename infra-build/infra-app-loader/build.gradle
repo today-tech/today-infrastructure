@@ -3,7 +3,7 @@ plugins {
   id "infra.building.conventions"
 }
 
-description = "TODAY Infrastructure Application Loader"
+description = "Runtime launcher for executable JAR and WAR archives with nested dependencies."
 
 dependencies {
   compileOnly(project(":infra-core"))

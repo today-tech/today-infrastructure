@@ -1,4 +1,4 @@
-description = "HTTP Reactive Codec infrastructure"
+description = "Reactive HTTP message readers and writers for JSON, multipart data, and other formats."
 
 dependencies {
   api(project(":infra-http-reactive"))

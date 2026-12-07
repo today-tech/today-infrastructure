@@ -1,4 +1,4 @@
-description = "Infra Aspects"
+description = "AspectJ aspects for transaction management, caching, and asynchronous execution."
 
 apply plugin: "io.freefair.aspectj"
 

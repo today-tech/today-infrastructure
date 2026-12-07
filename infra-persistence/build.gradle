@@ -1,4 +1,4 @@
-description = 'Infra simple persistence lib'
+description = "Lightweight JDBC persistence with entity mapping, query construction, and auditing."
 
 dependencies {
   api(project(":infra-tx"))

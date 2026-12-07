@@ -1,4 +1,4 @@
-description = "Infra Mariadb4j Support"
+description = "MariaDB4j integration for configuring and running an embedded MariaDB server."
 
 dependencies {
   api project(":infra-context")

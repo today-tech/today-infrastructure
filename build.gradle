@@ -139,7 +139,7 @@ configure(moduleProjects) {
 }
 
 configure(rootProject) {
-  description = "TODAY Infrastructure"
+  description = "TODAY Infrastructure, a modular Java framework for building and testing applications."
   apply plugin: 'infra.building.api-diff'
   apply plugin: "cn.infra-tech.maven-central-publishing"
 

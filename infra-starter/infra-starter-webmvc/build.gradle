@@ -1,4 +1,4 @@
-description = 'Starter for building web, including RESTful, applications using Web MVC.'
+description = "Starter for Web MVC applications and REST APIs with Jackson message conversion."
 
 dependencies {
   api project(':infra-starter:infra-starter-jackson')

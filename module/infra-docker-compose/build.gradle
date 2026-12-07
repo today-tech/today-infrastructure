@@ -4,7 +4,7 @@ plugins {
 	id "infra.building.docker-test"
 }
 
-description = "Infra Docker Compose"
+description = "Docker Compose integration for managing service lifecycles and discovering connection details."
 
 dependencies {
 	api(project(":infra-context"))

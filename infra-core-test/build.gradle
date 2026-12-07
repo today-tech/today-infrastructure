@@ -2,7 +2,7 @@ plugins {
   id 'infra.building.runtimehints-agent'
 }
 
-description = "Infra Core Test"
+description = "Test utilities for on-the-fly Java compilation, generated code, and AOT runtime hint verification."
 
 dependencies {
   api(project(":infra-core"))

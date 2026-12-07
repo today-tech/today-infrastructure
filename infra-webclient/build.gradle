@@ -1,4 +1,4 @@
-description = "Reactive Web Client (WebClient) infrastructure"
+description = "Fluent reactive HTTP client API and auto-configuration for WebClient."
 
 dependencies {
   api(project(":infra-http-reactive-client"))

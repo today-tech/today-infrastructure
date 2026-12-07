@@ -1,4 +1,4 @@
-description = 'Infra Context Support'
+description = "Transaction-aware cache decorators and cache manager support."
 
 dependencies {
   api(project(":infra-context"))

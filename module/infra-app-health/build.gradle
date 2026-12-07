@@ -1,4 +1,4 @@
-description = "Infra application Health"
+description = "Application health indicators and contributor registries, with availability and disk space checks."
 
 dependencies {
   compileOnly("com.google.code.findbugs:jsr305")

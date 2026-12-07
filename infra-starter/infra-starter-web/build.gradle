@@ -1,4 +1,4 @@
-description = 'Starter for building web, including RESTful, applications using Web API.'
+description = "Starter for shared web APIs, including request mapping, data binding, and error responses."
 
 dependencies {
   api project(':infra-web')

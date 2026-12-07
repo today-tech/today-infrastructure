@@ -1,4 +1,4 @@
-description = 'Starter for Transaction'
+description = "Starter for declarative and programmatic transaction management."
 
 dependencies {
   api project(":infra-context")

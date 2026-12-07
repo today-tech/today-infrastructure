@@ -1,4 +1,4 @@
-description = "Mock test fixtures for web"
+description = "Mock Web MVC requests, responses, sessions, and application contexts for tests without a running server."
 
 dependencies {
   implementation(project(":infra-web"))

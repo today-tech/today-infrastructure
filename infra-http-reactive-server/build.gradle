@@ -1,6 +1,6 @@
 apply plugin: "java-test-fixtures"
 
-description = "Reactive HTTP server abstractions"
+description = "Reactive HTTP server request, response, and handler contracts."
 
 dependencies {
   api(project(":infra-http-reactive"))

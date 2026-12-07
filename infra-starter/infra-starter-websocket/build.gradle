@@ -1,4 +1,4 @@
-description = "Starter for building WebSocket applications using Infra MVC WebSocket support"
+description = "Starter for WebSocket endpoints and handlers in Web MVC applications."
 
 dependencies {
   api project(':infra-starter:infra-starter-webmvc')

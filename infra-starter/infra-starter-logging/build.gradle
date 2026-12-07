@@ -1,4 +1,4 @@
-description = "Starter for logging default logging"
+description = "Starter for the default application logging stack, based on SLF4J and Logback."
 
 dependencies {
   api project(':infra-starter')

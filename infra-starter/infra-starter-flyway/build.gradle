@@ -1,4 +1,4 @@
-description = "Starter for using Flyway database migrations"
+description = "Starter for database schema migrations with Flyway."
 
 dependencies {
   api project(':infra-starter')

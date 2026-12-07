@@ -4,7 +4,7 @@ plugins {
   id "infra.building.docker-test"
 }
 
-description = "Infra JDBC Test"
+description = "JDBC test slices, test database replacement, and Testcontainers connection details."
 
 dependencies {
   api(project(":infra-app"))

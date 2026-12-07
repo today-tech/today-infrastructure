@@ -1,4 +1,4 @@
-description = 'Starter Web MVC Test.'
+description = "Starter for Web MVC test slices, MockMvc, and RestTestClient."
 
 dependencies {
   api project(':infra-starter:infra-starter-webmvc')

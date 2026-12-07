@@ -1,4 +1,4 @@
-description = "Transaction infrastructure"
+description = "Declarative and programmatic transaction management for imperative and reactive applications."
 
 dependencies {
   api(project(":infra-beans"))

@@ -1,4 +1,4 @@
-description = "Samples Web API"
+description = "Sample controllers and WebSocket configuration used by the Netty demo application."
 
 apply plugin: "java-library"
 

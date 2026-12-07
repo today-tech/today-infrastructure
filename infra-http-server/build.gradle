@@ -1,4 +1,4 @@
-description = "TODAY Infrastructure HTTP Server Abstractions"
+description = "Server-side HTTP request, response, and path abstractions."
 
 dependencies {
   api(project(":infra-core"))

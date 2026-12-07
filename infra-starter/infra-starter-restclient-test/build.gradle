@@ -1,4 +1,4 @@
-description = "Starter for testing Infra blocking HTTP clients (RestClient, RestTemplate and HTTP Service Clients)"
+description = "Starter for testing RestClient and RestTemplate with a mock HTTP server."
 
 dependencies {
 	api(project(":infra-starter:infra-starter-restclient"))

@@ -2,7 +2,7 @@ plugins {
   id "java-library"
 }
 
-description = "TODAY Infrastructure Annotation config Annotation Processor"
+description = "Annotation processor that generates metadata for filtering auto-configuration candidates."
 
 jar {
   manifest.attributes["Infra-App-Jar-Type"] = "annotation-processor"

@@ -1,4 +1,4 @@
-description = "WebSocket infrastructure API, provides default netty implementation"
+description = "WebSocket client and server APIs, handler registration, and Netty integration."
 
 dependencies {
   api(project(":infra-context"))

@@ -1,4 +1,4 @@
-description = "Infra Integration Tests"
+description = "Integration tests that exercise TODAY Infrastructure modules together."
 
 sourceSets.test.java.srcDir rootProject.file('infra-docs/modules/ROOT/examples/data-access/persistence/scrolling')
 

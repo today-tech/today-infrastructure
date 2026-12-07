@@ -1,4 +1,4 @@
-description = 'Infra Test Support'
+description = "Reusable test utilities for assertions, classpath manipulation, process checks, and container fixtures."
 
 dependencies {
   api project(':infra-test')

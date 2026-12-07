@@ -1,4 +1,4 @@
-description = "Web infrastructure API"
+description = "Shared web APIs for handler methods, request mapping, data binding, and error responses."
 
 configurations {
   testFixturesAnnotationProcessor.extendsFrom(dependencyManagement)

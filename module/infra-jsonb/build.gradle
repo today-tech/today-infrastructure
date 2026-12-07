@@ -1,4 +1,4 @@
-description = "Infra application JSONB integration"
+description = "Jakarta JSON Binding (JSON-B) auto-configuration with Yasson."
 
 dependencies {
   api("jakarta.json.bind:jakarta.json.bind-api")

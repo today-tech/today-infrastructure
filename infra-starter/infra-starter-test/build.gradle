@@ -1,4 +1,4 @@
-description = "Starter for testing Infra applications with libraries including JUnit Jupiter, Hamcrest and Mockito"
+description = "Starter for application testing with the Infra TestContext framework, JUnit Jupiter, AssertJ, and Mockito."
 
 dependencies {
   api project(':infra-core')

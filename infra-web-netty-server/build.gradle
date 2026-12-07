@@ -1,6 +1,6 @@
 apply plugin: "java-test-fixtures"
 
-description = "Netty web server implementation"
+description = "Embedded Netty web server with HTTP/1.1 and HTTP/2 support for Web MVC."
 
 dependencies {
   api project(":infra-webmvc")

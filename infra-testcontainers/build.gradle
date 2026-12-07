@@ -4,7 +4,7 @@ plugins {
   id "infra.building.docker-test"
 }
 
-description = "Infra Testcontainers Support"
+description = "Testcontainers integration for container lifecycle management and automatic service connections."
 
 dependencies {
   api(project(":infra-context"))

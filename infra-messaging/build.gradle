@@ -1,4 +1,4 @@
-description = "Infra Messaging"
+description = "Message channels, converters, and annotation-driven handlers, with STOMP and RSocket support."
 
 apply plugin: "com.google.protobuf"
 

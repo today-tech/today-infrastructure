@@ -1,4 +1,4 @@
-description = 'Starter for logging using Logback'
+description = "Starter for Logback logging with a bridge from Java Util Logging to SLF4J."
 
 dependencies {
   api project(':infra-starter')

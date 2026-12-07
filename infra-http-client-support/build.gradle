@@ -1,4 +1,4 @@
-description = "Shared HTTP client settings and transport builders"
+description = "Shared HTTP client settings and transport builders for blocking and reactive clients."
 
 dependencies {
   api(project(":infra-http"))

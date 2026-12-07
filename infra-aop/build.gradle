@@ -1,4 +1,4 @@
-description = "AOP infrastructure"
+description = "Proxy-based aspect-oriented programming with advisors, pointcuts, interceptors, and AspectJ integration."
 
 dependencies {
   api(project(":infra-beans"))

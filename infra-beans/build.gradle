@@ -1,4 +1,4 @@
-description = "Beans infrastructure"
+description = "Bean definitions, dependency injection, and lifecycle management through the BeanFactory API."
 
 dependencies {
   api(project(":infra-core"))

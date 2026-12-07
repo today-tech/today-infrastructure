@@ -1,6 +1,6 @@
 apply plugin: "java-test-fixtures"
 
-description = "Infra Web common API"
+description = "Shared web utilities for URI construction, URI templates, and client-side API versioning."
 
 dependencies {
   api(project(":infra-core"))

@@ -1,4 +1,4 @@
-description = "Infra freemarker integration"
+description = "FreeMarker template engine auto-configuration and Web MVC view integration."
 
 dependencies {
   api 'org.freemarker:freemarker'

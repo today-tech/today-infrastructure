@@ -1,4 +1,4 @@
-description = "Shared reactive HTTP messages"
+description = "Shared reactive HTTP input and output message contracts for streaming request and response bodies."
 
 dependencies {
   api(project(":infra-core"))

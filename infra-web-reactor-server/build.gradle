@@ -1,4 +1,4 @@
-description = "Infra application reactor netty integration"
+description = "Embedded Reactor Netty web server and adapter for reactive HTTP handlers."
 
 dependencies {
   api project(":infra-http-reactive-server")

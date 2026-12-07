@@ -1,4 +1,4 @@
-description = 'Infra JCache'
+description = "JCache (JSR-107) integration for cache managers and annotation-driven caching."
 
 dependencies {
   api(project(":infra-beans"))

@@ -1,4 +1,4 @@
-description = "Starter for using aspect-oriented programming with AspectJ"
+description = "Starter for reading and writing JSON with Jakarta JSON Binding (JSON-B) and Yasson."
 
 dependencies {
   api(project(":infra-starter"))

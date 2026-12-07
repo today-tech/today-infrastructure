@@ -1,6 +1,6 @@
 apply plugin: "java-test-fixtures"
 
-description = 'JDBC infrastructure'
+description = "JDBC data access with JdbcTemplate, JdbcClient, data source configuration, and SQL exception translation."
 
 dependencies {
 

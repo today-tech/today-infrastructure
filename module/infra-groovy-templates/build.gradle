@@ -1,4 +1,4 @@
-description = "Infra Groovy Templates integration"
+description = "Groovy Markup Template engine auto-configuration and Web MVC view integration."
 
 dependencies {
   api("org.apache.groovy:groovy-templates")

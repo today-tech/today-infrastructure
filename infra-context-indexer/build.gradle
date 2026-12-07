@@ -1,4 +1,4 @@
-description = "Infra Context Indexer"
+description = "Annotation processor that generates a component index for classpath scanning."
 
 dependencies {
   api(project(":infra-core"))

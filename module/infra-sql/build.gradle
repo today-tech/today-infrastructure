@@ -3,7 +3,7 @@ plugins {
   id "java-test-fixtures"
 }
 
-description = "Infra SQL"
+description = "Script-based database initialization and ordering of beans that depend on database setup."
 
 dependencies {
   api(project(":infra-context"))
