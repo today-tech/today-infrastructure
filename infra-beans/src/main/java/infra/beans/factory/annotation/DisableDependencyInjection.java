@@ -21,11 +21,27 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+import infra.beans.factory.DependenciesBeanPostProcessor;
+import infra.beans.factory.config.BeanDefinition;
+
 /**
- * Disable dependency-injection
+ * Disables dependency injection into a single bean after instantiation.
  *
- * @author <a href="https://github.com/TAKETODAY">Harry Yang 2021/11/23 22:06</a>
+ * <p>Apply this annotation to a component class or to a bean factory method.
+ * On a factory method, it applies to the returned bean. On a configuration class,
+ * it applies to the configuration bean itself. Use {@link DisableAllDependencyInjection}
+ * to also cover beans defined by the configuration's factory methods.
+ *
+ * <p>The container skips {@link DependenciesBeanPostProcessor} callbacks for the
+ * affected bean, including {@link Autowired @Autowired} field and method injection.
+ * Constructor and factory method arguments are still resolved as usual.
+ * {@link EnableDependencyInjection} takes precedence for the same bean.
+ *
+ * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
+ * @see BeanDefinition#isEnableDependencyInjection()
+ * @see DisableAllDependencyInjection
+ * @see EnableDependencyInjection
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ ElementType.TYPE, ElementType.METHOD })

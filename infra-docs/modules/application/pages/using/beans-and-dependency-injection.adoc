@@ -74,3 +74,5 @@ public class MyAccountService implements AccountService {
 ----
 
 TIP: 构造器注入使依赖字段可以声明为 `final`，明确表示它们在构造后不会重新赋值。
+
+如果需要跳过特定 Bean 的字段或方法注入，请参阅 xref:ROOT:core/beans/annotation-config.adoc#beans-disable-dependency-injection[控制实例化后的依赖注入]。

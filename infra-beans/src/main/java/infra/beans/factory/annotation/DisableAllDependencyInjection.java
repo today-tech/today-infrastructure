@@ -21,38 +21,40 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-import infra.beans.factory.support.DependencyResolvingStrategy;
-
 /**
- * Disable dependency-injection for all the factory method bean
+ * Disables dependency injection after instantiation for a configuration bean and for
+ * beans created by its factory methods, including those in nested configuration classes.
+ *
+ * <p>Apply this annotation to a configuration class to set the default for those beans.
+ * Use {@link EnableDependencyInjection} on a configuration class or a factory method
+ * to re-enable injection for that bean only. To disable injection for a single bean,
+ * use {@link DisableDependencyInjection} on its class or factory method.
+ *
+ * <p>For example, {@code firstService} skips field and method injection, while
+ * {@code secondService} retains it:
+ *
  * <pre>{@code
  * @Configuration
- * @DisableDependencyInjection
  * @DisableAllDependencyInjection
- * class Config {
+ * class ServiceConfiguration {
  *
- *   @Singleton
- *   Bean bean() {
- *     return new Bean();
+ *   @Component
+ *   FirstService firstService() {
+ *     return new FirstService();
  *   }
  *
- *   @Singleton
- *   @DisableDependencyInjection
- *   Bean bean() {
- *     return new Bean();
- *   }
- *
- *   @Autowired
- *   void bean(Bean bean) {
- *    // Autowired ignored because @DisableDependencyInjection on class
- *    // all DependencyResolvingStrategy disabled
+ *   @Component
+ *   @EnableDependencyInjection
+ *   SecondService secondService() {
+ *     return new SecondService();
  *   }
  * }
  * }</pre>
  *
- * @author <a href="https://github.com/TAKETODAY">Harry Yang 2021/11/23 22:06</a>
- * @see DependencyResolvingStrategy
+ * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
+ * @see DisableDependencyInjection
+ * @see EnableDependencyInjection
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ ElementType.TYPE, ElementType.METHOD })

@@ -63,5 +63,17 @@ xref:core/beans/dependencies/factory-autowire.adoc[`自动装配协作者`]相�
 xref:web/webmvc/mvc-core.adoc[The DispatcherHandler]。
 ====
 
+[[beans-disable-dependency-injection]]
+== 控制实例化后的依赖注入
 
+使用 `infra.beans.factory.annotation` 包中的注解，可以按 Bean 或配置类关闭实例化后的依赖注入：
+
+* `@DisableDependencyInjection` 作用于单个 Bean。标在组件类（包括配置类）上时，作用于该类对应的 Bean；标在 `@Component` 工厂方法上时，作用于该方法返回的 Bean。
+* `@DisableAllDependencyInjection` 标在配置类上时，作用于配置类自身及其工厂方法创建的 Bean，也覆盖嵌套配置类及其工厂方法创建的 Bean。
+* `@EnableDependencyInjection` 可以在组件类、配置类或工厂方法上为对应的 Bean 恢复注入。标在配置类上只恢复该配置 Bean 的注入；若要为某个工厂方法返回的 Bean 恢复注入，应标在该方法上。
+
+这些设置控制的是 Bean 创建后由依赖注入后处理器执行的注入，例如 `@Autowired` 字段和方法注入。
+构造器和工厂方法的参数仍按常规规则解析，受影响的 Bean 仍可以作为依赖注入到其他 Bean。
+
+为自动配置设置这一默认行为，请参阅 xref:application:features/developing-auto-configuration.adoc#features.developing-auto-configuration.disable-di[关闭自动配置 Bean 的实例化后注入]。
 

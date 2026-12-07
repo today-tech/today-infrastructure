@@ -23,30 +23,46 @@ import java.lang.annotation.Target;
 
 import infra.beans.factory.annotation.DisableAllDependencyInjection;
 import infra.beans.factory.annotation.DisableDependencyInjection;
+import infra.beans.factory.annotation.EnableDependencyInjection;
 import infra.context.annotation.AnnotationBeanNameGenerator;
-import infra.context.annotation.AnnotationConfigApplicationContext;
 import infra.context.annotation.Conditional;
 import infra.context.annotation.Configuration;
 import infra.context.condition.ConditionalOnClass;
 import infra.context.condition.ConditionalOnMissingBean;
 import infra.core.annotation.AliasFor;
+import infra.stereotype.Component;
 import infra.util.InfraStrategies;
 
 /**
- * Indicates that a class provides configuration that can be automatically applied by
- * Infra Unify. Auto-configuration classes are regular
- * {@link Configuration @Configuration} with the exception that
- * {@literal Configuration#proxyBeanMethods() proxyBeanMethods} is always {@code false}.
- * <p>
- * They are located using {@link ImportCandidates} and the {@link InfraStrategies}
- * mechanism (keyed against {@link EnableAutoConfiguration}).
- * <p>
- * Generally auto-configuration classes are marked as {@link Conditional @Conditional}
- * (most often using {@link ConditionalOnClass @ConditionalOnClass} and
- * {@link ConditionalOnMissingBean @ConditionalOnMissingBean} annotations).
+ * Marks an auto-configuration class that disables dependency injection after
+ * instantiation. It combines {@link DisableDependencyInjection} for the configuration
+ * bean itself with {@link DisableAllDependencyInjection} to extend that default to
+ * beans created by its {@link Component @Component} factory methods and to nested
+ * configuration classes and their factory methods.
+ *
+ * <p>On a component factory method, this annotation disables dependency injection
+ * into the returned bean. Constructor and factory method arguments are still resolved
+ * as usual. Use {@link EnableDependencyInjection @EnableDependencyInjection} on a
+ * configuration class or a factory method to re-enable injection for the corresponding bean.
+ *
+ * <p>As with {@link AutoConfiguration @AutoConfiguration},
+ * {@link Configuration#proxyBeanMethods() proxyBeanMethods} is set to {@code false}.
+ * {@link EnableAutoConfiguration @EnableAutoConfiguration} discovers candidates listed
+ * in {@code META-INF/config/infra.context.annotation.config.AutoConfiguration.imports}
+ * via {@link ImportCandidates} or registered under {@link EnableAutoConfiguration}
+ * via {@link InfraStrategies}.
+ *
+ * <p>Auto-configuration classes typically use {@link Conditional @Conditional} annotations
+ * such as {@link ConditionalOnClass @ConditionalOnClass} and
+ * {@link ConditionalOnMissingBean @ConditionalOnMissingBean}.
+ * The ordering attributes affect the order in which bean definitions are registered,
+ * not the order in which beans are created.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
+ * @see AutoConfiguration
+ * @see DisableDependencyInjection
+ * @see DisableAllDependencyInjection
  */
 @Configuration(proxyBeanMethods = false)
 @AutoConfigureBefore
@@ -58,50 +74,59 @@ import infra.util.InfraStrategies;
 public @interface DisableDIAutoConfiguration {
 
   /**
-   * Explicitly specify the name of the Framework bean definition associated with the
-   * {@code @AutoConfiguration} class. If left unspecified (the common case), a bean
-   * name will be automatically generated.
-   * <p>
-   * The custom name applies only if the {@code @AutoConfiguration} class is picked up
-   * via component scanning or supplied directly to an
-   * {@link AnnotationConfigApplicationContext}. If the {@code @AutoConfiguration} class
-   * is registered as a traditional XML bean definition, the name/id of the bean element
-   * will take precedence.
+   * Suggests a bean name for the configuration class itself. If no name is specified,
+   * the applicable bean name generator supplies one.
    *
-   * @return the explicit component name, if any (or empty String otherwise)
+   * <p>Alias for {@link Configuration#value()}.
+   *
+   * @return the suggested bean name, or an empty string to use the generated name
    * @see AnnotationBeanNameGenerator
    */
   @AliasFor(annotation = Configuration.class)
   String value() default "";
 
   /**
-   * The auto-configure classes that should have not yet been applied.
+   * Auto-configuration classes that should be applied after this one, if present
+   * among the candidates.
    *
-   * @return the classes
+   * <p>Use {@link #beforeName()} to refer to a class by name instead.
+   *
+   * @return the classes to apply after this auto-configuration
    */
   @AliasFor(annotation = AutoConfigureBefore.class, attribute = "value")
   Class<?>[] before() default {};
 
   /**
-   * The names of the auto-configure classes that should have not yet been applied.
+   * Fully qualified names of auto-configuration classes that should be applied after
+   * this one, if present among the candidates.
    *
-   * @return the class names
+   * <p>For a nested class, use its binary name, for example
+   * {@code com.example.Outer$NestedAutoConfiguration}.
+   *
+   * @return the names of the classes to apply after this auto-configuration
    */
   @AliasFor(annotation = AutoConfigureBefore.class, attribute = "name")
   String[] beforeName() default {};
 
   /**
-   * The auto-configure classes that should have already been applied.
+   * Auto-configuration classes that should be applied before this one, if present
+   * among the candidates.
    *
-   * @return the classes
+   * <p>Use {@link #afterName()} to refer to a class by name instead.
+   *
+   * @return the classes to apply before this auto-configuration
    */
   @AliasFor(annotation = AutoConfigureAfter.class, attribute = "value")
   Class<?>[] after() default {};
 
   /**
-   * The names of the auto-configure classes that should have already been applied.
+   * Fully qualified names of auto-configuration classes that should be applied before
+   * this one, if present among the candidates.
    *
-   * @return the class names
+   * <p>For a nested class, use its binary name, for example
+   * {@code com.example.Outer$NestedAutoConfiguration}.
+   *
+   * @return the names of the classes to apply before this auto-configuration
    */
   @AliasFor(annotation = AutoConfigureAfter.class, attribute = "name")
   String[] afterName() default {};
