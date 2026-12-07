@@ -1,5 +1,0 @@
-description = "Starter for shared web APIs, including request mapping, data binding, and error responses."
-
-dependencies {
-  api project(':infra-web')
-}

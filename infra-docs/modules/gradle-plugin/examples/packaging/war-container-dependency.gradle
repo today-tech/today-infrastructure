@@ -7,7 +7,7 @@ apply plugin: 'io.spring.dependency-management'
 
 // tag::dependencies[]
 dependencies {
-  implementation('cn.infra-tech:infra-starter-web')
+  implementation('cn.infra-tech:infra-web')
   providedRuntime('cn.infra-tech:infra-starter-tomcat')
 }
 // end::dependencies[]
