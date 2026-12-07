@@ -20,11 +20,13 @@ package infra.test.web.mock;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
+import infra.web.HandlerInterceptor;
+import infra.web.RedirectModel;
 import infra.web.ServerHttpExchange;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
-import infra.web.HandlerInterceptor;
-import infra.web.RedirectModel;
 import infra.web.mock.MockServerHttpExchange;
 import infra.web.view.ModelAndView;
 
@@ -39,7 +41,7 @@ public class StubMvcResult implements MvcResult {
 
   private Object handler;
 
-  private HandlerInterceptor[] interceptors;
+  private @Nullable List<HandlerInterceptor> interceptors;
 
   private Exception resolvedException;
 
@@ -54,7 +56,7 @@ public class StubMvcResult implements MvcResult {
 
   public StubMvcResult(MockRequest request,
           Object handler,
-          HandlerInterceptor[] interceptors,
+          @Nullable List<HandlerInterceptor> interceptors,
           Exception resolvedException,
           ModelAndView mav,
           RedirectModel outputRedirectModel,
@@ -64,7 +66,7 @@ public class StubMvcResult implements MvcResult {
 
   public StubMvcResult(MockRequest request,
           Object handler,
-          HandlerInterceptor[] interceptors,
+          @Nullable List<HandlerInterceptor> interceptors,
           Exception resolvedException,
           ModelAndView mav,
           RedirectModel outputRedirectModel,
@@ -92,7 +94,7 @@ public class StubMvcResult implements MvcResult {
   }
 
   @Override
-  public HandlerInterceptor[] getInterceptors() {
+  public @Nullable List<HandlerInterceptor> getInterceptors() {
     return interceptors;
   }
 
@@ -142,7 +144,7 @@ public class StubMvcResult implements MvcResult {
     this.handler = handler;
   }
 
-  public void setInterceptors(HandlerInterceptor[] interceptors) {
+  public void setInterceptors(@Nullable List<HandlerInterceptor> interceptors) {
     this.interceptors = interceptors;
   }
 
