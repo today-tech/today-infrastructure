@@ -455,7 +455,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
     /*
      * Callback to execute the statement.
      */
-    final class ExecuteStatementCallback implements StatementCallback<Object>, SqlProvider {
+    final class ExecuteStatementCallback implements StatementCallback<@Nullable Object>, SqlProvider {
       @Override
       public @Nullable Object doInStatement(Statement stmt) throws SQLException {
         stmt.execute(sql);
@@ -472,8 +472,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  @Nullable
-  public <T> T query(final String sql, final ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(final String sql, final ResultSetExtractor<T> rse) throws DataAccessException {
     Assert.notNull(sql, "SQL is required");
     Assert.notNull(rse, "ResultSetExtractor is required");
     if (stmtLogger.isDebugEnabled()) {
@@ -485,7 +484,6 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
      */
     class QueryStatementCallback implements StatementCallback<T>, SqlProvider {
       @Override
-      @Nullable
       public T doInStatement(Statement stmt) throws SQLException {
         ResultSet rs = null;
         try {
@@ -512,7 +510,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  public <T> List<T> query(String sql, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(String sql, RowMapper<T> rowMapper) throws DataAccessException {
     return result(query(sql, ResultSetExtractor.forRowMapper(rowMapper)));
   }
 
@@ -545,20 +543,18 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, RowMapper<T> rowMapper) throws DataAccessException {
     List<T> results = query(sql, rowMapper);
     return DataAccessUtils.nullableSingleResult(results);
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, Class<T> requiredType) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType) throws DataAccessException {
     return queryForObject(sql, getSingleColumnRowMapper(requiredType));
   }
 
   @Override
-  public <T> List<T> queryForList(String sql, Class<T> elementType) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> queryForList(String sql, Class<T> elementType) throws DataAccessException {
     return query(sql, getSingleColumnRowMapper(elementType));
   }
 
@@ -674,8 +670,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   // Methods dealing with prepared statements
   //-------------------------------------------------------------------------
 
-  @Nullable
-  private <T> T execute(PreparedStatementCreator psc, PreparedStatementCallback<T> action, boolean closeResources)
+  private <T extends @Nullable Object> T execute(PreparedStatementCreator psc, PreparedStatementCallback<T> action, boolean closeResources)
           throws DataAccessException {
 
     Assert.notNull(psc, "PreparedStatementCreator is required");
@@ -723,14 +718,12 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  @Nullable
-  public <T> T execute(PreparedStatementCreator psc, PreparedStatementCallback<T> action) throws DataAccessException {
+  public <T extends @Nullable Object> T execute(PreparedStatementCreator psc, PreparedStatementCallback<T> action) throws DataAccessException {
     return execute(psc, action, true);
   }
 
   @Override
-  @Nullable
-  public <T> T execute(String sql, PreparedStatementCallback<T> action) throws DataAccessException {
+  public <T extends @Nullable Object> T execute(String sql, PreparedStatementCallback<T> action) throws DataAccessException {
     return execute(new SimplePreparedStatementCreator(sql), action, true);
   }
 
@@ -746,8 +739,8 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
    * @return an arbitrary result object, as returned by the ResultSetExtractor
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  public <T> T query(PreparedStatementCreator psc, @Nullable final PreparedStatementSetter pss, final ResultSetExtractor<T> rse)
+  public <T extends @Nullable Object> T query(PreparedStatementCreator psc,
+          @Nullable final PreparedStatementSetter pss, final ResultSetExtractor<T> rse)
           throws DataAccessException {
 
     Assert.notNull(rse, "ResultSetExtractor is required");
@@ -755,7 +748,6 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
 
     return execute(psc, new PreparedStatementCallback<T>() {
       @Override
-      @Nullable
       public T doInPreparedStatement(PreparedStatement ps) throws SQLException {
         ResultSet rs = null;
         try {
@@ -776,32 +768,31 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  @Nullable
-  public <T> T query(PreparedStatementCreator psc, ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(PreparedStatementCreator psc, ResultSetExtractor<T> rse) throws DataAccessException {
     return query(psc, null, rse);
   }
 
   @Override
-  @Nullable
-  public <T> T query(String sql, @Nullable PreparedStatementSetter pss, ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(String sql, @Nullable PreparedStatementSetter pss, ResultSetExtractor<T> rse)
+          throws DataAccessException {
     return query(new SimplePreparedStatementCreator(sql), pss, rse);
   }
 
   @Override
-  @Nullable
-  public <T> T query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, ResultSetExtractor<T> rse)
+          throws DataAccessException {
     return query(sql, newArgTypePreparedStatementSetter(args, argTypes), rse);
   }
 
   @Override
-  @Nullable
-  public <T> T query(String sql, @Nullable Object @Nullable [] args, ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(String sql, @Nullable Object @Nullable [] args, ResultSetExtractor<T> rse)
+          throws DataAccessException {
     return query(sql, newArgPreparedStatementSetter(args), rse);
   }
 
   @Override
-  @Nullable
-  public <T> T query(String sql, ResultSetExtractor<T> rse, @Nullable Object @Nullable ... args) throws DataAccessException {
+  public <T extends @Nullable Object> T query(String sql, ResultSetExtractor<T> rse, @Nullable Object @Nullable ... args)
+          throws DataAccessException {
     return query(sql, newArgPreparedStatementSetter(args), rse);
   }
 
@@ -831,27 +822,31 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  public <T> List<T> query(PreparedStatementCreator psc, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(PreparedStatementCreator psc, RowMapper<T> rowMapper) throws DataAccessException {
     return result(query(psc, ResultSetExtractor.forRowMapper(rowMapper)));
   }
 
   @Override
-  public <T> List<T> query(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return result(query(sql, pss, ResultSetExtractor.forRowMapper(rowMapper)));
   }
 
   @Override
-  public <T> List<T> query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return result(query(sql, args, argTypes, ResultSetExtractor.forRowMapper(rowMapper)));
   }
 
   @Override
-  public <T> List<T> query(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return result(query(sql, args, ResultSetExtractor.forRowMapper(rowMapper)));
   }
 
   @Override
-  public <T> List<T> query(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args)
+          throws DataAccessException {
     return result(query(sql, args, ResultSetExtractor.forRowMapper(rowMapper)));
   }
 
@@ -868,7 +863,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
    * closed once fully processed (e.g. through a try-with-resources clause)
    * @throws DataAccessException if the query fails
    */
-  public <T> Stream<T> queryForStream(PreparedStatementCreator psc,
+  public <T extends @Nullable Object> Stream<T> queryForStream(PreparedStatementCreator psc,
           @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper) throws DataAccessException {
     return result(execute(psc, ps -> {
       if (pss != null) {
@@ -888,23 +883,25 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  public <T> Stream<T> queryForStream(PreparedStatementCreator psc, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> Stream<T> queryForStream(PreparedStatementCreator psc, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return queryForStream(psc, null, rowMapper);
   }
 
   @Override
-  public <T> Stream<T> queryForStream(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> Stream<T> queryForStream(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return queryForStream(new SimplePreparedStatementCreator(sql), pss, rowMapper);
   }
 
   @Override
-  public <T> Stream<T> queryForStream(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args) throws DataAccessException {
+  public <T extends @Nullable Object> Stream<T> queryForStream(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args)
+          throws DataAccessException {
     return queryForStream(new SimplePreparedStatementCreator(sql), newArgPreparedStatementSetter(args), rowMapper);
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper)
+  public <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper)
           throws DataAccessException {
 
     List<T> results = query(sql, args, argTypes, ResultSetExtractor.forRowMapper(rowMapper, 1));
@@ -912,34 +909,34 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper)
+          throws DataAccessException {
     List<T> results = query(sql, args, ResultSetExtractor.forRowMapper(rowMapper, 1));
     return DataAccessUtils.nullableSingleResult(results);
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args)
+          throws DataAccessException {
     List<T> results = query(sql, args, ResultSetExtractor.forRowMapper(rowMapper, 1));
     return DataAccessUtils.nullableSingleResult(results);
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType)
+          throws DataAccessException {
     return queryForObject(sql, args, argTypes, getSingleColumnRowMapper(requiredType));
   }
 
-  @Nullable
   @Override
-  public <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType)
+          throws DataAccessException {
     return queryForObject(sql, args, getSingleColumnRowMapper(requiredType));
   }
 
-  @Nullable
   @Override
-  public <T> T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args)
+          throws DataAccessException {
     return queryForObject(sql, args, getSingleColumnRowMapper(requiredType));
   }
 
@@ -954,17 +951,20 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  public <T> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType)
+          throws DataAccessException {
     return query(sql, args, argTypes, getSingleColumnRowMapper(elementType));
   }
 
   @Override
-  public <T> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType)
+          throws DataAccessException {
     return query(sql, args, getSingleColumnRowMapper(elementType));
   }
 
   @Override
-  public <T> List<T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args)
+          throws DataAccessException {
     return query(sql, args, getSingleColumnRowMapper(elementType));
   }
 
@@ -1182,8 +1182,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   //-------------------------------------------------------------------------
 
   @Override
-  @Nullable
-  public <T> T execute(CallableStatementCreator csc, CallableStatementCallback<T> action)
+  public <T extends @Nullable Object> T execute(CallableStatementCreator csc, CallableStatementCallback<T> action)
           throws DataAccessException {
 
     Assert.notNull(csc, "CallableStatementCreator is required");
@@ -1229,8 +1228,8 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  @Nullable
-  public <T> T execute(String callString, CallableStatementCallback<T> action) throws DataAccessException {
+  public <T extends @Nullable Object> T execute(String callString, CallableStatementCallback<T> action)
+          throws DataAccessException {
     return execute(new SimpleCallableStatementCreator(callString), action);
   }
 
@@ -1440,7 +1439,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
    * @return the RowMapper to use
    * @see SingleColumnRowMapper
    */
-  protected <T> RowMapper<T> getSingleColumnRowMapper(Class<T> requiredType) {
+  protected <T extends @Nullable Object> RowMapper<T> getSingleColumnRowMapper(Class<T> requiredType) {
     return new SingleColumnRowMapper<>(requiredType);
   }
 
@@ -1763,7 +1762,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
    * We don't use it for navigating since this could lead to unpredictable consequences.
    */
   private record RowCallbackHandlerResultSetExtractor(RowCallbackHandler rch)
-          implements ResultSetExtractor<Object> {
+          implements ResultSetExtractor<@Nullable Object> {
 
     @Override
     @Nullable
@@ -1778,7 +1777,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   /**
    * Spliterator for queryForStream adaptation of a ResultSet to a Stream.
    */
-  private static class ResultSetSpliterator<T> implements Spliterator<T> {
+  private static class ResultSetSpliterator<T extends @Nullable Object> implements Spliterator<T> {
     private int rowNum = 0;
     private final ResultSet rs;
     private final RowMapper<T> rowMapper;

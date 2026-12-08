@@ -119,8 +119,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem executing the query
    * @see #query(String, ResultSetExtractor, Object...)
    */
-  @Nullable
-  <T> T query(String sql, ResultSetExtractor<T> rse) throws DataAccessException;
+  <T extends @Nullable Object> T query(String sql, ResultSetExtractor<T> rse)
+          throws DataAccessException;
 
   /**
    * Execute a query given static SQL, reading the ResultSet on a per-row
@@ -149,7 +149,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem executing the query
    * @see #query(String, RowMapper, Object...)
    */
-  <T> List<T> query(String sql, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> List<T> query(String sql, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Execute a query given static SQL, mapping each row to a result object
@@ -165,7 +166,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem executing the query
    * @see #queryForStream(String, RowMapper, Object...)
    */
-  <T> Stream<T> queryForStream(String sql, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> Stream<T> queryForStream(String sql, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Execute a query given static SQL, mapping a single result row to a
@@ -183,8 +185,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem executing the query
    * @see #queryForObject(String, RowMapper, Object...)
    */
-  @Nullable
-  <T> T queryForObject(String sql, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> T queryForObject(String sql, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Execute a query for a result object, given static SQL.
@@ -204,8 +206,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem executing the query
    * @see #queryForObject(String, Class, Object...)
    */
-  @Nullable
-  <T> T queryForObject(String sql, Class<T> requiredType) throws DataAccessException;
+  <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType)
+          throws DataAccessException;
 
   /**
    * Execute a query for a result map, given static SQL.
@@ -241,7 +243,8 @@ public interface JdbcOperations {
    * @see #queryForList(String, Class, Object...)
    * @see SingleColumnRowMapper
    */
-  <T> List<T> queryForList(String sql, Class<T> elementType) throws DataAccessException;
+  <T extends @Nullable Object> List<T> queryForList(String sql, Class<T> elementType)
+          throws DataAccessException;
 
   /**
    * Execute a query for a result list, given static SQL.
@@ -320,8 +323,7 @@ public interface JdbcOperations {
    * @return a result object returned by the action, or {@code null} if none
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T execute(PreparedStatementCreator psc, PreparedStatementCallback<T> action) throws DataAccessException;
+  <T extends @Nullable Object> T execute(PreparedStatementCreator psc, PreparedStatementCallback<T> action) throws DataAccessException;
 
   /**
    * Execute a JDBC data access operation, implemented as callback action
@@ -337,8 +339,7 @@ public interface JdbcOperations {
    * @return a result object returned by the action, or {@code null} if none
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T execute(String sql, PreparedStatementCallback<T> action) throws DataAccessException;
+  <T extends @Nullable Object> T execute(String sql, PreparedStatementCallback<T> action) throws DataAccessException;
 
   /**
    * Query using a prepared statement, reading the ResultSet with a ResultSetExtractor.
@@ -351,8 +352,7 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem
    * @see PreparedStatementCreatorFactory
    */
-  @Nullable
-  <T> T query(PreparedStatementCreator psc, ResultSetExtractor<T> rse) throws DataAccessException;
+  <T extends @Nullable Object> T query(PreparedStatementCreator psc, ResultSetExtractor<T> rse) throws DataAccessException;
 
   /**
    * Query using a prepared statement, reading the ResultSet with a ResultSetExtractor.
@@ -366,8 +366,7 @@ public interface JdbcOperations {
    * @return an arbitrary result object, as returned by the ResultSetExtractor
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T query(String sql, @Nullable PreparedStatementSetter pss, ResultSetExtractor<T> rse)
+  <T extends @Nullable Object> T query(String sql, @Nullable PreparedStatementSetter pss, ResultSetExtractor<T> rse)
           throws DataAccessException;
 
   /**
@@ -383,8 +382,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if the query fails
    * @see java.sql.Types
    */
-  @Nullable
-  <T> T query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, ResultSetExtractor<T> rse) throws DataAccessException;
+  <T extends @Nullable Object> T query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, ResultSetExtractor<T> rse)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of arguments
@@ -399,8 +398,8 @@ public interface JdbcOperations {
    * @return an arbitrary result object, as returned by the ResultSetExtractor
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T query(String sql, @Nullable Object @Nullable [] args, ResultSetExtractor<T> rse) throws DataAccessException;
+  <T extends @Nullable Object> T query(String sql, @Nullable Object @Nullable [] args, ResultSetExtractor<T> rse)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of arguments
@@ -415,8 +414,8 @@ public interface JdbcOperations {
    * @return an arbitrary result object, as returned by the ResultSetExtractor
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T query(String sql, ResultSetExtractor<T> rse, @Nullable Object @Nullable ... args) throws DataAccessException;
+  <T extends @Nullable Object> T query(String sql, ResultSetExtractor<T> rse, @Nullable Object @Nullable ... args)
+          throws DataAccessException;
 
   /**
    * Query using a prepared statement, reading the ResultSet on a per-row basis
@@ -503,7 +502,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem
    * @see PreparedStatementCreatorFactory
    */
-  <T> List<T> query(PreparedStatementCreator psc, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> List<T> query(PreparedStatementCreator psc, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a
@@ -519,7 +519,7 @@ public interface JdbcOperations {
    * @return the result List, containing mapped objects
    * @throws DataAccessException if the query fails
    */
-  <T> List<T> query(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> List<T> query(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -536,7 +536,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if the query fails
    * @see java.sql.Types
    */
-  <T> List<T> query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> List<T> query(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -552,7 +553,8 @@ public interface JdbcOperations {
    * @return the result List, containing mapped objects
    * @throws DataAccessException if the query fails
    */
-  <T> List<T> query(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> List<T> query(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -568,7 +570,8 @@ public interface JdbcOperations {
    * @return the result List, containing mapped objects
    * @throws DataAccessException if the query fails
    */
-  <T> List<T> query(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args) throws DataAccessException;
+  <T extends @Nullable Object> List<T> query(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args)
+          throws DataAccessException;
 
   /**
    * Query using a prepared statement, mapping each row to a result object
@@ -583,7 +586,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem
    * @see PreparedStatementCreatorFactory
    */
-  <T> Stream<T> queryForStream(PreparedStatementCreator psc, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> Stream<T> queryForStream(PreparedStatementCreator psc, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a
@@ -601,7 +605,7 @@ public interface JdbcOperations {
    * closed once fully processed (e.g. through a try-with-resources clause)
    * @throws DataAccessException if the query fails
    */
-  <T> Stream<T> queryForStream(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> Stream<T> queryForStream(String sql, @Nullable PreparedStatementSetter pss, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -619,7 +623,7 @@ public interface JdbcOperations {
    * closed once fully processed (e.g. through a try-with-resources clause)
    * @throws DataAccessException if the query fails
    */
-  <T> Stream<T> queryForStream(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args)
+  <T extends @Nullable Object> Stream<T> queryForStream(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args)
           throws DataAccessException;
 
   /**
@@ -638,8 +642,7 @@ public interface JdbcOperations {
    * @throws infra.dao.IncorrectResultSizeDataAccessException if the query does not return exactly one row
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -658,8 +661,8 @@ public interface JdbcOperations {
    * @throws infra.dao.IncorrectResultSizeDataAccessException if the query does not return exactly one row
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list
@@ -677,8 +680,8 @@ public interface JdbcOperations {
    * @throws infra.dao.IncorrectResultSizeDataAccessException if the query does not return exactly one row
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T queryForObject(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args) throws DataAccessException;
+  <T extends @Nullable Object> T queryForObject(String sql, RowMapper<T> rowMapper, @Nullable Object @Nullable ... args)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -698,8 +701,7 @@ public interface JdbcOperations {
    * @see #queryForObject(String, Class)
    * @see java.sql.Types
    */
-  @Nullable
-  <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType)
+  <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType)
           throws DataAccessException;
 
   /**
@@ -720,8 +722,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if the query fails
    * @see #queryForObject(String, Class)
    */
-  @Nullable
-  <T> T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType) throws DataAccessException;
+  <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -741,8 +743,8 @@ public interface JdbcOperations {
    * @throws DataAccessException if the query fails
    * @see #queryForObject(String, Class)
    */
-  @Nullable
-  <T> T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args) throws DataAccessException;
+  <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -803,7 +805,7 @@ public interface JdbcOperations {
    * @see #queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType)
+  <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType)
           throws DataAccessException;
 
   /**
@@ -824,7 +826,8 @@ public interface JdbcOperations {
    * @see #queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType) throws DataAccessException;
+  <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -844,7 +847,8 @@ public interface JdbcOperations {
    * @see #queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T> List<T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args) throws DataAccessException;
+  <T extends @Nullable Object> List<T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -1106,8 +1110,8 @@ public interface JdbcOperations {
    * @return a result object returned by the action, or {@code null} if none
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T execute(CallableStatementCreator csc, CallableStatementCallback<T> action) throws DataAccessException;
+  <T extends @Nullable Object> T execute(CallableStatementCreator csc, CallableStatementCallback<T> action)
+          throws DataAccessException;
 
   /**
    * Execute a JDBC data access operation, implemented as callback action
@@ -1123,8 +1127,8 @@ public interface JdbcOperations {
    * @return a result object returned by the action, or {@code null} if none
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T execute(String callString, CallableStatementCallback<T> action) throws DataAccessException;
+  <T extends @Nullable Object> T execute(String callString, CallableStatementCallback<T> action)
+          throws DataAccessException;
 
   /**
    * Execute an SQL call using a CallableStatementCreator to provide SQL and
