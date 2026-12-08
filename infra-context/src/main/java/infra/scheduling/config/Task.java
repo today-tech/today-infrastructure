@@ -38,7 +38,7 @@ public class Task {
 
   private final Runnable runnable;
 
-  private TaskExecutionOutcome lastExecutionOutcome;
+  private volatile TaskExecutionOutcome lastExecutionOutcome;
 
   /**
    * Create a new {@code Task}.

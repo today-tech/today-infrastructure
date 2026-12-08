@@ -275,7 +275,7 @@ class ApplicationBuilderTests {
     ApplicationBuilder application = new ApplicationBuilder(ExampleConfig.class)
             .type(ApplicationType.NORMAL);
     this.context = application.run();
-    assertThat(application.application().getInitializers()).hasSize(5);
+    assertThat(application.application().getInitializers()).hasSize(6);
   }
 
   @Test
@@ -284,7 +284,7 @@ class ApplicationBuilderTests {
             .child(ChildConfig.class)
             .type(ApplicationType.NORMAL);
     this.context = application.run();
-    assertThat(application.application().getInitializers()).hasSize(6);
+    assertThat(application.application().getInitializers()).hasSize(7);
   }
 
   @Test
@@ -295,7 +295,7 @@ class ApplicationBuilderTests {
 
             });
     this.context = application.run();
-    assertThat(application.application().getInitializers()).hasSize(6);
+    assertThat(application.application().getInitializers()).hasSize(7);
   }
 
   @Test

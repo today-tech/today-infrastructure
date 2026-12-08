@@ -16,10 +16,12 @@
 
 package infra.app.config.jmx;
 
+import infra.app.diagnostics.jmx.ApplicationDiagnosticsMXBeanRegistrar;
 import infra.beans.factory.ObjectProvider;
+import infra.context.ConfigurableApplicationContext;
 import infra.context.annotation.config.DisableDIAutoConfiguration;
+import infra.context.condition.ConditionalOnBooleanProperty;
 import infra.context.condition.ConditionalOnMissingBean;
-import infra.context.condition.ConditionalOnProperty;
 import infra.core.env.Environment;
 import infra.jmx.export.MBeanExporter;
 import infra.stereotype.Component;
@@ -35,7 +37,7 @@ import infra.stereotype.Component;
  * @since 1.0
  */
 @DisableDIAutoConfiguration(after = infra.app.config.jmx.JmxAutoConfiguration.class)
-@ConditionalOnProperty(prefix = "app.admin", value = "enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnBooleanProperty("app.console.enabled")
 public class InfraApplicationJmxAutoConfiguration {
 
   private InfraApplicationJmxAutoConfiguration() {
@@ -45,24 +47,32 @@ public class InfraApplicationJmxAutoConfiguration {
    * The property to use to customize the {@code ObjectName} of the application admin
    * mbean.
    */
-  private static final String JMX_NAME_PROPERTY = "app.admin.jmx-name";
+  private static final String JMX_NAME_PROPERTY = "app.console.jmx-name";
 
   /**
-   * The default {@code ObjectName} of the application admin mbean.
+   * The default {@code ObjectName} of the application console mbean.
    */
-  private static final String DEFAULT_JMX_NAME = "infra.app:type=Admin,name=InfraApplication";
+  private static final String DEFAULT_JMX_NAME = "infra.app:type=Console,name=InfraApplication";
 
   @Component
   @ConditionalOnMissingBean
   public static InfraApplicationMXBeanRegistrar infraApplicationRegistrar(
           ObjectProvider<MBeanExporter> mbeanExporters, Environment environment) throws Exception {
     String jmxName = environment.getProperty(JMX_NAME_PROPERTY, DEFAULT_JMX_NAME);
-    if (mbeanExporters != null) { // Make sure to not register that MBean twice
+    // Make sure to not register that MBean twice.
+    if (mbeanExporters != null) {
       for (MBeanExporter mbeanExporter : mbeanExporters) {
         mbeanExporter.addExcludedBean(jmxName);
       }
     }
     return new InfraApplicationMXBeanRegistrar(jmxName);
+  }
+
+  @Component
+  @ConditionalOnMissingBean
+  static ApplicationDiagnosticsMXBeanRegistrar applicationDiagnosticsRegistrar(
+          InfraApplicationMXBeanRegistrar adminRegistrar, ConfigurableApplicationContext context) {
+    return new ApplicationDiagnosticsMXBeanRegistrar(adminRegistrar.getObjectName(), context);
   }
 
 }

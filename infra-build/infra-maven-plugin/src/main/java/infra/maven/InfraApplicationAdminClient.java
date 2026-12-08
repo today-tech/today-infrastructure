@@ -45,7 +45,7 @@ import javax.management.remote.JMXServiceURL;
 class InfraApplicationAdminClient {
 
   // Note: see InfraApplicationJmxAutoConfiguration
-  static final String DEFAULT_OBJECT_NAME = "infra.app:type=Admin,name=InfraApplication";
+  static final String DEFAULT_OBJECT_NAME = "infra.app:type=Console,name=InfraApplication";
 
   static final String JMX_USER = "maven-build";
 

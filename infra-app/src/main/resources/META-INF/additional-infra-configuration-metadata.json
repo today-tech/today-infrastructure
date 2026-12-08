@@ -7,6 +7,26 @@
   ],
   "properties": [
     {
+      "name": "app.console.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Register the application console MXBean with the JVM platform MBean server.",
+      "sourceType": "infra.app.config.jmx.InfraApplicationJmxAutoConfiguration",
+      "defaultValue": false
+    },
+    {
+      "name": "app.console.diagnostics",
+      "type": "java.util.List<infra.app.diagnostics.jmx.DiagnosticType>",
+      "description": "Diagnostics to enable on the application's read-only diagnostic MXBeans: beans, conditions, environment, mappings, startup, and scheduled-tasks. The startup diagnostic buffers up to 2048 completed steps unless a custom startup recorder is installed. Requires app.console.enabled.",
+      "defaultValue": []
+    },
+    {
+      "name": "app.console.jmx-name",
+      "type": "java.lang.String",
+      "description": "JMX object name of the application console MXBean.",
+      "sourceType": "infra.app.config.jmx.InfraApplicationJmxAutoConfiguration",
+      "defaultValue": "infra.app:type=Console,name=InfraApplication"
+    },
+    {
       "name": "debug",
       "type": "java.lang.Boolean",
       "description": "Enable debug logs.",

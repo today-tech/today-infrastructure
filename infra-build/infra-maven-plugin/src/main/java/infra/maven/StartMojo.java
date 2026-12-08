@@ -67,9 +67,9 @@ import infra.app.loader.tools.RunProcess;
       requiresDependencyResolution = ResolutionScope.TEST)
 public class StartMojo extends AbstractRunMojo {
 
-  private static final String ENABLE_MBEAN_PROPERTY = "--app.admin.enabled=true";
+  private static final String ENABLE_MBEAN_PROPERTY = "--app.console.enabled=true";
 
-  private static final String JMX_NAME_PROPERTY_PREFIX = "--app.admin.jmx-name=";
+  private static final String JMX_NAME_PROPERTY_PREFIX = "--app.console.jmx-name=";
 
   /**
    * The JMX name of the automatically deployed MBean managing the lifecycle of the

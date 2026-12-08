@@ -39,9 +39,9 @@ import infra.core.Ordered;
 import infra.core.ResolvableType;
 import infra.core.env.Environment;
 import infra.core.env.StandardEnvironment;
-import infra.util.Assert;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
+import infra.util.Assert;
 
 /**
  * Register a {@link InfraApplicationMXBean} implementation to the platform
@@ -64,12 +64,16 @@ public class InfraApplicationMXBeanRegistrar implements ApplicationContextAware,
 
   private final ObjectName objectName;
 
-  private boolean ready = false;
+  private volatile boolean ready = false;
 
   private boolean embeddedWebApplication = false;
 
   public InfraApplicationMXBeanRegistrar(String name) throws MalformedObjectNameException {
     this.objectName = new ObjectName(name);
+  }
+
+  ObjectName getObjectName() {
+    return this.objectName;
   }
 
   @Override
@@ -120,7 +124,7 @@ public class InfraApplicationMXBeanRegistrar implements ApplicationContextAware,
   public void afterPropertiesSet() throws Exception {
     MBeanServer server = ManagementFactory.getPlatformMBeanServer();
     server.registerMBean(new ApplicationMXBeanImpl(), this.objectName);
-    logger.debug("Application Admin MBean registered with name '{}'", objectName);
+    logger.debug("Application Console MBean registered with name '{}'", objectName);
   }
 
   @Override

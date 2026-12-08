@@ -72,7 +72,8 @@ infra.app.diagnostics.FailureAnalyzers
 infra.context.ApplicationContextInitializer=\
 infra.app.context.ContextIdApplicationContextInitializer,\
 infra.app.context.config.DelegatingApplicationContextInitializer,\
-infra.app.config.logging.ConditionEvaluationReportLoggingListener
+infra.app.config.logging.ConditionEvaluationReportLoggingListener,\
+infra.app.diagnostics.jmx.StartupDiagnosticsInitializer
 
 #
 infra.context.ApplicationListener=\
