@@ -36,14 +36,14 @@ public interface StartupMXBean {
    *
    * @return the startup timings, or {@code null} if unavailable
    */
-  @Nullable StartupDescriptor getStartupData();
+  @Nullable StartupDescriptor getStartup();
 
   /**
    * Return the completed startup steps captured when the application became ready.
    *
    * @return the startup timeline, or {@code null} if no buffering recorder was installed
    */
-  @Nullable TimelineDescriptor getStartupTimelineData();
+  @Nullable TimelineDescriptor getStartupTimeline();
 
   /**
    * @param startedMillis elapsed milliseconds at the started event, if known

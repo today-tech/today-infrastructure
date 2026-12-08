@@ -35,6 +35,7 @@ import infra.context.properties.bind.BindException;
 import infra.context.support.GenericApplicationContext;
 import infra.core.env.MapPropertySource;
 import infra.test.context.FilteredClassLoader;
+import infra.util.Feature;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -42,8 +43,8 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 class ApplicationDiagnosticsMXBeanRegistrarTests {
 
   private static final Map<String, String> ATTRIBUTES = Map.of(
-          "Beans", "BeansSnapshotData", "Conditions", "ConditionsReportData", "Environment", "PropertySourcesCatalogData",
-          "Mappings", "MappingsData", "ScheduledTasks", "ScheduledTasksData", "Startup", "StartupData");
+          "Beans", "Beans", "Conditions", "ConditionsReport", "Environment", "Environment",
+          "Mappings", "Mappings", "ScheduledTasks", "ScheduledTasks", "Startup", "Startup");
 
   @Test
   void publishesReadOnlyDiagnosticsOnlyAfterTheOwningContextIsReady() throws Exception {
@@ -72,7 +73,7 @@ class ApplicationDiagnosticsMXBeanRegistrarTests {
           var name = diagnosticName(admin, entry.getKey());
           assertThat(server.getAttribute(name, entry.getValue())).as(entry.getKey()).isInstanceOf(CompositeData.class);
         }
-        var startup = (CompositeData) server.getAttribute(diagnosticName(admin, "Startup"), "StartupData");
+        var startup = (CompositeData) server.getAttribute(diagnosticName(admin, "Startup"), "Startup");
         assertThat(startup.get("startedMillis")).isEqualTo(20L);
         assertThat(startup.get("afterRefreshMillis")).isEqualTo(15L);
       }
@@ -121,7 +122,8 @@ class ApplicationDiagnosticsMXBeanRegistrarTests {
   void registersOtherDiagnosticsWithoutMvcOnTheClasspath() throws Exception {
     var server = ManagementFactory.getPlatformMBeanServer();
     var admin = new ObjectName("diagnostics.test:type=Console,name=noMvc");
-    try (var context = new GenericApplicationContext(); var loader = new FilteredClassLoader("infra.web.handler.method")) {
+    try (var context = new GenericApplicationContext();
+            var loader = new FilteredClassLoader(Feature.WEB_MVC.indicatorClassName()::equals)) {
       context.setClassLoader(loader);
       var registrar = new ApplicationDiagnosticsMXBeanRegistrar(admin, context);
       registrar.afterPropertiesSet();

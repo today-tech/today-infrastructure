@@ -48,7 +48,7 @@ class ConditionsReportMXBeanTests {
       var diagnostic = new ConditionsReportMXBeanImpl();
       diagnostic.capture(child);
       childReport.recordExclusions(List.of("example.Later"));
-      var contexts = diagnostic.getConditionsReportData().contexts();
+      var contexts = diagnostic.getConditionsReport().contexts();
       assertThat(contexts).containsOnlyKeys("parent", "child");
       assertThat(contexts.get("parent").parentId()).isNull();
       assertThat(contexts.get("parent").positiveMatches().get("example.OnlyParent"))

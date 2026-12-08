@@ -37,15 +37,7 @@ public interface EnvironmentMXBean {
    *
    * @return the catalog in environment order, or {@code null} before readiness
    */
-  @Nullable EnvironmentDescriptor getPropertySourcesCatalogData();
-
-  /**
-   * Look up one property's sources without returning its value.
-   *
-   * @param key the property name to look up
-   * @return the report in resolution order, or {@code null} before readiness
-   */
-  @Nullable EnvironmentEntryDescriptor findPropertySourcesData(String key);
+  @Nullable EnvironmentDescriptor getEnvironment();
 
   /**
    * @param activeProfiles the active profiles
@@ -58,33 +50,9 @@ public interface EnvironmentMXBean {
 
   /**
    * @param name the source name
-   * @param properties the enumerable properties without values, or {@code null} if unavailable
+   * @param properties the enumerable properties with known locations and without values, or {@code null} if unavailable
    */
   record PropertySourceDescriptor(String name, @Nullable Map<String, PropertyValueDescriptor> properties) {
-  }
-
-  /**
-   * @param property the effective property, or {@code null} if absent
-   * @param activeProfiles the active profiles
-   * @param defaultProfiles the default profiles
-   * @param propertySources all sources in resolution order
-   */
-  record EnvironmentEntryDescriptor(@Nullable PropertySummaryDescriptor property,
-          List<String> activeProfiles, List<String> defaultProfiles, List<PropertySourceEntryDescriptor> propertySources) {
-  }
-
-  /**
-   * @param source the effective source name
-   * @param value the property value, omitted in diagnostics
-   */
-  record PropertySummaryDescriptor(String source, @Nullable String value) {
-  }
-
-  /**
-   * @param name the source name
-   * @param property the property descriptor, or {@code null} if this source does not define the key
-   */
-  record PropertySourceEntryDescriptor(String name, @Nullable PropertyValueDescriptor property) {
   }
 
   /**

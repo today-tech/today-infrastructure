@@ -35,13 +35,13 @@ final class ConditionsReportMXBeanImpl implements ConditionsReportMXBean {
   private volatile @Nullable ConditionsDescriptor snapshot;
 
   @Override
-  public @Nullable ConditionsDescriptor getConditionsReportData() {
+  public @Nullable ConditionsDescriptor getConditionsReport() {
     return this.snapshot;
   }
 
   void capture(ConfigurableApplicationContext context) {
     var contexts = new LinkedHashMap<String, ContextConditionsDescriptor>();
-    @Nullable ConfigurableApplicationContext current = context;
+    ConfigurableApplicationContext current = context;
     while (current != null) {
       var parent = current.getParent();
       contexts.put(current.getId(), describeContext(current, parent == null ? null : parent.getId()));

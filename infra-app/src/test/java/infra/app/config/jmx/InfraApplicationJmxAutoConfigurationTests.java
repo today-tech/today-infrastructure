@@ -146,15 +146,14 @@ class InfraApplicationJmxAutoConfigurationTests {
     try (var context = builder.run("--" + ENABLE_CONSOLE_PROP, "--app.console.jmx-name=" + name)) {
       assertThat(this.server.getAttribute(name, "Ready")).isEqualTo(true);
       assertThat(this.server.getAttribute(name, "EmbeddedWebApplication")).isEqualTo(false);
-      assertThat(this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReportData")).isNull();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Beans"), "BeansSnapshotData")).isNull();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Environment"), "PropertySourcesCatalogData")).isNull();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Startup"), "StartupData")).isNull();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Startup"), "StartupTimelineData")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReport")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Beans"), "Beans")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Environment"), "Environment")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Startup"), "Startup")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Startup"), "StartupTimeline")).isNull();
       assertThat(context.getApplicationStartup()).isSameAs(ApplicationStartup.DEFAULT);
-      assertThat(this.server.getAttribute(diagnosticName(name, "ScheduledTasks"), "ScheduledTasksData")).isNull();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Mappings"), "MappingsData")).isNull();
-      assertThat(findPropertySourcesData(name, "app.console.enabled")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "ScheduledTasks"), "ScheduledTasks")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Mappings"), "Mappings")).isNull();
 
       var info = this.server.getMBeanInfo(name);
       assertThat(info.getAttributes()).extracting(MBeanAttributeInfo::getName)
@@ -184,9 +183,9 @@ class InfraApplicationJmxAutoConfigurationTests {
             "--app.console.diagnostics=conditions", "--test.conditions.feature=true")) {
       assertThat(context.containsBean("available")).isTrue();
       assertThat(context.containsBean("skipped")).isFalse();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Beans"), "BeansSnapshotData")).isNull();
-      assertThat(findPropertySourcesData(name, "test.conditions.feature")).isNull();
-      var data = (CompositeData) this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReportData");
+      assertThat(this.server.getAttribute(diagnosticName(name, "Beans"), "Beans")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Environment"), "Environment")).isNull();
+      var data = (CompositeData) this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReport");
       var descriptor = (CompositeData) tableValue(data, "contexts", context.getId());
       assertThat(descriptor.get("parentId")).isNull();
       var positive = (CompositeData[]) tableValue(descriptor, "positiveMatches", ReportConfiguration.class.getName() + "#available");
@@ -213,11 +212,11 @@ class InfraApplicationJmxAutoConfigurationTests {
             "--app.console.diagnostics=beans,conditions")) {
       var factory = context.getBeanFactory();
       assertThat(factory.containsSingleton("lazyBean")).isFalse();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReportData")).isNotNull();
-      assertThat(findPropertySourcesData(name, "app.console.enabled")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReport")).isNotNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Environment"), "Environment")).isNull();
 
       var beansName = diagnosticName(name, "Beans");
-      var data = (CompositeData) this.server.getAttribute(beansName, "BeansSnapshotData");
+      var data = (CompositeData) this.server.getAttribute(beansName, "Beans");
       assertThat(((TabularData) data.get("contexts")).size()).isEqualTo(1);
       var descriptor = (CompositeData) tableValue(data, "contexts", context.getId());
       assertThat(descriptor.get("parentId")).isNull();
@@ -230,7 +229,7 @@ class InfraApplicationJmxAutoConfigurationTests {
 
       factory.registerSingleton("addedAfterStartup", "value");
       context.getBean("lazyBean");
-      var refreshedData = (CompositeData) this.server.getAttribute(beansName, "BeansSnapshotData");
+      var refreshedData = (CompositeData) this.server.getAttribute(beansName, "Beans");
       var refreshedContext = (CompositeData) tableValue(refreshedData, "contexts", context.getId());
       assertThat(tableValue(refreshedContext, "beans", "addedAfterStartup")).isNull();
       var lazyBean = (CompositeData) tableValue(refreshedContext, "beans", "lazyBean");
@@ -296,33 +295,8 @@ class InfraApplicationJmxAutoConfigurationTests {
             "--app.config.location=" + directory.toUri(),
             "--infra.profiles.active=dev", "--test.diagnostics.key=command-value")) {
       assertThat(context.getEnvironment().getProperty("test.diagnostics.key")).isEqualTo("command-value");
-      assertThat(this.server.getAttribute(diagnosticName(name, "Beans"), "BeansSnapshotData")).isNull();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReportData")).isNull();
-      var openReport = findPropertySourcesData(name, "test.diagnostics.key");
-      assertThat((String[]) openReport.get("activeProfiles")).containsExactly("dev");
-      var summary = (CompositeData) openReport.get("property");
-      assertThat(summary.get("source")).isEqualTo("commandLineArgs");
-      assertThat(summary.get("value")).isNull();
-      var matches = matchingSources(openReport);
-      assertThat(matches).hasSize(3);
-      assertThat(matches[0].get("name")).isEqualTo("commandLineArgs");
-      assertThat(((CompositeData) matches[0].get("property")).get("location")).isNull();
-      var profileProperty = (CompositeData) matches[1].get("property");
-      assertThat(profileProperty.get("value")).isNull();
-      assertThat((String) profileProperty.get("origin")).contains("application-dev.properties");
-      var location = (CompositeData) profileProperty.get("location");
-      assertThat(Path.of(URI.create((String) location.get("uri")))).isEqualTo(profile);
-      assertThat(location.get("line")).isEqualTo(1);
-      assertThat(location.get("column")).isEqualTo("test.diagnostics.key=".length());
-      var baseLocation = (CompositeData) ((CompositeData) matches[2].get("property")).get("location");
-      assertThat(Path.of(URI.create((String) baseLocation.get("uri")))).isEqualTo(base);
-      assertThat(baseLocation.get("line")).isEqualTo(0);
-      assertThat(openReport.toString()).doesNotContain("base-value", "profile-value", "command-value");
-      var missing = findPropertySourcesData(name, "test.diagnostics.missing");
-      assertThat(missing.get("property")).isNull();
-      assertThat(matchingSources(missing)).isEmpty();
-      assertThat((CompositeData[]) missing.get("propertySources")).isNotEmpty();
-
+      assertThat(this.server.getAttribute(diagnosticName(name, "Beans"), "Beans")).isNull();
+      assertThat(this.server.getAttribute(diagnosticName(name, "Conditions"), "ConditionsReport")).isNull();
       var sources = context.getEnvironment().getPropertySources();
       var composite = new CompositePropertySource("test-composite");
       composite.addPropertySource(new MapPropertySource("test-enumerable", java.util.Map.of("test.extra.key", "extra-value")));
@@ -333,13 +307,26 @@ class InfraApplicationJmxAutoConfigurationTests {
         }
       });
       sources.addFirst(composite);
-      var openCatalog = (CompositeData) this.server.getAttribute(diagnosticName(name, "Environment"), "PropertySourcesCatalogData");
+      var openCatalog = (CompositeData) this.server.getAttribute(diagnosticName(name, "Environment"), "Environment");
       assertThat((String[]) openCatalog.get("activeProfiles")).containsExactly("dev");
       var entries = (CompositeData[]) openCatalog.get("propertySources");
       assertThat(entries).extracting(entry -> entry.get("name"))
               .startsWith("test-composite:test-enumerable", "test-composite:test-non-enumerable")
-              .containsSubsequence(matches[0].get("name"), matches[1].get("name"), matches[2].get("name"))
               .doesNotContain("configurationProperties");
+      var matches = matchingSources(openCatalog, "test.diagnostics.key");
+      assertThat(matches).hasSize(3);
+      assertThat(matches[0].get("name")).isEqualTo("commandLineArgs");
+      assertThat(catalogProperty(matches[0], "test.diagnostics.key").get("location")).isNull();
+      var profileProperty = catalogProperty(matches[1], "test.diagnostics.key");
+      assertThat(profileProperty.get("value")).isNull();
+      var location = (CompositeData) profileProperty.get("location");
+      assertThat(Path.of(URI.create((String) location.get("uri")))).isEqualTo(profile);
+      assertThat(location.get("line")).isEqualTo(1);
+      assertThat(location.get("column")).isEqualTo("test.diagnostics.key=".length());
+      var baseLocation = (CompositeData) catalogProperty(matches[2], "test.diagnostics.key").get("location");
+      assertThat(Path.of(URI.create((String) baseLocation.get("uri")))).isEqualTo(base);
+      assertThat(baseLocation.get("line")).isEqualTo(0);
+      assertThat(matchingSources(openCatalog, "test.diagnostics.missing")).isEmpty();
       var properties = (TabularData) entries[0].get("properties");
       assertThat(properties.size()).isEqualTo(1);
       var key = properties.get(new Object[] { "test.extra.key" });
@@ -350,7 +337,7 @@ class InfraApplicationJmxAutoConfigurationTests {
   }
 
   @Test
-  void readsEffectiveValuesSeparatelyFromSourceReports() throws Exception {
+  void readsEffectiveValuesSeparatelyFromTheEnvironmentCatalog() throws Exception {
     var name = new ObjectName("infra.app:type=Console,name=PropertyValuesTest");
     var builder = new ApplicationBuilder(InfraApplicationJmxAutoConfiguration.class)
             .type(ApplicationType.NORMAL).registerShutdownHook(false)
@@ -358,22 +345,26 @@ class InfraApplicationJmxAutoConfigurationTests {
     try (var context = builder.run("--" + ENABLE_CONSOLE_PROP, "--app.console.jmx-name=" + name,
             "--app.console.diagnostics=environment",
             "--example.host=localhost", "--example.endpoint=http://${example.host}:8080", "--example.empty=")) {
-      var report = findPropertySourcesData(name, "example.endpoint");
-      assertThat(report.toString()).doesNotContain("localhost", "default-value");
-      assertThat(matchingSources(report)).extracting(source -> source.get("name"))
+      var catalog = (CompositeData) this.server.getAttribute(diagnosticName(name, "Environment"), "Environment");
+      assertThat(matchingSources(catalog, "example.endpoint")).extracting(source -> source.get("name"))
               .containsExactly("commandLineArgs", "defaultProperties");
       assertThat(getProperty(name, "example.endpoint")).isEqualTo("http://localhost:8080");
       assertThat(getProperty(name, "example.empty")).isEmpty();
       assertThat(getProperty(name, "example.missing")).isNull();
-      assertThat(this.server.getAttribute(diagnosticName(name, "Environment"), "PropertySourcesCatalogData").toString())
-              .doesNotContain("localhost", "default-value");
+      assertThat(catalog.toString()).doesNotContain("localhost", "default-value");
     }
   }
 
-  private static CompositeData[] matchingSources(CompositeData report) {
-    return java.util.Arrays.stream((CompositeData[]) report.get("propertySources"))
-            .filter(source -> source.get("property") != null)
+  private static CompositeData[] matchingSources(CompositeData catalog, String key) {
+    return java.util.Arrays.stream((CompositeData[]) catalog.get("propertySources"))
+            .filter(source -> source.get("properties") instanceof TabularData properties
+                    && properties.containsKey(new Object[] { key }))
             .toArray(CompositeData[]::new);
+  }
+
+  private static CompositeData catalogProperty(CompositeData source, String key) {
+    var properties = (TabularData) source.get("properties");
+    return (CompositeData) properties.get(new Object[] { key }).get("value");
   }
 
   @Test
@@ -383,7 +374,7 @@ class InfraApplicationJmxAutoConfigurationTests {
             .type(ApplicationType.NORMAL).registerShutdownHook(false);
     try (var context = builder.run("--" + ENABLE_CONSOLE_PROP, "--app.console.jmx-name=" + name,
             "--app.console.diagnostics=startup,scheduled-tasks")) {
-      var startup = (CompositeData) this.server.getAttribute(diagnosticName(name, "Startup"), "StartupData");
+      var startup = (CompositeData) this.server.getAttribute(diagnosticName(name, "Startup"), "Startup");
       long started = (Long) startup.get("startedMillis");
       long ready = (Long) startup.get("readyMillis");
       assertThat(started).isNotNegative();
@@ -392,12 +383,12 @@ class InfraApplicationJmxAutoConfigurationTests {
 
       assertThat(context.getApplicationStartup()).isInstanceOf(BufferingApplicationStartup.class);
       var startupName = diagnosticName(name, "Startup");
-      var timeline = (CompositeData) this.server.getAttribute(startupName, "StartupTimelineData");
+      var timeline = (CompositeData) this.server.getAttribute(startupName, "StartupTimeline");
       assertThat((CompositeData[]) timeline.get("events"))
               .extracting(step -> step.get("name")).contains("infra.context.refresh", "infra.context.beans.post-process");
-      assertThat(this.server.getAttribute(startupName, "StartupTimelineData")).isEqualTo(timeline);
+      assertThat(this.server.getAttribute(startupName, "StartupTimeline")).isEqualTo(timeline);
 
-      var data = (CompositeData) this.server.getAttribute(diagnosticName(name, "ScheduledTasks"), "ScheduledTasksData");
+      var data = (CompositeData) this.server.getAttribute(diagnosticName(name, "ScheduledTasks"), "ScheduledTasks");
       assertThat((CompositeData[]) data.get("tasks")).singleElement().satisfies(task -> {
         assertThat(task.get("contextId")).isEqualTo(context.getId());
         assertThat((String) task.get("target")).endsWith(".sampleTask");
@@ -422,8 +413,8 @@ class InfraApplicationJmxAutoConfigurationTests {
             "--app.console.diagnostics=startup")) {
       assertThat(context.getApplicationStartup()).isSameAs(recorder);
       var startupName = diagnosticName(name, "Startup");
-      assertThat(this.server.getAttribute(startupName, "StartupData")).isNotNull();
-      assertThat(this.server.getAttribute(startupName, "StartupTimelineData")).isNull();
+      assertThat(this.server.getAttribute(startupName, "Startup")).isNotNull();
+      assertThat(this.server.getAttribute(startupName, "StartupTimeline")).isNull();
     }
   }
 
@@ -439,7 +430,7 @@ class InfraApplicationJmxAutoConfigurationTests {
               .headers("X-Mode!=quiet").produces("text/plain").build();
       mapping.registerMapping(route, context.getBean(SampleHandler.class), SampleHandler.class.getMethod("handle", String.class));
       var mappingsName = diagnosticName(name, "Mappings");
-      var data = (CompositeData) this.server.getAttribute(mappingsName, "MappingsData");
+      var data = (CompositeData) this.server.getAttribute(mappingsName, "Mappings");
       assertThat((CompositeData[]) data.get("mappings")).singleElement().satisfies(item -> {
         assertThat(item.get("contextId")).isEqualTo(context.getId());
         assertThat(item.get("mappingBean")).isEqualTo("handlerMapping");
@@ -453,14 +444,9 @@ class InfraApplicationJmxAutoConfigurationTests {
         assertThat((String[]) item.get("parameterTypes")).containsExactly(String.class.getName());
       });
       mapping.unregisterMapping(route);
-      var updated = (CompositeData) this.server.getAttribute(mappingsName, "MappingsData");
+      var updated = (CompositeData) this.server.getAttribute(mappingsName, "Mappings");
       assertThat((CompositeData[]) updated.get("mappings")).isEmpty();
     }
-  }
-
-  private CompositeData findPropertySourcesData(ObjectName name, String key) throws Exception {
-    return (CompositeData) this.server.invoke(diagnosticName(name, "Environment"), "findPropertySourcesData", new Object[] { key },
-            new String[] { String.class.getName() });
   }
 
   private static ObjectName diagnosticName(ObjectName consoleName, String name) throws MalformedObjectNameException {

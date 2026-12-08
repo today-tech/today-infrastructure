@@ -38,7 +38,7 @@ public interface ConditionsReportMXBean {
    *
    * @return the report, or {@code null} before the application is ready
    */
-  @Nullable ConditionsDescriptor getConditionsReportData();
+  @Nullable ConditionsDescriptor getConditionsReport();
 
   /**
    * @param contexts the condition reports keyed by application context ID

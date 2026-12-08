@@ -43,12 +43,12 @@ final class MappingsMXBeanImpl implements MappingsMXBean {
   }
 
   @Override
-  public @Nullable MappingsDescriptor getMappingsData() {
+  public @Nullable MappingsDescriptor getMappings() {
     if (!this.available.getAsBoolean()) {
       return null;
     }
     var mappings = new ArrayList<MappingDescriptor>();
-    @Nullable ConfigurableApplicationContext current = this.context;
+    ConfigurableApplicationContext current = this.context;
     while (current != null) {
       var factory = current.getBeanFactory();
       String contextId = current.getId();
@@ -59,7 +59,8 @@ final class MappingsMXBeanImpl implements MappingsMXBean {
       }
       current = current.getParent() instanceof ConfigurableApplicationContext parent ? parent : null;
     }
-    mappings.sort(Comparator.comparing(MappingDescriptor::contextId).thenComparing(MappingDescriptor::mappingBean)
+    mappings.sort(Comparator.comparing(MappingDescriptor::contextId)
+            .thenComparing(MappingDescriptor::mappingBean)
             .thenComparing(MappingDescriptor::predicate));
     return new MappingsDescriptor(List.copyOf(mappings));
   }

@@ -44,7 +44,7 @@ final class BeansMXBeanImpl implements BeansMXBean {
   }
 
   @Override
-  public @Nullable BeansDescriptor getBeansSnapshotData() {
+  public @Nullable BeansDescriptor getBeans() {
     if (!this.available.getAsBoolean()) {
       return null;
     }

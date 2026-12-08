@@ -37,7 +37,7 @@ public interface BeansMXBean {
    *
    * @return the snapshot, or {@code null} before the application is ready
    */
-  @Nullable BeansDescriptor getBeansSnapshotData();
+  @Nullable BeansDescriptor getBeans();
 
   /**
    * @param contexts the bean descriptions keyed by application context ID

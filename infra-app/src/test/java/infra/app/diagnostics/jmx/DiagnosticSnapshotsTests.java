@@ -65,7 +65,7 @@ class DiagnosticSnapshotsTests {
       parent.refresh();
       child.refresh();
 
-      var data = new BeansMXBeanImpl(child, () -> true).getBeansSnapshotData();
+      var data = new BeansMXBeanImpl(child, () -> true).getBeans();
       assertThat(data.contexts()).containsOnlyKeys("child", "parent");
       var childBeans = data.contexts().get("child");
       assertThat(childBeans.parentId()).isEqualTo("parent");
@@ -100,7 +100,7 @@ class DiagnosticSnapshotsTests {
       child.getBeanFactory().registerSingleton("childTasks", (ScheduledTaskHolder) () -> Set.of(rateHandle, failureHandle, triggerHandle));
       parent.refresh();
       child.refresh();
-      var data = new ScheduledTasksMXBeanImpl(child, () -> true).getScheduledTasksData();
+      var data = new ScheduledTasksMXBeanImpl(child, () -> true).getScheduledTasks();
       assertThat(data.tasks()).extracting(TaskDescriptor::type).containsExactlyInAnyOrder("fixed-rate", "one-time", "cron", "custom");
       assertThat(data.tasks()).filteredOn(task -> task.type().equals("fixed-rate")).singleElement().satisfies(task -> {
         assertThat(task.contextId()).isEqualTo("child");
@@ -134,8 +134,8 @@ class DiagnosticSnapshotsTests {
     diagnostic.capture(Duration.ofMillis(35), recorder);
     recorder.start("infra.after-ready").end();
 
-    assertThat(diagnostic.getStartupData().afterRefreshMillis()).isNull();
-    var events = diagnostic.getStartupTimelineData().events();
+    assertThat(diagnostic.getStartup().afterRefreshMillis()).isNull();
+    var events = diagnostic.getStartupTimeline().events();
     assertThat(events).hasSize(2);
     var child = events.get(0);
     var root = events.get(1);
@@ -143,9 +143,9 @@ class DiagnosticSnapshotsTests {
     assertThat(root.parentId()).isNull();
     assertThat(child.parentId()).isEqualTo(root.id());
     assertThat(child.tags()).containsExactly(new TagDescriptor("beanName", "exampleBean"));
-    assertThat(diagnostic.getStartupTimelineData().events()).isEqualTo(events);
+    assertThat(diagnostic.getStartupTimeline().events()).isEqualTo(events);
     diagnostic.clear();
-    assertThat(diagnostic.getStartupTimelineData()).isNull();
-    assertThat(diagnostic.getStartupData()).isNull();
+    assertThat(diagnostic.getStartupTimeline()).isNull();
+    assertThat(diagnostic.getStartup()).isNull();
   }
 }

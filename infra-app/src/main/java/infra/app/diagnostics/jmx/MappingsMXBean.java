@@ -36,7 +36,7 @@ public interface MappingsMXBean {
    *
    * @return the mappings, or {@code null} if unavailable
    */
-  @Nullable MappingsDescriptor getMappingsData();
+  @Nullable MappingsDescriptor getMappings();
 
   /**
    * @param mappings the registered MVC handler methods

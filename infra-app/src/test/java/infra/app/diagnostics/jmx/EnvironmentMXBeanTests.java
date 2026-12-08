@@ -18,7 +18,6 @@ package infra.app.diagnostics.jmx;
 
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 
 import infra.app.diagnostics.jmx.EnvironmentMXBean.PropertySourceDescriptor;
@@ -29,13 +28,11 @@ import infra.core.env.PropertySource;
 import infra.core.env.StandardEnvironment;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 class EnvironmentMXBeanTests {
 
   @Test
-  void resolvesRelaxedNamesAndKeepsNestedSourcePathsWithoutReturningValues() {
+  void keepsNestedSourcePathsAndExactKeysWithoutReturningValues() {
     var environment = new StandardEnvironment();
     var nested = new CompositePropertySource("nested");
     nested.addPropertySource(new MapPropertySource("first", Map.of("test.myValue", "fixture-first-value")));
@@ -47,18 +44,14 @@ class EnvironmentMXBeanTests {
     ConfigurationPropertySources.attach(environment);
 
     var diagnostic = new EnvironmentMXBeanImpl(environment, () -> true);
-    var catalog = diagnostic.getPropertySourcesCatalogData();
+    var catalog = diagnostic.getEnvironment();
     assertThat(catalog.activeProfiles()).containsExactly("dev");
     assertThat(catalog.propertySources()).extracting(PropertySourceDescriptor::name)
             .startsWith("outer:nested:first", "outer:second").doesNotContain("configurationProperties");
     assertThat(catalog.propertySources().get(0).properties()).containsOnlyKeys("test.myValue");
 
-    var entry = diagnostic.findPropertySourcesData("test.my-value");
-    assertThat(entry.property().source()).isEqualTo("outer:nested:first");
-    assertThat(entry.property().value()).isNull();
-    assertThat(entry.propertySources().get(0).property().value()).isNull();
-    assertThat(entry.propertySources().get(1).property().value()).isNull();
-    assertThat(entry.toString()).doesNotContain("fixture-first-value", "fixture-second-value");
+    assertThat(catalog.propertySources().get(1).properties()).containsOnlyKeys("test.my-value");
+    assertThat(catalog.toString()).doesNotContain("fixture-first-value", "fixture-second-value");
   }
 
   @Test
@@ -73,30 +66,14 @@ class EnvironmentMXBeanTests {
     environment.getPropertySources().addFirst(new PropertySource<Object>("opaque") {
       @Override
       public Object getProperty(String name) {
-        return "test.key".equals(name) ? "fixture-opaque-value" : null;
+        if ("test.key".equals(name)) {
+          throw new AssertionError("The catalog must not look up catalog keys in non-enumerable sources");
+        }
+        return null;
       }
     });
     var diagnostic = new EnvironmentMXBeanImpl(environment, () -> true);
-    var catalog = diagnostic.getPropertySourcesCatalogData();
+    var catalog = diagnostic.getEnvironment();
     assertThat(catalog.propertySources().subList(0, 2)).allSatisfy(source -> assertThat(source.properties()).isNull());
-    assertThat(diagnostic.findPropertySourcesData("test.key").property().source()).isEqualTo("opaque");
-  }
-
-  @Test
-  void rejectsInvalidKeysAndSuppressesSourceExceptionDetails() {
-    var environment = new StandardEnvironment();
-    environment.getPropertySources().addFirst(new PropertySource<Object>("broken") {
-      @Override
-      public Object getProperty(String name) {
-        throw new IllegalStateException("fixture-private-detail");
-      }
-    });
-    var diagnostic = new EnvironmentMXBeanImpl(environment, () -> true);
-    for (String invalid : List.of("", " ", "test\nkey", "x".repeat(513))) {
-      assertThatIllegalArgumentException().isThrownBy(() -> diagnostic.findPropertySourcesData(invalid))
-              .withMessage("Invalid property name");
-    }
-    assertThatIllegalStateException().isThrownBy(() -> diagnostic.findPropertySourcesData("test.key"))
-            .withMessage("Could not inspect property sources").withNoCause();
   }
 }

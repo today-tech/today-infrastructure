@@ -27,8 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
-import infra.context.properties.source.ConfigurationPropertyName;
-import infra.context.properties.source.ConfigurationPropertySource;
 import infra.context.properties.source.ConfigurationPropertySources;
 import infra.core.env.CompositePropertySource;
 import infra.core.env.ConfigurableEnvironment;
@@ -53,7 +51,7 @@ final class EnvironmentMXBeanImpl implements EnvironmentMXBean {
   }
 
   @Override
-  public @Nullable EnvironmentDescriptor getPropertySourcesCatalogData() {
+  public @Nullable EnvironmentDescriptor getEnvironment() {
     if (!this.available.getAsBoolean()) {
       return null;
     }
@@ -66,37 +64,6 @@ final class EnvironmentMXBeanImpl implements EnvironmentMXBean {
     catch (RuntimeException ignored) {
       // Custom property sources can include configuration values in their exceptions.
       throw new IllegalStateException("Could not list property sources");
-    }
-  }
-
-  @Override
-  public @Nullable EnvironmentEntryDescriptor findPropertySourcesData(String key) {
-    if (!this.available.getAsBoolean()) {
-      return null;
-    }
-    if (key.isBlank() || key.length() > 512 || key.chars().anyMatch(Character::isISOControl)) {
-      throw new IllegalArgumentException("Invalid property name");
-    }
-    try {
-      var sources = new ArrayList<PropertySourceEntryDescriptor>();
-      PropertySummaryDescriptor summary = null;
-      boolean attached = this.environment.getPropertySources().stream()
-              .anyMatch(ConfigurationPropertySources::isAttachedConfigurationPropertySource);
-      var configurationName = attached ? ConfigurationPropertyName.ofIfValid(key) : null;
-      for (var entry : getPropertySourcesAsMap().entrySet()) {
-        String name = entry.getKey();
-        var property = describeProperty(entry.getValue(), key, configurationName);
-        sources.add(new PropertySourceEntryDescriptor(name, property));
-        if (summary == null && property != null) {
-          summary = new PropertySummaryDescriptor(name, null);
-        }
-      }
-      return new EnvironmentEntryDescriptor(summary,
-              List.of(this.environment.getActiveProfiles()), List.of(this.environment.getDefaultProfiles()), List.copyOf(sources));
-    }
-    catch (RuntimeException ignored) {
-      // A custom source can include configuration values in its exceptions.
-      throw new IllegalStateException("Could not inspect property sources");
     }
   }
 
@@ -130,7 +97,8 @@ final class EnvironmentMXBeanImpl implements EnvironmentMXBean {
       var properties = new LinkedHashMap<String, PropertyValueDescriptor>();
       for (String key : enumerable.getPropertyNames()) {
         if (key != null) {
-          properties.put(key, KEY_ONLY);
+          var location = location(OriginLookup.getOrigin(source, key));
+          properties.put(key, location == null ? KEY_ONLY : new PropertyValueDescriptor(null, null, null, location));
         }
       }
       return properties;
@@ -138,37 +106,6 @@ final class EnvironmentMXBeanImpl implements EnvironmentMXBean {
     catch (RuntimeException ignored) {
       return null;
     }
-  }
-
-  private static @Nullable PropertyValueDescriptor describeProperty(PropertySource<?> source, String key,
-          @Nullable ConfigurationPropertyName configurationName) {
-    Origin origin;
-    if (configurationName != null && !configurationName.isEmpty()) {
-      var configurationSource = ConfigurationPropertySource.from(source);
-      if (configurationSource == null) {
-        return null;
-      }
-      if (source instanceof OriginLookup<?> lookup) {
-        configurationSource = configurationSource.withPrefix(lookup.getPrefix());
-      }
-      var property = configurationSource.getConfigurationProperty(configurationName);
-      if (property == null) {
-        return null;
-      }
-      origin = property.getOrigin();
-      if (origin == null) {
-        origin = PropertySourceOrigin.get(source, key);
-      }
-    }
-    else if (source.containsProperty(key)) {
-      origin = PropertySourceOrigin.get(source, key);
-    }
-    else {
-      return null;
-    }
-    var parents = Origin.parentsFrom(origin);
-    return new PropertyValueDescriptor(null, origin.toString(),
-            parents.isEmpty() ? null : parents.stream().map(Origin::toString).toList(), location(origin));
   }
 
   private static @Nullable SourceLocation location(@Nullable Origin origin) {

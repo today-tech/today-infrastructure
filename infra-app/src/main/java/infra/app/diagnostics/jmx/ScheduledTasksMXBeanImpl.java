@@ -47,7 +47,7 @@ final class ScheduledTasksMXBeanImpl implements ScheduledTasksMXBean {
   }
 
   @Override
-  public @Nullable ScheduledTasksDescriptor getScheduledTasksData() {
+  public @Nullable ScheduledTasksDescriptor getScheduledTasks() {
     if (!this.available.getAsBoolean()) {
       return null;
     }

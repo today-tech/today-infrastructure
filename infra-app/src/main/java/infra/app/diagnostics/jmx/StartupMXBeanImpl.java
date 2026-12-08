@@ -36,13 +36,13 @@ final class StartupMXBeanImpl implements StartupMXBean {
   private volatile @Nullable Snapshot snapshot;
 
   @Override
-  public @Nullable StartupDescriptor getStartupData() {
+  public @Nullable StartupDescriptor getStartup() {
     var current = this.snapshot;
     return current == null ? null : current.timings();
   }
 
   @Override
-  public @Nullable TimelineDescriptor getStartupTimelineData() {
+  public @Nullable TimelineDescriptor getStartupTimeline() {
     var current = this.snapshot;
     return current == null ? null : current.timeline();
   }

@@ -34,7 +34,8 @@ import infra.context.ConfigurableApplicationContext;
 import infra.context.event.GenericApplicationListener;
 import infra.core.PriorityOrdered;
 import infra.core.ResolvableType;
-import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 
 /**
  * Registers read-only application diagnostics with the platform MBean server.
@@ -83,9 +84,9 @@ public final class ApplicationDiagnosticsMXBeanRegistrar
       register("Startup", StartupMXBean.class, this.startup);
       register("ScheduledTasks", ScheduledTasksMXBean.class, new ScheduledTasksMXBeanImpl(this.context, () -> isAvailable(DiagnosticType.SCHEDULED_TASKS)));
 
-      if (ClassUtils.isPresent("infra.web.handler.method.RequestMappingInfoHandlerMapping", this.context.getClassLoader())) {
+      if (FeatureDetector.isPresent(Feature.WEB_MVC, context.getClassLoader())) {
         register("Mappings", MappingsMXBean.class,
-                new MappingsMXBeanImpl(this.context, () -> isAvailable(DiagnosticType.MAPPINGS)));
+                new MappingsMXBeanImpl(context, () -> isAvailable(DiagnosticType.MAPPINGS)));
       }
     }
     catch (Exception ex) {

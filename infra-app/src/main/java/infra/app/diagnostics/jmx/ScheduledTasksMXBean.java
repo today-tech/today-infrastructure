@@ -36,7 +36,7 @@ public interface ScheduledTasksMXBean {
    *
    * @return the current schedules, or {@code null} if unavailable
    */
-  @Nullable ScheduledTasksDescriptor getScheduledTasksData();
+  @Nullable ScheduledTasksDescriptor getScheduledTasks();
 
   /**
    * @param tasks the registered tasks
