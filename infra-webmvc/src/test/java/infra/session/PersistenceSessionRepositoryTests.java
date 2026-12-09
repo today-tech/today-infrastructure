@@ -25,6 +25,7 @@ import java.io.Serializable;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Objects;
 
@@ -210,8 +211,8 @@ class PersistenceSessionRepositoryTests {
     Session first = new MapSession("first");
     Session last = new MapSession("last");
     given(delegate.getIdentifiers()).willReturn(new String[] { "first", "missing", "last" });
-    given(delegate.retrieveSession("first")).willReturn(first);
-    given(delegate.retrieveSession("last")).willReturn(last);
+    given(delegate.findSession("first")).willReturn(first);
+    given(delegate.findSession("last")).willReturn(last);
     willThrow(new IOException()).given(persister).persist(first);
 
     repository.destroy();
@@ -502,21 +503,29 @@ class PersistenceSessionRepositoryTests {
   }
 
   @Test
-  void destroy_ShouldPersistAllSessions() {
+  void shutdownPreservesLastAccessTimeInMemoryAndOnDisk() throws Exception {
     var idGenerator = new SecureRandomSessionIdGenerator();
     var delegate = new InMemorySessionRepository(new SessionEventDispatcher(), idGenerator);
+    Instant now = Instant.parse("2026-01-01T00:00:00Z");
+    delegate.setClock(Clock.fixed(now, ZoneOffset.UTC));
     var persister = new FileSessionPersister(delegate);
     persister.setDirectory(tempDir);
     var repository = new PersistenceSessionRepository(persister, delegate);
 
     String id = idGenerator.generateId();
     Session session = repository.createSession(id);
-    session.setAttribute("key", "value");
+    Instant lastAccess = now.minusSeconds(60);
+    session.setLastAccessTime(lastAccess);
     repository.saveOrUpdate(session);
 
     repository.destroy();
 
     assertThat(persister.keys()).containsExactly(id);
+    assertThat(session.getLastAccessTime()).isEqualTo(lastAccess);
+    assertThat(session.isNew()).isTrue();
+    Session persisted = persister.findById(id);
+    assertThat(persisted).isNotNull();
+    assertThat(persisted.getLastAccessTime()).isEqualTo(lastAccess);
   }
 
   @Test

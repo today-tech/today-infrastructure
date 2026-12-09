@@ -92,7 +92,7 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
   public @Nullable Session findSession(String id) {
     Session session = delegate.findSession(id);
     if (session == null) {
-      synchronized (getSessionLock(id)) {
+      synchronized(getSessionLock(id)) {
         session = delegate.findSession(id);
         if (session == null) {
           session = loadFromPersister(id, false);
@@ -109,7 +109,7 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
 
   @Override
   public @Nullable Session remove(String id) {
-    synchronized (getSessionLock(id)) {
+    synchronized(getSessionLock(id)) {
       Session session = findSession(id);
       try {
         if (session != null) {
@@ -147,12 +147,12 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
   }
 
   /**
-   * Persist all session to underlying {@link SessionPersister}
-   *
+   * Persist the delegate's unexpired sessions without refreshing their last
+   * access times or marking them as accessed by a client.
    */
   public void persistSessions() {
     for (String identifier : delegate.getIdentifiers()) {
-      Session session = delegate.retrieveSession(identifier);
+      Session session = delegate.findSession(identifier);
       if (session != null) {
         try {
           sessionPersister.persist(session);
