@@ -172,8 +172,12 @@ public class MockSession extends AbstractSession {
   @Override
   public void invalidate() {
     assertIsValid();
-    super.invalidate();
-    this.invalid = true;
+    try {
+      super.invalidate();
+    }
+    finally {
+      this.invalid = true;
+    }
   }
 
   @Override

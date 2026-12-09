@@ -21,6 +21,8 @@ import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import infra.beans.factory.DisposableBean;
 import infra.logging.Logger;
@@ -43,6 +45,9 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
   private final SessionRepository delegate;
 
   private final SessionPersister sessionPersister;
+
+  // Prevent a persisted session from being restored during removal or after a failed deletion.
+  private final Set<String> pendingRemovals = ConcurrentHashMap.newKeySet();
 
   /**
    * Per-session locks for thread-safe lazy loading.
@@ -110,9 +115,11 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
   @Override
   public @Nullable Session remove(String id) {
     synchronized(getSessionLock(id)) {
-      Session session = findSession(id);
       try {
+        Session session = findSession(id);
         if (session != null) {
+          // Destruction listeners may look up the same session before persistent cleanup runs.
+          pendingRemovals.add(id);
           delegate.remove(id);
         }
         return session;
@@ -130,7 +137,7 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
 
   @Override
   public boolean contains(String id) {
-    return delegate.contains(id) || sessionPersister.contains(id);
+    return !pendingRemovals.contains(id) && (delegate.contains(id) || sessionPersister.contains(id));
   }
 
   @Override
@@ -143,6 +150,7 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
     HashSet<String> identifiers = new HashSet<>();
     Collections.addAll(identifiers, delegate.getIdentifiers());
     Collections.addAll(identifiers, sessionPersister.keys());
+    identifiers.removeAll(pendingRemovals);
     return StringUtils.toStringArray(identifiers);
   }
 
@@ -151,16 +159,22 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
    * access times or marking them as accessed by a client.
    */
   public void persistSessions() {
+    for (String id : pendingRemovals) {
+      removePersister(id);
+    }
     for (String identifier : delegate.getIdentifiers()) {
-      Session session = delegate.findSession(identifier);
-      if (session != null) {
-        try {
-          sessionPersister.persist(session);
+      try {
+        Session session = delegate.findSession(identifier);
+        if (session != null) {
+          synchronized(getSessionLock(identifier)) {
+            if (!session.isExpired() && identifier.equals(session.getId()) && !pendingRemovals.contains(identifier)) {
+              sessionPersister.persist(session);
+            }
+          }
         }
-        catch (IOException e) {
-          log.error("Unable to persist session: '{}' from SessionPersister: {}",
-                  session, sessionPersister, e);
-        }
+      }
+      catch (IOException | RuntimeException ex) {
+        log.error("Unable to persist a session with SessionPersister: {}", sessionPersister, ex);
       }
     }
   }
@@ -175,8 +189,9 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
 
   /**
    * Creates a {@link SessionListener} to handle session destruction events.
-   * <p>The returned listener ensures that the session is removed from the
-   * underlying {@link SessionPersister} when destroyed.
+   * <p>The returned listener attempts to remove the session from the underlying
+   * {@link SessionPersister}. If deletion fails, this repository does not restore
+   * the record and retries deletion on lookup or when persisting sessions.
    *
    * @return a new {@link PersisterDestructionCallback} instance
    */
@@ -195,6 +210,14 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
    * Load session from persister and integrate it with the delegate.
    */
   private @Nullable Session loadFromPersister(String sessionId, boolean access) {
+    if (pendingRemovals.contains(sessionId)) {
+      removePersister(sessionId);
+      return null;
+    }
+    // An expired delegate entry may still be running its destruction callbacks.
+    if (delegate.contains(sessionId)) {
+      return null;
+    }
     try {
       Session loadedSession = sessionPersister.findById(sessionId);
       if (loadedSession == null) {
@@ -237,13 +260,15 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
   }
 
   private void removePersister(String sessionId) {
-    try {
-      synchronized(getSessionLock(sessionId)) {
+    synchronized(getSessionLock(sessionId)) {
+      try {
         sessionPersister.remove(sessionId);
+        pendingRemovals.remove(sessionId);
       }
-    }
-    catch (IOException e) {
-      log.error("Unable to remove session from SessionPersister: {}", sessionPersister, e);
+      catch (IOException | RuntimeException ex) {
+        pendingRemovals.add(sessionId);
+        log.error("Unable to remove a session from SessionPersister: {}", sessionPersister, ex);
+      }
     }
   }
 

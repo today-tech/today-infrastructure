@@ -24,6 +24,8 @@ import java.util.Map;
 
 import infra.core.AttributeAccessor;
 import infra.lang.Constant;
+import infra.logging.Logger;
+import infra.logging.LoggerFactory;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.StringUtils;
@@ -41,6 +43,8 @@ import infra.util.StringUtils;
  * @since 1.0
  */
 public abstract class AbstractSession implements Session {
+
+  private static final Logger log = LoggerFactory.getLogger(AbstractSession.class);
 
   /**
    * Map with String keys and Object values.
@@ -131,7 +135,12 @@ public abstract class AbstractSession implements Session {
     if (attributes != null) {
       Object attribute = attributes.remove(name);
       if (attribute instanceof AttributeBindingListener listener) {
-        listener.valueUnbound(this, name);
+        try {
+          listener.valueUnbound(this, name);
+        }
+        catch (RuntimeException ex) {
+          log.error("Session attribute unbinding listener failed", ex);
+        }
       }
       if (attribute != null) {
         attributeRemoved(name, attribute);
@@ -143,9 +152,26 @@ public abstract class AbstractSession implements Session {
 
   @Override
   public void invalidate() {
-    eventDispatcher.sessionDestroyed(this);
-    clearAttributes();
-    doInvalidate();
+    try {
+      eventDispatcher.sessionDestroyed(this);
+    }
+    finally {
+      try {
+        clearAttributes();
+      }
+      finally {
+        try {
+          // Discard attributes added by callbacks or left after an interrupted cleanup.
+          var attributes = this.attributes;
+          if (attributes != null) {
+            attributes.clear();
+          }
+        }
+        finally {
+          doInvalidate();
+        }
+      }
+    }
   }
 
   protected void doInvalidate() {

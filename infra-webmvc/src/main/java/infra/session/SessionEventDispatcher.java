@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import infra.logging.Logger;
+import infra.logging.LoggerFactory;
 import infra.util.CollectionUtils;
 
 /**
@@ -33,6 +35,8 @@ import infra.util.CollectionUtils;
  * @since 1.0
  */
 public class SessionEventDispatcher {
+
+  private static final Logger log = LoggerFactory.getLogger(SessionEventDispatcher.class);
 
   private final ArrayList<SessionListener> sessionListeners = new ArrayList<>();
 
@@ -49,10 +53,17 @@ public class SessionEventDispatcher {
 
   /**
    * Receives notification that a session is about to be invalidated.
+   * Runtime exceptions from individual listeners are logged without interrupting
+   * the remaining notifications.
    */
   public void sessionDestroyed(Session session) {
     for (SessionListener listener : sessionListeners) {
-      listener.sessionDestroyed(session);
+      try {
+        listener.sessionDestroyed(session);
+      }
+      catch (RuntimeException ex) {
+        log.error("Session destruction listener failed", ex);
+      }
     }
   }
 
@@ -81,7 +92,8 @@ public class SessionEventDispatcher {
 
   /**
    * Notification that an attribute has been removed from a session. Called
-   * after the attribute is removed.
+   * after the attribute is removed. Runtime exceptions from individual listeners
+   * are logged without interrupting the remaining notifications.
    *
    * @param session web session to hold this attribute
    * @param attributeName name of attribute
@@ -89,7 +101,12 @@ public class SessionEventDispatcher {
    */
   public void attributeRemoved(Session session, String attributeName, @Nullable Object value) {
     for (SessionAttributeListener listener : attributeListeners) {
-      listener.attributeRemoved(session, attributeName, value);
+      try {
+        listener.attributeRemoved(session, attributeName, value);
+      }
+      catch (RuntimeException ex) {
+        log.error("Session attribute removal listener failed", ex);
+      }
     }
   }
 

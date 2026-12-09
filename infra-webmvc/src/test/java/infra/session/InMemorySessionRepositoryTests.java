@@ -275,6 +275,31 @@ class InMemorySessionRepositoryTests {
   }
 
   @Test
+  void expirationContinuesCleaningOtherSessionsAfterDestructionCallbackFailure() {
+    var dispatcher = new SessionEventDispatcher() {
+      @Override
+      public void sessionDestroyed(Session session) {
+        throw new IllegalStateException("destroy");
+      }
+    };
+    var repository = new InMemorySessionRepository(dispatcher, () -> "unused");
+    Session first = repository.createSession("first");
+    Session second = repository.createSession("second");
+    repository.saveOrUpdate(first);
+    repository.saveOrUpdate(second);
+    first.setAttribute("name", "first");
+    second.setAttribute("name", "second");
+    first.setLastAccessTime(Instant.EPOCH);
+    second.setLastAccessTime(Instant.EPOCH);
+
+    repository.removeExpiredSessions();
+
+    assertThat(repository.getSessionCount()).isZero();
+    assertThat(first.hasAttributes()).isFalse();
+    assertThat(second.hasAttributes()).isFalse();
+  }
+
+  @Test
   void removeExpiredSessionsShouldNotRemoveActiveSessions() {
     given(idGenerator.generateId()).willReturn("test-id");
     repository.setSessionMaxIdleTime(Duration.ofMinutes(10));

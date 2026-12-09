@@ -272,6 +272,37 @@ class FileSessionPersisterTests {
   }
 
   @Test
+  void clearAttemptsRemainingDeletesBeforeReportingFailures() throws IOException {
+    var first = new IOException("first");
+    var last = new IllegalStateException("last");
+    var repository = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    var persister = new FileSessionPersister(repository) {
+      @Override
+      public String[] keys() {
+        return new String[] { "first", "middle", "last" };
+      }
+
+      @Override
+      public void remove(String id) throws IOException {
+        if (id.equals("first")) {
+          throw first;
+        }
+        if (id.equals("last")) {
+          throw last;
+        }
+        super.remove(id);
+      }
+    };
+    persister.setDirectory(tempDir);
+
+    var remainingFile = tempDir.toPath().resolve("middle.session");
+    Files.createFile(remainingFile);
+
+    assertThatThrownBy(persister::clear).isSameAs(first).hasSuppressedException(last);
+    assertThat(remainingFile).doesNotExist();
+  }
+
+  @Test
   void keys_ShouldReturnEmptyArray_WhenDirectoryIsEmpty() {
     // given
     var repository = new InMemorySessionRepository(new SessionEventDispatcher(), new SecureRandomSessionIdGenerator());

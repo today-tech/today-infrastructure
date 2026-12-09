@@ -35,6 +35,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -173,6 +174,66 @@ class PersistenceSessionRepositoryTests {
     assertThat(repository.remove("id")).isSameAs(session);
     assertThat(session.isExpired()).isTrue();
     assertThat(delegate.contains("id")).isFalse();
+    verify(persister).remove("id");
+  }
+
+  @Test
+  void failedPersistentDeletionDoesNotRestoreTheRevokedSessionAndIsRetried() throws Exception {
+    var dispatcher = new SessionEventDispatcher();
+    var delegate = new InMemorySessionRepository(dispatcher, () -> "id");
+    var persister = mock(SessionPersister.class);
+    var repository = new PersistenceSessionRepository(persister, delegate);
+    dispatcher.addSessionListeners(repository.createDestructionCallback());
+    Session session = repository.createSession("id");
+    repository.saveOrUpdate(session);
+    given(persister.keys()).willReturn(new String[] { "id" });
+    willThrow(new IOException("delete")).willThrow(new IllegalStateException("retry"))
+            .willDoNothing().given(persister).remove("id");
+
+    session.invalidate();
+
+    assertThat(repository.getIdentifiers()).isEmpty();
+    assertThat(repository.contains("id")).isFalse();
+    assertThat(repository.retrieveSession("id")).isNull();
+    assertThat(repository.findSession("id")).isNull();
+    verify(persister, never()).findById("id");
+    verify(persister, times(3)).remove("id");
+  }
+
+  @Test
+  void destructionListenerCannotRestoreTheSessionBeingRemoved() throws Exception {
+    var dispatcher = new SessionEventDispatcher();
+    var delegate = new InMemorySessionRepository(dispatcher, () -> "id");
+    var persister = mock(SessionPersister.class);
+    var repository = new PersistenceSessionRepository(persister, delegate);
+    var listener = mock(SessionListener.class);
+    dispatcher.addSessionListeners(new SessionListener() {
+      @Override
+      public void sessionDestroyed(Session session) {
+        listener.sessionDestroyed(repository.findSession(session.getId()));
+      }
+    });
+    Session session = repository.createSession("id");
+    repository.saveOrUpdate(session);
+
+    assertThat(repository.remove("id")).isSameAs(session);
+
+    verify(listener).sessionDestroyed(null);
+    verify(persister, never()).findById("id");
+    assertThat(delegate.contains("id")).isFalse();
+  }
+
+  @Test
+  void removalAttemptsPersistentCleanupEvenWhenDelegateLookupFails() throws IOException {
+    var delegate = mock(SessionRepository.class);
+    var persister = mock(SessionPersister.class);
+    var repository = new PersistenceSessionRepository(persister, delegate);
+    var failure = new IllegalStateException("lookup");
+    given(delegate.findSession("id")).willThrow(failure);
+    willThrow(new IllegalStateException("delete")).given(persister).remove("id");
+
+    assertThatThrownBy(() -> repository.remove("id")).isSameAs(failure);
+
     verify(persister).remove("id");
   }
 

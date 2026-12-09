@@ -30,7 +30,6 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -230,7 +229,7 @@ public class InMemorySessionRepository implements SessionRepository {
   public @Nullable Session findSession(String id) {
     InMemorySession session = sessions.get(id);
     if (session != null && session.isExpired()) {
-      session.invalidate();
+      invalidateExpiredSession(session);
       return null;
     }
     return session;
@@ -246,7 +245,7 @@ public class InMemorySessionRepository implements SessionRepository {
       return null;
     }
     else if (session.isExpired(now)) {
-      session.invalidate();
+      invalidateExpiredSession(session);
       return null;
     }
     else {
@@ -318,6 +317,15 @@ public class InMemorySessionRepository implements SessionRepository {
    */
   public void removeExpiredSessions() {
     expiredSessionChecker.removeExpiredSessions(clock.instant());
+  }
+
+  private void invalidateExpiredSession(InMemorySession session) {
+    try {
+      session.invalidate();
+    }
+    catch (RuntimeException ex) {
+      log.error("Failed to clean up an expired session", ex);
+    }
   }
 
   protected final class InMemorySession extends AbstractSession implements Session, SerializableSession {
@@ -595,7 +603,7 @@ public class InMemorySessionRepository implements SessionRepository {
 
     private final ReentrantLock lock = new ReentrantLock();
 
-    private Instant checkTime = clock.instant().plus(CHECK_PERIOD, ChronoUnit.MILLIS);
+    private volatile Instant checkTime = clock.instant().plus(CHECK_PERIOD, ChronoUnit.MILLIS);
 
     public void checkIfNecessary(Instant now) {
       if (checkTime.isBefore(now)) {
@@ -605,19 +613,16 @@ public class InMemorySessionRepository implements SessionRepository {
 
     public void removeExpiredSessions(Instant now) {
       if (!sessions.isEmpty()) {
-        if (lock.tryLock()) {
+        if (!lock.isHeldByCurrentThread() && lock.tryLock()) {
           try {
-            Iterator<InMemorySession> iterator = sessions.values().iterator();
-            while (iterator.hasNext()) {
-              InMemorySession session = iterator.next();
+            this.checkTime = now.plus(CHECK_PERIOD, ChronoUnit.MILLIS);
+            for (InMemorySession session : sessions.values()) {
               if (session.isExpired(now)) {
-                iterator.remove();
-                session.invalidate();
+                invalidateExpiredSession(session);
               }
             }
           }
           finally {
-            this.checkTime = now.plus(CHECK_PERIOD, ChronoUnit.MILLIS);
             lock.unlock();
           }
         }

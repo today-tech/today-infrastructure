@@ -25,7 +25,9 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -74,6 +76,36 @@ class SessionEventDispatcherTests {
 
   @Mock
   SessionAttributeListener attributeListener;
+
+  @Test
+  void invalidationContinuesAfterDestructionAndAttributeCallbacksFail() {
+    var failingListener = mock(SessionListener.class);
+    var failingAttributeListener = mock(SessionAttributeListener.class);
+    var failingBinding = mock(AttributeBindingListener.class);
+    var otherBinding = mock(AttributeBindingListener.class);
+    dispatcher.addSessionListeners(failingListener, listener);
+    dispatcher.addAttributeListeners(failingAttributeListener, attributeListener);
+    var repository = new InMemorySessionRepository(dispatcher, () -> "id");
+    Session stored = repository.createSession();
+    repository.saveOrUpdate(stored);
+    stored.setAttribute("failing", failingBinding);
+    stored.setAttribute("other", otherBinding);
+    willThrow(new IllegalStateException("destroy")).given(failingListener).sessionDestroyed(stored);
+    willThrow(new IllegalStateException("unbind")).given(failingBinding).valueUnbound(stored, "failing");
+    willThrow(new IllegalStateException("remove")).given(failingAttributeListener)
+            .attributeRemoved(stored, "failing", failingBinding);
+
+    stored.invalidate();
+    stored.invalidate();
+
+    assertThat(stored.isExpired()).isTrue();
+    assertThat(stored.hasAttributes()).isFalse();
+    assertThat(repository.contains("id")).isFalse();
+    verify(listener, times(1)).sessionDestroyed(stored);
+    verify(otherBinding).valueUnbound(stored, "other");
+    verify(attributeListener).attributeRemoved(stored, "failing", failingBinding);
+    verify(attributeListener).attributeRemoved(stored, "other", otherBinding);
+  }
 
   @Test
   void shouldNotifyAttributeListenersOnAttributeAdded() {

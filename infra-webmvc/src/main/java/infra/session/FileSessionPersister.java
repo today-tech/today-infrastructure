@@ -119,14 +119,32 @@ public class FileSessionPersister implements SessionPersister {
 
   /**
    * Remove all of the Sessions in this Store.
+   * Attempts every deletion before reporting the first failure, with any
+   * subsequent failures suppressed.
    *
-   * @throws IOException if an input/output error occurs
+   * @throws IOException if the first deletion failure is an I/O error
    */
   @Override
   public void clear() throws IOException {
-    String[] keys = keys();
-    for (String key : keys) {
-      remove(key);
+    Exception failure = null;
+    for (String key : keys()) {
+      try {
+        remove(key);
+      }
+      catch (IOException | RuntimeException ex) {
+        if (failure == null) {
+          failure = ex;
+        }
+        else if (failure != ex) {
+          failure.addSuppressed(ex);
+        }
+      }
+    }
+    if (failure instanceof IOException ex) {
+      throw ex;
+    }
+    if (failure instanceof RuntimeException ex) {
+      throw ex;
     }
   }
 
@@ -175,7 +193,8 @@ public class FileSessionPersister implements SessionPersister {
       log.debug("Loading Session [{}] from file [{}]", id, file.getAbsolutePath());
     }
 
-    try (var ois = new ObjectInputStream(new FileInputStream(file))) {
+    try (var input = new FileInputStream(file);
+            var ois = new ObjectInputStream(input)) {
       Session session = repository.createSession(id);
       if (session instanceof SerializableSession serialized) {
         serialized.read(ois);
@@ -212,7 +231,8 @@ public class FileSessionPersister implements SessionPersister {
       log.debug("Saving Session [{}] to file [{}]", session.getId(), file.getAbsolutePath());
     }
 
-    try (var oos = new ObjectOutputStream(new FileOutputStream(file))) {
+    try (var output = new FileOutputStream(file);
+            var oos = new ObjectOutputStream(output)) {
       if (session instanceof SerializableSession serialized) {
         serialized.write(oos);
       }
