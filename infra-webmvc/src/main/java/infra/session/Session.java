@@ -91,6 +91,19 @@ public interface Session extends AttributeAccessor {
   void setLastAccessTime(Instant lastAccessTime);
 
   /**
+   * Set the last access time to the current time without changing whether the
+   * session is {@linkplain #isNew() new}.
+   *
+   * <p>The default implementation uses the system clock. Implementations that
+   * use a custom clock to determine expiration should use that clock here as well.
+   *
+   * @see #setLastAccessTime(Instant)
+   */
+  default void updateLastAccessTime() {
+    setLastAccessTime(Instant.now());
+  }
+
+  /**
    * Configure the max amount of time that may elapse after the
    * {@link #getLastAccessTime() lastAccessTime} before a session is considered
    * expired. A negative value indicates the session should not expire.

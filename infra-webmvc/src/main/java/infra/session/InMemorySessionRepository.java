@@ -384,6 +384,11 @@ public class InMemorySessionRepository implements SessionRepository {
     }
 
     @Override
+    public void updateLastAccessTime() {
+      setLastAccessTime(clock.instant());
+    }
+
+    @Override
     public String changeSessionId() {
       String previousId = getId();
       sessions.remove(previousId);

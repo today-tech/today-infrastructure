@@ -386,6 +386,18 @@ class InMemorySessionRepositoryTests {
   }
 
   @Test
+  void sessionUpdatesLastAccessTimeUsingRepositoryClockWithoutChangingNewStatus() {
+    Session session = repository.createSession("id");
+    repository.saveOrUpdate(session);
+    repository.setClock(Clock.offset(clock, Duration.ofSeconds(20)));
+
+    session.updateLastAccessTime();
+
+    assertThat(session.getLastAccessTime()).isEqualTo(clock.instant().plusSeconds(20));
+    assertThat(session.isNew()).isTrue();
+  }
+
+  @Test
   void setSessionMaxIdleTimeToNullShouldUseDefault() {
     given(idGenerator.generateId()).willReturn("test-id");
     repository.setSessionMaxIdleTime(null);
