@@ -66,6 +66,7 @@ import infra.http.server.RequestPath;
 import infra.http.server.ServerHttpResponse;
 import infra.lang.Constant;
 import infra.session.Session;
+import infra.session.SessionIdResolver;
 import infra.session.SessionManager;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
@@ -2090,11 +2091,21 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
   @Override
   public @Nullable Session getSession(boolean create) {
     Session session = this.session;
-    if (session == null) {
-      session = sessionManager().getSession(this, create);
-      this.session = session;
+    if (session != null && !session.isExpired()) {
+      Object writtenSessionId = getAttribute(SessionIdResolver.WRITTEN_SESSION_ID_ATTR);
+      if (!(writtenSessionId instanceof String sessionId) || sessionId.equals(session.getId())) {
+        return session;
+      }
     }
+    this.session = null;
+    session = sessionManager().getSession(this, create);
+    this.session = session;
     return session;
+  }
+
+  @Override
+  public String changeSessionId() {
+    return sessionManager().changeSessionId(this);
   }
 
   protected SessionManager sessionManager() {

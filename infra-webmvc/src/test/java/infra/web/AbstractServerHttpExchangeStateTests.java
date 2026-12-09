@@ -32,14 +32,19 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import infra.context.support.GenericApplicationContext;
 import infra.http.HttpCookie;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.HttpStatus;
 import infra.http.MediaType;
 import infra.http.ResponseCookie;
-import infra.context.support.GenericApplicationContext;
+import infra.session.DefaultSessionManager;
+import infra.session.InMemorySessionRepository;
+import infra.session.SecureRandomSessionIdGenerator;
 import infra.session.Session;
+import infra.session.SessionEventDispatcher;
+import infra.session.SessionIdResolver;
 import infra.session.SessionManager;
 import infra.util.MultiValueMap;
 import infra.web.async.WebAsyncRequest;
@@ -153,6 +158,67 @@ class AbstractServerHttpExchangeStateTests {
       assertThat(exchange.getSession(false)).isSameAs(session);
       verify(manager, times(1)).getSession(exchange, false);
       verify(manager, times(1)).getSession(exchange, true);
+    }
+  }
+
+  @Test
+  void discardsAnInvalidatedCachedSessionAndCreatesOnlyWhenRequested() {
+    try (var application = new GenericApplicationContext()) {
+      var repository = new InMemorySessionRepository(new SessionEventDispatcher(), new SecureRandomSessionIdGenerator());
+      var manager = new DefaultSessionManager(repository, SessionIdResolver.xAuthToken());
+      application.getBeanFactory().registerSingleton(SessionManager.BEAN_NAME, manager);
+      application.refresh();
+      var exchange = new StateServerHttpExchange(application, new DispatcherHandler(application));
+      Session previous = exchange.getSession();
+
+      previous.invalidate();
+
+      assertThat(exchange.getSession(false)).isNull();
+      assertThat(repository.getSessionCount()).isZero();
+      Session replacement = exchange.getSession();
+      assertThat(replacement.getId()).isNotEqualTo(previous.getId());
+      assertThat(exchange.responseHeaders().getFirst(SessionIdResolver.HEADER_X_AUTH_TOKEN)).isEqualTo(replacement.getId());
+      assertThat(exchange.getSession(false)).isSameAs(replacement);
+      assertThat(manager.getSession(exchange, false)).isSameAs(replacement);
+    }
+  }
+
+  @Test
+  void explicitCreationReplacesTheSessionCachedForTheExchange() {
+    try (var application = new GenericApplicationContext()) {
+      var repository = new InMemorySessionRepository(new SessionEventDispatcher(), new SecureRandomSessionIdGenerator());
+      var manager = new DefaultSessionManager(repository, SessionIdResolver.xAuthToken());
+      application.getBeanFactory().registerSingleton(SessionManager.BEAN_NAME, manager);
+      application.refresh();
+      var exchange = new StateServerHttpExchange(application, new DispatcherHandler(application));
+      Session previous = exchange.getSession();
+      previous.setAttribute("old", "value");
+
+      Session replacement = manager.createSession(exchange);
+
+      assertThat(exchange.getSession(false)).isSameAs(replacement);
+      assertThat(replacement.hasAttributes()).isFalse();
+      assertThat(manager.getSession(previous.getId())).isSameAs(previous);
+    }
+  }
+
+  @Test
+  void reusesTheCachedSessionAfterChangingItsId() {
+    try (var application = new GenericApplicationContext()) {
+      var repository = new InMemorySessionRepository(new SessionEventDispatcher(), new SecureRandomSessionIdGenerator());
+      var manager = new DefaultSessionManager(repository, SessionIdResolver.xAuthToken());
+      application.getBeanFactory().registerSingleton(SessionManager.BEAN_NAME, manager);
+      application.refresh();
+      var exchange = new StateServerHttpExchange(application, new DispatcherHandler(application));
+      Session session = exchange.getSession();
+      String previousId = session.getId();
+
+      String newId = exchange.changeSessionId();
+
+      assertThat(newId).isNotEqualTo(previousId);
+      assertThat(exchange.responseHeaders().getFirst(SessionIdResolver.HEADER_X_AUTH_TOKEN)).isEqualTo(newId);
+      assertThat(exchange.getSession(false)).isSameAs(session);
+      assertThat(session.isNew()).isTrue();
     }
   }
 

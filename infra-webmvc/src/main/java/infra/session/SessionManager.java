@@ -61,6 +61,17 @@ public interface SessionManager {
   Session createSession(ServerHttpExchange exchange);
 
   /**
+   * Change the identifier of the current session without creating a session.
+   * Call this method before the response is committed so that the new
+   * identifier can be sent to the client.
+   *
+   * @param exchange the current exchange
+   * @return the new session identifier
+   * @throws IllegalStateException if no session is associated with the exchange
+   */
+  String changeSessionId(ServerHttpExchange exchange);
+
+  /**
    * Return the current session associated with the exchange, creating a new
    * session if no valid session exists.
    * <p>Equivalent to {@link #getSession(ServerHttpExchange, boolean)} with

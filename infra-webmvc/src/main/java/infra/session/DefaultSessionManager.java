@@ -92,6 +92,20 @@ public class DefaultSessionManager implements SessionManager {
     return session;
   }
 
+  /**
+   * Change the current session identifier and send the new identifier to the client.
+   */
+  @Override
+  public String changeSessionId(ServerHttpExchange exchange) {
+    Session session = exchange.getSession(false);
+    if (session != null) {
+      String sessionId = session.changeSessionId();
+      sessionIdResolver.setSessionId(exchange, sessionId);
+      return sessionId;
+    }
+    throw new IllegalStateException("there is no session associated with the request");
+  }
+
   @Override
   public @Nullable Session getSession(@Nullable String sessionId) {
     if (StringUtils.hasText(sessionId)) {

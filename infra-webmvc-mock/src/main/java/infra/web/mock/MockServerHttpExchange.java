@@ -772,6 +772,15 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
     }
 
     @Override
+    public String changeSessionId(ServerHttpExchange exchange) {
+      Session session = exchange.getSession(false);
+      if (session != null) {
+        return session.changeSessionId();
+      }
+      throw new IllegalStateException("there is no session associated with the request");
+    }
+
+    @Override
     public @Nullable Session getSession(@Nullable String sessionId) {
       Session session = request.getSession(false);
       return session != null && !session.isExpired() && session.getId().equals(sessionId) ? session : null;
