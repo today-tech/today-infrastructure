@@ -125,6 +125,36 @@ class PersistenceSessionRepositoryTests {
   }
 
   @Test
+  void registrationFailurePreservesThePersistedSessionForRetry() throws IOException {
+    var source = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    Session saved = source.createSession();
+    source.saveOrUpdate(saved);
+    saved.setAttribute("name", "value");
+    var sourcePersister = new FileSessionPersister(source);
+    sourcePersister.setDirectory(tempDir);
+    sourcePersister.persist(saved);
+
+    var delegate = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "active");
+    delegate.setMaxSessions(1);
+    delegate.saveOrUpdate(delegate.createSession());
+    var persister = new FileSessionPersister(delegate);
+    persister.setDirectory(tempDir);
+    var repository = new PersistenceSessionRepository(persister, delegate);
+
+    assertThatThrownBy(() -> repository.findSession("id")).isInstanceOf(TooManyActiveSessionsException.class);
+    assertThat(delegate.getIdentifiers()).containsExactly("active");
+    assertThat(persister.contains("id")).isTrue();
+
+    delegate.remove("active");
+
+    Session restored = repository.findSession("id");
+    assertThat(restored).isNotNull();
+    assertThat(restored.getAttribute("name")).isEqualTo("value");
+    assertThat(restored.getLastAccessTime()).isEqualTo(saved.getLastAccessTime());
+    assertThat(delegate.findSession("id")).isSameAs(restored);
+  }
+
+  @Test
   void administrativeLookupDoesNotRestoreExpiredSession() throws Exception {
     var delegate = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
     var persister = new FileSessionPersister(delegate);

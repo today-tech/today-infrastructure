@@ -375,6 +375,7 @@ class FileSessionPersisterTests {
     assertThat(loadedSession.getId()).isEqualTo(id);
     assertThat(loadedSession.getAttributes()).containsEntry("key1", "value1");
     assertThat(loadedSession.getAttributes()).containsEntry("key2", "value2");
+    assertThat(repository.contains(id)).isFalse();
   }
 
   @Test

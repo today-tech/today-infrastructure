@@ -33,7 +33,8 @@ import infra.util.ConcurrentReferenceHashMap.ReferenceType;
 import infra.util.StringUtils;
 
 /**
- * SessionRepository implementation for session persistence
+ * Session repository that loads persisted sessions on demand and registers
+ * unexpired sessions in the delegate repository.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
@@ -217,27 +218,24 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
     if (delegate.contains(sessionId)) {
       return null;
     }
+    Session loadedSession = readPersistedSession(sessionId);
+    if (loadedSession == null) {
+      return null;
+    }
+    if (loadedSession.isExpired()) {
+      removePersister(sessionId);
+      return null;
+    }
+    if (access) {
+      delegate.updateLastAccessTime(loadedSession);
+    }
+    delegate.saveOrUpdate(loadedSession);
+    return lookupInDelegate(sessionId, access);
+  }
+
+  private @Nullable Session readPersistedSession(String sessionId) {
     try {
-      Session loadedSession = sessionPersister.findById(sessionId);
-      if (loadedSession == null) {
-        return null;
-      }
-
-      if (loadedSession.isExpired()) {
-        if (log.isDebugEnabled()) {
-          log.debug("Loaded session [{}] is expired, removing", sessionId);
-        }
-        delegate.remove(sessionId);
-        removePersister(sessionId);
-        return null;
-      }
-
-      if (access) {
-        delegate.updateLastAccessTime(loadedSession);
-      }
-      delegate.saveOrUpdate(loadedSession);
-
-      return lookupInDelegate(sessionId, access);
+      return sessionPersister.findById(sessionId);
     }
     catch (ClassNotFoundException e) {
       log.error("Class not found while deserializing session [{}]. " +

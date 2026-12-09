@@ -70,6 +70,7 @@ class AttributeBindingListenerTests {
 
     Session webSession = sessionPersister.findById(session.getId());
     assertThat(webSession).isNotNull();
+    assertThat(repository.findSession(session.getId())).isSameAs(session);
     assertThat(webSession.hasAttribute("serializable")).isTrue();
     assertThat(webSession.hasAttribute("unserializable")).isFalse();
     assertThat(attribute.bindCount).isEqualTo(1);

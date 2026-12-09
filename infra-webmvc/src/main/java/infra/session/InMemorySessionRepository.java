@@ -571,9 +571,6 @@ public class InMemorySessionRepository implements SessionRepository {
                   "  loading attribute '%s' with value '%s'".formatted(name, value), !traceOn));
         }
       }
-
-      // Save
-      sessions.put(getId(), this);
     }
 
     @Override

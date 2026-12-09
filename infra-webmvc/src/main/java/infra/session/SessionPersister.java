@@ -61,12 +61,12 @@ public interface SessionPersister {
   String[] keys();
 
   /**
-   * Load and return the Session associated with the specified session
-   * identifier from this Store, without removing it.  If there is no
-   * such stored Session, return <code>null</code>.
+   * Load and return the session associated with the specified identifier
+   * without removing the stored record or registering the loaded session
+   * in a {@link SessionRepository}.
    *
    * @param id Session identifier of the session to load
-   * @return the loaded Session instance
+   * @return the loaded session, or {@code null} if no session is stored under the identifier
    * @throws ClassNotFoundException if a deserialization error occurs
    * @throws IOException if an input/output error occurs
    */

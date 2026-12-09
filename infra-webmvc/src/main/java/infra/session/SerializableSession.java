@@ -33,9 +33,7 @@ import java.io.ObjectOutputStream;
 public interface SerializableSession {
 
   /**
-   * Write a serialized version of the contents of this session object to
-   * the specified object output stream, without requiring that the
-   * StandardSession itself have been serialized.
+   * Write this session's state to the specified object output stream.
    *
    * @param stream The object output stream to write to
    * @throws IOException if an input/output error occurs
@@ -44,9 +42,9 @@ public interface SerializableSession {
           throws IOException;
 
   /**
-   * Read a serialized version of the contents of this session object from
-   * the specified object input stream, without requiring that the
-   * StandardSession itself have been serialized.
+   * Read this session's state from the specified object input stream.
+   * This method populates the session instance without registering it in
+   * a {@link SessionRepository}.
    *
    * @param stream The object input stream to read from
    * @throws ClassNotFoundException if an unknown class is specified

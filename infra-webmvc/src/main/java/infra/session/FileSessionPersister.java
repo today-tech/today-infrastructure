@@ -68,7 +68,7 @@ public class FileSessionPersister implements SessionPersister {
   /**
    * Creates FileSessionPersister with given SessionRepository
    *
-   * @param repository used to create session
+   * @param repository the factory for unregistered session instances used during deserialization
    * @see #findById(String)
    */
   public FileSessionPersister(SessionRepository repository) {
@@ -172,15 +172,6 @@ public class FileSessionPersister implements SessionPersister {
     return StringUtils.toStringArray(list);
   }
 
-  /**
-   * Load and return the Session associated with the specified session
-   * identifier from this Store, without removing it.  If there is no
-   * such stored Session, return <code>null</code>.
-   *
-   * @param id Session identifier of the session to load
-   * @throws ClassNotFoundException if a deserialization error occurs
-   * @throws IOException if an input/output error occurs
-   */
   @Override
   public @Nullable Session findById(String id) throws ClassNotFoundException, IOException {
     // Open an input stream to the specified pathname, if any
