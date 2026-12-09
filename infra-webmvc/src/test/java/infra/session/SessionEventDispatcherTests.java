@@ -66,6 +66,24 @@ class SessionEventDispatcherTests {
   }
 
   @Test
+  void creationAndIdChangeContinueAfterListenerFailure() {
+    var failingListener = mock(SessionListener.class);
+    dispatcher.addSessionListeners(failingListener, listener);
+    var repository = new InMemorySessionRepository(dispatcher, () -> "replacement");
+    Session stored = repository.createSession("original");
+    willThrow(new IllegalStateException("create")).given(failingListener).sessionCreated(stored);
+    willThrow(new IllegalStateException("change ID")).given(failingListener).sessionIdChanged(stored, "original");
+
+    repository.saveOrUpdate(stored);
+    assertThat(repository.findSession("original")).isSameAs(stored);
+    assertThat(stored.changeSessionId()).isEqualTo("replacement");
+    assertThat(repository.findSession("original")).isNull();
+    assertThat(repository.findSession("replacement")).isSameAs(stored);
+    verify(listener).sessionCreated(stored);
+    verify(listener).sessionIdChanged(stored, "original");
+  }
+
+  @Test
   void shouldNotifyListenersSessionDestroyed() {
     dispatcher.addSessionListeners(new SessionListener() { });
     dispatcher.addSessionListeners(listener);
@@ -139,6 +157,23 @@ class SessionEventDispatcherTests {
     dispatcher.attributeReplaced(session, name, oldValue, newValue);
 
     verify(attributeListener).attributeReplaced(session, name, oldValue, newValue);
+  }
+
+  @Test
+  void attributeAdditionAndReplacementContinueAfterListenerFailure() {
+    var failingListener = mock(SessionAttributeListener.class);
+    dispatcher.addAttributeListeners(failingListener, attributeListener);
+    Session stored = new MapSession("id", dispatcher);
+    willThrow(new IllegalStateException("add")).given(failingListener).attributeAdded(stored, "name", "old");
+    willThrow(new IllegalStateException("replace")).given(failingListener)
+            .attributeReplaced(stored, "name", "old", "new");
+
+    stored.setAttribute("name", "old");
+    stored.setAttribute("name", "new");
+
+    assertThat(stored.getAttribute("name")).isEqualTo("new");
+    verify(attributeListener).attributeAdded(stored, "name", "old");
+    verify(attributeListener).attributeReplaced(stored, "name", "old", "new");
   }
 
   @Test

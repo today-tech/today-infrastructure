@@ -31,6 +31,9 @@ import infra.util.CollectionUtils;
  * {@link SessionAttributeListener} instances of session lifecycle changes and attribute
  * modifications.
  *
+ * <p>Runtime exceptions thrown by individual listeners are logged without interrupting
+ * event dispatch or propagating to the caller.
+ *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
  */
@@ -47,14 +50,17 @@ public class SessionEventDispatcher {
    */
   public void sessionCreated(Session session) {
     for (SessionListener listener : sessionListeners) {
-      listener.sessionCreated(session);
+      try {
+        listener.sessionCreated(session);
+      }
+      catch (RuntimeException ex) {
+        log.error("Session creation listener failed", ex);
+      }
     }
   }
 
   /**
    * Receives notification that a session is about to be invalidated.
-   * Runtime exceptions from individual listeners are logged without interrupting
-   * the remaining notifications.
    */
   public void sessionDestroyed(Session session) {
     for (SessionListener listener : sessionListeners) {
@@ -72,7 +78,12 @@ public class SessionEventDispatcher {
    */
   public void sessionIdChanged(Session session, String previousId) {
     for (SessionListener listener : sessionListeners) {
-      listener.sessionIdChanged(session, previousId);
+      try {
+        listener.sessionIdChanged(session, previousId);
+      }
+      catch (RuntimeException ex) {
+        log.error("Session ID change listener failed", ex);
+      }
     }
   }
 
@@ -86,14 +97,18 @@ public class SessionEventDispatcher {
    */
   public void attributeAdded(Session session, String attributeName, Object value) {
     for (SessionAttributeListener listener : attributeListeners) {
-      listener.attributeAdded(session, attributeName, value);
+      try {
+        listener.attributeAdded(session, attributeName, value);
+      }
+      catch (RuntimeException ex) {
+        log.error("Session attribute addition listener failed", ex);
+      }
     }
   }
 
   /**
    * Notification that an attribute has been removed from a session. Called
-   * after the attribute is removed. Runtime exceptions from individual listeners
-   * are logged without interrupting the remaining notifications.
+   * after the attribute is removed.
    *
    * @param session web session to hold this attribute
    * @param attributeName name of attribute
@@ -113,15 +128,20 @@ public class SessionEventDispatcher {
   /**
    * Notification that an attribute has been replaced in a session. Called
    * after the attribute is replaced.
-   * The default implementation is a NO-OP.
    *
    * @param session web session to hold this attribute
    * @param attributeName name of attribute
    * @param oldValue attribute value
+   * @param newValue replacement attribute value
    */
   public void attributeReplaced(Session session, String attributeName, Object oldValue, Object newValue) {
     for (SessionAttributeListener listener : attributeListeners) {
-      listener.attributeReplaced(session, attributeName, oldValue, newValue);
+      try {
+        listener.attributeReplaced(session, attributeName, oldValue, newValue);
+      }
+      catch (RuntimeException ex) {
+        log.error("Session attribute replacement listener failed", ex);
+      }
     }
   }
 
