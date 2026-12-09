@@ -18,6 +18,8 @@
 
 package infra.jdbc.core.simple;
 
+import org.jspecify.annotations.Nullable;
+
 import java.sql.Types;
 import java.sql.JDBCType;
 import java.util.List;
@@ -29,6 +31,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import infra.core.io.ClassRelativeResourceLoader;
+import infra.dao.TypeMismatchDataAccessException;
+import infra.jdbc.core.ResultSetExtractor;
+import infra.jdbc.core.RowMapper;
 import infra.jdbc.core.namedparam.MapSqlParameterSource;
 import infra.jdbc.datasource.embedded.EmbeddedDatabase;
 import infra.jdbc.datasource.embedded.EmbeddedDatabaseBuilder;
@@ -37,6 +42,7 @@ import infra.jdbc.support.GeneratedKeyHolder;
 import infra.jdbc.support.KeyHolder;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static infra.jdbc.datasource.embedded.EmbeddedDatabaseType.H2;
 
@@ -52,6 +58,34 @@ import static infra.jdbc.datasource.embedded.EmbeddedDatabaseType.H2;
  * @see JdbcClientNamedParameterTests
  */
 class JdbcClientIntegrationTests {
+
+  @Test
+  void mappedQueriesDistinguishNullableRowsFromRequiredResults() {
+    RowMapper<@Nullable String> rowMapper = (rs, rowNum) -> rs.getString(1);
+    var indexedQuery = this.jdbcClient.sql("select cast(? as varchar)").param(1, null, Types.VARCHAR);
+    var namedQuery = this.jdbcClient.sql("select cast(:value as varchar)").param("value", null, Types.VARCHAR);
+
+    assertThat(indexedQuery.query(String.class).list()).containsExactly((String) null);
+    assertThat(namedQuery.query().singleColumn()).containsExactly((Object) null);
+    try (var stream = namedQuery.query(rowMapper).stream()) {
+      assertThat(stream.toList()).containsExactly((String) null);
+    }
+    assertThat(namedQuery.query(rowMapper).optional()).isEmpty();
+    assertThatExceptionOfType(TypeMismatchDataAccessException.class)
+            .isThrownBy(() -> namedQuery.query(rowMapper).single());
+  }
+
+  @Test
+  void resultSetExtractorMustProduceANonNullResult() {
+    ResultSetExtractor<@Nullable String> extractor = rs -> null;
+
+    assertThatIllegalStateException()
+            .isThrownBy(() -> this.jdbcClient.sql("select 1").query(extractor))
+            .withMessage("No result from ResultSetExtractor");
+    assertThatIllegalStateException()
+            .isThrownBy(() -> this.jdbcClient.sql("select :value").param("value", 1).query(extractor))
+            .withMessage("No result from ResultSetExtractor");
+  }
 
   @Test
   void queryWithDuplicateColumnLabels() {

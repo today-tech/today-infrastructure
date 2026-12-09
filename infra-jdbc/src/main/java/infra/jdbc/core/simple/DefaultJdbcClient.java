@@ -18,6 +18,7 @@
 
 package infra.jdbc.core.simple;
 
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.PreparedStatement;
@@ -236,16 +237,16 @@ final class DefaultJdbcClient implements JdbcClient {
 
     @Override
     @SuppressWarnings({ "unchecked", "NullAway" })
-    public <T> MappedQuerySpec<T> query(Class<T> mappedClass) {
+    public <T> MappedQuerySpec<@Nullable T> query(Class<T> mappedClass) {
       RowMapper<?> rowMapper = rowMapperCache.computeIfAbsent(mappedClass, key ->
               BeanUtils.isSimpleProperty(mappedClass) ?
                       new SingleColumnRowMapper<>(mappedClass, conversionService) :
                       new SimplePropertyRowMapper<>(mappedClass, conversionService));
-      return query((RowMapper<T>) rowMapper);
+      return query((RowMapper<@Nullable T>) rowMapper);
     }
 
     @Override
-    public <T> MappedQuerySpec<T> query(RowMapper<T> rowMapper) {
+    public <T extends @Nullable Object> MappedQuerySpec<T> query(RowMapper<T> rowMapper) {
       return (useNamedParams() ?
               new NamedParamMappedQuerySpec<>(rowMapper) :
               new IndexedParamMappedQuerySpec<>(rowMapper));
@@ -262,7 +263,7 @@ final class DefaultJdbcClient implements JdbcClient {
     }
 
     @Override
-    public <T> T query(ResultSetExtractor<T> rse) {
+    public <T extends @Nullable Object> @NonNull T query(ResultSetExtractor<T> rse) {
       T result = (useNamedParams() ?
               this.namedParamOps.query(this.sql, this.namedParamSource, rse) :
               this.classicOps.query(statementCreatorForIndexedParams(), rse));
@@ -584,7 +585,7 @@ final class DefaultJdbcClient implements JdbcClient {
       }
 
       @Override
-      public List<Object> singleColumn() {
+      public List<@Nullable Object> singleColumn() {
         return classicOps.queryForList(sql, Object.class, indexedParams.toArray());
       }
     }
@@ -607,12 +608,12 @@ final class DefaultJdbcClient implements JdbcClient {
       }
 
       @Override
-      public List<Object> singleColumn() {
+      public List<@Nullable Object> singleColumn() {
         return namedParamOps.queryForList(sql, namedParamSource, Object.class);
       }
     }
 
-    private class IndexedParamMappedQuerySpec<T> implements MappedQuerySpec<T> {
+    private class IndexedParamMappedQuerySpec<T extends @Nullable Object> implements MappedQuerySpec<T> {
 
       private final RowMapper<T> rowMapper;
 
@@ -631,7 +632,7 @@ final class DefaultJdbcClient implements JdbcClient {
       }
     }
 
-    private class NamedParamMappedQuerySpec<T> implements MappedQuerySpec<T> {
+    private class NamedParamMappedQuerySpec<T extends @Nullable Object> implements MappedQuerySpec<T> {
 
       private final RowMapper<T> rowMapper;
 

@@ -549,7 +549,7 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  public <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType) throws DataAccessException {
+  public <T> @Nullable T queryForObject(String sql, Class<T> requiredType) throws DataAccessException {
     return queryForObject(sql, getSingleColumnRowMapper(requiredType));
   }
 
@@ -923,19 +923,19 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  public <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType)
+  public <T> @Nullable T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType)
           throws DataAccessException {
     return queryForObject(sql, args, argTypes, getSingleColumnRowMapper(requiredType));
   }
 
   @Override
-  public <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType)
+  public <T> @Nullable T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType)
           throws DataAccessException {
     return queryForObject(sql, args, getSingleColumnRowMapper(requiredType));
   }
 
   @Override
-  public <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args)
+  public <T> @Nullable T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args)
           throws DataAccessException {
     return queryForObject(sql, args, getSingleColumnRowMapper(requiredType));
   }
@@ -951,19 +951,19 @@ public class JdbcTemplate extends JdbcAccessor implements JdbcOperations, Initia
   }
 
   @Override
-  public <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType)
+  public <T> List<@Nullable T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType)
           throws DataAccessException {
     return query(sql, args, argTypes, getSingleColumnRowMapper(elementType));
   }
 
   @Override
-  public <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType)
+  public <T> List<@Nullable T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType)
           throws DataAccessException {
     return query(sql, args, getSingleColumnRowMapper(elementType));
   }
 
   @Override
-  public <T extends @Nullable Object> List<T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args)
+  public <T> List<@Nullable T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args)
           throws DataAccessException {
     return query(sql, args, getSingleColumnRowMapper(elementType));
   }

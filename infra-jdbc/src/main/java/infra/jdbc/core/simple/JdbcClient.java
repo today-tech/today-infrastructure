@@ -330,7 +330,8 @@ public interface JdbcClient {
      * @param mappedClass the target class to apply a RowMapper for
      * (either a simple value type for a single column mapping or a
      * JavaBean / record class / field holder for a multi-column mapping)
-     * @return the mapped query specification
+     * @return the mapped query specification (a single-column mapping may produce
+     * {@code null} values for SQL {@code NULL})
      * @see #query(RowMapper)
      * @see infra.jdbc.core.SingleColumnRowMapper
      * @see infra.jdbc.core.SimplePropertyRowMapper
@@ -345,7 +346,7 @@ public interface JdbcClient {
      * @return the mapped query specification
      * @see java.sql.PreparedStatement#executeQuery()
      */
-    <T> MappedQuerySpec<T> query(RowMapper<T> rowMapper);
+    <T extends @Nullable Object> MappedQuerySpec<T> query(RowMapper<T> rowMapper);
 
     /**
      * Execute a query with the provided SQL statement,
@@ -361,11 +362,11 @@ public interface JdbcClient {
      * returning a result object for the entire ResultSet.
      *
      * @param rse a callback for processing the entire ResultSet
-     * @return the value returned by the ResultSetExtractor
+     * @return the non-null value returned by the ResultSetExtractor
+     * @throws IllegalStateException if the ResultSetExtractor returns {@code null}
      * @see java.sql.PreparedStatement#executeQuery()
      */
-    @Nullable
-    <T> T query(ResultSetExtractor<T> rse);
+    <T extends @Nullable Object> T query(ResultSetExtractor<T> rse);
 
     /**
      * Execute the provided SQL statement as an update.
@@ -756,7 +757,7 @@ public interface JdbcClient {
    *
    * @param <T> the RowMapper-declared result type
    */
-  interface MappedQuerySpec<T> {
+  interface MappedQuerySpec<T extends @Nullable Object> {
 
     /**
      * Retrieve the result as a lazily resolved stream of mapped objects,
@@ -802,7 +803,8 @@ public interface JdbcClient {
     /**
      * Retrieve a single result, if available, as an {@link Optional} handle.
      *
-     * @return an Optional handle with a single result object or none
+     * @return an Optional handle with a single result object, or empty if no
+     * row was found or the mapped value was {@code null}
      * @see #single()
      * @see DataAccessUtils#optionalResult(Collection)
      */

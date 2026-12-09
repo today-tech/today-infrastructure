@@ -206,7 +206,7 @@ public interface JdbcOperations {
    * @throws DataAccessException if there is any problem executing the query
    * @see #queryForObject(String, Class, Object...)
    */
-  <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType)
+  <T> @Nullable T queryForObject(String sql, Class<T> requiredType)
           throws DataAccessException;
 
   /**
@@ -701,7 +701,7 @@ public interface JdbcOperations {
    * @see #queryForObject(String, Class)
    * @see java.sql.Types
    */
-  <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType)
+  <T> @Nullable T queryForObject(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> requiredType)
           throws DataAccessException;
 
   /**
@@ -722,7 +722,7 @@ public interface JdbcOperations {
    * @throws DataAccessException if the query fails
    * @see #queryForObject(String, Class)
    */
-  <T extends @Nullable Object> T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType)
+  <T> @Nullable T queryForObject(String sql, @Nullable Object @Nullable [] args, Class<T> requiredType)
           throws DataAccessException;
 
   /**
@@ -743,7 +743,7 @@ public interface JdbcOperations {
    * @throws DataAccessException if the query fails
    * @see #queryForObject(String, Class)
    */
-  <T extends @Nullable Object> T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args)
+  <T> @Nullable T queryForObject(String sql, Class<T> requiredType, @Nullable Object @Nullable ... args)
           throws DataAccessException;
 
   /**
@@ -805,7 +805,7 @@ public interface JdbcOperations {
    * @see #queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType)
+  <T> List<@Nullable T> queryForList(String sql, @Nullable Object @Nullable [] args, int[] argTypes, Class<T> elementType)
           throws DataAccessException;
 
   /**
@@ -826,7 +826,7 @@ public interface JdbcOperations {
    * @see #queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T extends @Nullable Object> List<T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType)
+  <T> List<@Nullable T> queryForList(String sql, @Nullable Object @Nullable [] args, Class<T> elementType)
           throws DataAccessException;
 
   /**
@@ -847,7 +847,7 @@ public interface JdbcOperations {
    * @see #queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T extends @Nullable Object> List<T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args)
+  <T> List<@Nullable T> queryForList(String sql, Class<T> elementType, @Nullable Object @Nullable ... args)
           throws DataAccessException;
 
   /**

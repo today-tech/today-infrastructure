@@ -158,38 +158,36 @@ public class NamedParameterJdbcTemplate implements NamedParameterJdbcOperations 
   }
 
   @Override
-  @Nullable
-  public <T> T execute(String sql, SqlParameterSource paramSource, PreparedStatementCallback<T> action) throws DataAccessException {
+  public <T extends @Nullable Object> T execute(String sql, SqlParameterSource paramSource, PreparedStatementCallback<T> action)
+          throws DataAccessException {
     return getJdbcOperations().execute(getPreparedStatementCreator(sql, paramSource), action);
   }
 
   @Override
-  @Nullable
-  public <T> T execute(String sql, Map<String, ?> paramMap, PreparedStatementCallback<T> action) throws DataAccessException {
+  public <T extends @Nullable Object> T execute(String sql, Map<String, ?> paramMap, PreparedStatementCallback<T> action)
+          throws DataAccessException {
     return execute(sql, new MapSqlParameterSource(paramMap), action);
   }
 
   @Override
-  @Nullable
-  public <T> T execute(String sql, PreparedStatementCallback<T> action) throws DataAccessException {
+  public <T extends @Nullable Object> T execute(String sql, PreparedStatementCallback<T> action) throws DataAccessException {
     return execute(sql, EmptySqlParameterSource.INSTANCE, action);
   }
 
   @Override
-  @Nullable
-  public <T> T query(String sql, SqlParameterSource paramSource, ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(String sql, SqlParameterSource paramSource, ResultSetExtractor<T> rse)
+          throws DataAccessException {
     return getJdbcOperations().query(getPreparedStatementCreator(sql, paramSource), rse);
   }
 
   @Override
-  @Nullable
-  public <T> T query(String sql, Map<String, ?> paramMap, ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(String sql, Map<String, ?> paramMap, ResultSetExtractor<T> rse)
+          throws DataAccessException {
     return query(sql, new MapSqlParameterSource(paramMap), rse);
   }
 
   @Override
-  @Nullable
-  public <T> T query(String sql, ResultSetExtractor<T> rse) throws DataAccessException {
+  public <T extends @Nullable Object> T query(String sql, ResultSetExtractor<T> rse) throws DataAccessException {
     return query(sql, EmptySqlParameterSource.INSTANCE, rse);
   }
 
@@ -209,12 +207,14 @@ public class NamedParameterJdbcTemplate implements NamedParameterJdbcOperations 
   }
 
   @Override
-  public <T> List<T> query(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return getJdbcOperations().query(getPreparedStatementCreator(sql, paramSource), rowMapper);
   }
 
   @Override
-  public <T> List<T> query(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> List<T> query(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return query(sql, new MapSqlParameterSource(paramMap), rowMapper);
   }
 
@@ -224,37 +224,39 @@ public class NamedParameterJdbcTemplate implements NamedParameterJdbcOperations 
   }
 
   @Override
-  public <T> Stream<T> queryForStream(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> Stream<T> queryForStream(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return getJdbcOperations().queryForStream(getPreparedStatementCreator(sql, paramSource), rowMapper);
   }
 
   @Override
-  public <T> Stream<T> queryForStream(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> Stream<T> queryForStream(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return queryForStream(sql, new MapSqlParameterSource(paramMap), rowMapper);
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
+          throws DataAccessException {
     List<T> results = getJdbcOperations().query(getPreparedStatementCreator(sql, paramSource), rowMapper);
     return DataAccessUtils.nullableSingleResult(results);
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper) throws DataAccessException {
+  public <T extends @Nullable Object> T queryForObject(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
+          throws DataAccessException {
     return queryForObject(sql, new MapSqlParameterSource(paramMap), rowMapper);
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, SqlParameterSource paramSource, Class<T> requiredType) throws DataAccessException {
+  public <T> @Nullable T queryForObject(String sql, SqlParameterSource paramSource, Class<T> requiredType)
+          throws DataAccessException {
     return queryForObject(sql, paramSource, RowMapper.forSingleColumn(requiredType));
   }
 
   @Override
-  @Nullable
-  public <T> T queryForObject(String sql, Map<String, ?> paramMap, Class<T> requiredType) throws DataAccessException {
+  public <T> @Nullable T queryForObject(String sql, Map<String, ?> paramMap, Class<T> requiredType)
+          throws DataAccessException {
     return queryForObject(sql, paramMap, RowMapper.forSingleColumn(requiredType));
   }
 
@@ -273,12 +275,14 @@ public class NamedParameterJdbcTemplate implements NamedParameterJdbcOperations 
   }
 
   @Override
-  public <T> List<T> queryForList(String sql, SqlParameterSource paramSource, Class<T> elementType) throws DataAccessException {
+  public <T> List<@Nullable T> queryForList(String sql, SqlParameterSource paramSource, Class<T> elementType)
+          throws DataAccessException {
     return query(sql, paramSource, RowMapper.forSingleColumn(elementType));
   }
 
   @Override
-  public <T> List<T> queryForList(String sql, Map<String, ?> paramMap, Class<T> elementType) throws DataAccessException {
+  public <T> List<@Nullable T> queryForList(String sql, Map<String, ?> paramMap, Class<T> elementType)
+          throws DataAccessException {
     return queryForList(sql, new MapSqlParameterSource(paramMap), elementType);
   }
 

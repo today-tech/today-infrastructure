@@ -86,8 +86,7 @@ public interface NamedParameterJdbcOperations {
    * @return a result object returned by the action, or {@code null}
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T execute(String sql, SqlParameterSource paramSource, PreparedStatementCallback<T> action)
+  <T extends @Nullable Object> T execute(String sql, SqlParameterSource paramSource, PreparedStatementCallback<T> action)
           throws DataAccessException;
 
   /**
@@ -106,8 +105,7 @@ public interface NamedParameterJdbcOperations {
    * @return a result object returned by the action, or {@code null}
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T execute(String sql, Map<String, ?> paramMap, PreparedStatementCallback<T> action)
+  <T extends @Nullable Object> T execute(String sql, Map<String, ?> paramMap, PreparedStatementCallback<T> action)
           throws DataAccessException;
 
   /**
@@ -124,8 +122,8 @@ public interface NamedParameterJdbcOperations {
    * @return a result object returned by the action, or {@code null}
    * @throws DataAccessException if there is any problem
    */
-  @Nullable
-  <T> T execute(String sql, PreparedStatementCallback<T> action) throws DataAccessException;
+  <T extends @Nullable Object> T execute(String sql, PreparedStatementCallback<T> action)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list
@@ -138,8 +136,7 @@ public interface NamedParameterJdbcOperations {
    * @return an arbitrary result object, as returned by the ResultSetExtractor
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T query(String sql, SqlParameterSource paramSource, ResultSetExtractor<T> rse)
+  <T extends @Nullable Object> T query(String sql, SqlParameterSource paramSource, ResultSetExtractor<T> rse)
           throws DataAccessException;
 
   /**
@@ -154,8 +151,7 @@ public interface NamedParameterJdbcOperations {
    * @return an arbitrary result object, as returned by the ResultSetExtractor
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T query(String sql, Map<String, ?> paramMap, ResultSetExtractor<T> rse)
+  <T extends @Nullable Object> T query(String sql, Map<String, ?> paramMap, ResultSetExtractor<T> rse)
           throws DataAccessException;
 
   /**
@@ -170,8 +166,8 @@ public interface NamedParameterJdbcOperations {
    * @return an arbitrary result object, as returned by the ResultSetExtractor
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T query(String sql, ResultSetExtractor<T> rse) throws DataAccessException;
+  <T extends @Nullable Object> T query(String sql, ResultSetExtractor<T> rse)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list of
@@ -223,7 +219,7 @@ public interface NamedParameterJdbcOperations {
    * @return the result List, containing mapped objects
    * @throws DataAccessException if the query fails
    */
-  <T> List<T> query(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> List<T> query(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -238,7 +234,7 @@ public interface NamedParameterJdbcOperations {
    * @return the result List, containing mapped objects
    * @throws DataAccessException if the query fails
    */
-  <T> List<T> query(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> List<T> query(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -253,7 +249,8 @@ public interface NamedParameterJdbcOperations {
    * @return the result List, containing mapped objects
    * @throws DataAccessException if the query fails
    */
-  <T> List<T> query(String sql, RowMapper<T> rowMapper) throws DataAccessException;
+  <T extends @Nullable Object> List<T> query(String sql, RowMapper<T> rowMapper)
+          throws DataAccessException;
 
   /**
    * Query given SQL to create a prepared statement from SQL and a list
@@ -267,7 +264,7 @@ public interface NamedParameterJdbcOperations {
    * closed once fully processed (e.g. through a try-with-resources clause)
    * @throws DataAccessException if the query fails
    */
-  <T> Stream<T> queryForStream(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> Stream<T> queryForStream(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -283,7 +280,7 @@ public interface NamedParameterJdbcOperations {
    * closed once fully processed (e.g. through a try-with-resources clause)
    * @throws DataAccessException if the query fails
    */
-  <T> Stream<T> queryForStream(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> Stream<T> queryForStream(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -299,8 +296,7 @@ public interface NamedParameterJdbcOperations {
    * @throws infra.dao.IncorrectResultSizeDataAccessException if the query does not return exactly one row
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T queryForObject(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> T queryForObject(String sql, SqlParameterSource paramSource, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -317,8 +313,7 @@ public interface NamedParameterJdbcOperations {
    * @throws infra.dao.IncorrectResultSizeDataAccessException if the query does not return exactly one row
    * @throws DataAccessException if the query fails
    */
-  @Nullable
-  <T> T queryForObject(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
+  <T extends @Nullable Object> T queryForObject(String sql, Map<String, ?> paramMap, RowMapper<T> rowMapper)
           throws DataAccessException;
 
   /**
@@ -337,8 +332,7 @@ public interface NamedParameterJdbcOperations {
    * @see JdbcTemplate#queryForObject(String, Class)
    * @see SingleColumnRowMapper
    */
-  @Nullable
-  <T> T queryForObject(String sql, SqlParameterSource paramSource, Class<T> requiredType)
+  <T> @Nullable T queryForObject(String sql, SqlParameterSource paramSource, Class<T> requiredType)
           throws DataAccessException;
 
   /**
@@ -357,8 +351,7 @@ public interface NamedParameterJdbcOperations {
    * @throws DataAccessException if the query fails
    * @see JdbcTemplate#queryForObject(String, Class)
    */
-  @Nullable
-  <T> T queryForObject(String sql, Map<String, ?> paramMap, Class<T> requiredType)
+  <T> @Nullable T queryForObject(String sql, Map<String, ?> paramMap, Class<T> requiredType)
           throws DataAccessException;
 
   /**
@@ -412,7 +405,7 @@ public interface NamedParameterJdbcOperations {
    * @see JdbcTemplate#queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T> List<T> queryForList(String sql, SqlParameterSource paramSource, Class<T> elementType)
+  <T> List<@Nullable T> queryForList(String sql, SqlParameterSource paramSource, Class<T> elementType)
           throws DataAccessException;
 
   /**
@@ -431,7 +424,7 @@ public interface NamedParameterJdbcOperations {
    * @see JdbcTemplate#queryForList(String, Class)
    * @see SingleColumnRowMapper
    */
-  <T> List<T> queryForList(String sql, Map<String, ?> paramMap, Class<T> elementType)
+  <T> List<@Nullable T> queryForList(String sql, Map<String, ?> paramMap, Class<T> elementType)
           throws DataAccessException;
 
   /**
