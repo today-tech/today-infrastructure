@@ -227,32 +227,33 @@ public class InMemorySessionRepository implements SessionRepository {
 
   @Override
   public @Nullable Session findSession(String id) {
-    InMemorySession session = sessions.get(id);
-    if (session != null && session.isExpired()) {
-      invalidateExpiredSession(session);
-      return null;
-    }
-    return session;
+    return lookupSession(id, false);
   }
 
   @Override
   public @Nullable Session retrieveSession(String id) {
-    Instant now = clock.instant();
-    expiredSessionChecker.checkIfNecessary(now);
+    return lookupSession(id, true);
+  }
+
+  private @Nullable Session lookupSession(String id, boolean access) {
+    Instant accessTime = access ? clock.instant() : null;
+    if (accessTime != null) {
+      expiredSessionChecker.checkIfNecessary(accessTime);
+    }
 
     InMemorySession session = sessions.get(id);
     if (session == null) {
       return null;
     }
-    else if (session.isExpired(now)) {
+    if (session.isExpired(accessTime != null ? accessTime : clock.instant())) {
       invalidateExpiredSession(session);
       return null;
     }
-    else {
+    if (accessTime != null) {
       session.newCreation = false;
-      session.lastAccessTime = now;
-      return session;
+      session.lastAccessTime = accessTime;
     }
+    return session;
   }
 
   @Override

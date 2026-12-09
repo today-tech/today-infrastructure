@@ -81,30 +81,12 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
 
   @Override
   public @Nullable Session retrieveSession(String id) {
-    Session session = delegate.retrieveSession(id);
-    if (session == null) {
-      synchronized(getSessionLock(id)) {
-        session = delegate.retrieveSession(id);
-        if (session == null) {
-          session = loadFromPersister(id, true);
-        }
-      }
-    }
-    return session;
+    return lookupSession(id, true);
   }
 
   @Override
   public @Nullable Session findSession(String id) {
-    Session session = delegate.findSession(id);
-    if (session == null) {
-      synchronized(getSessionLock(id)) {
-        session = delegate.findSession(id);
-        if (session == null) {
-          session = loadFromPersister(id, false);
-        }
-      }
-    }
-    return session;
+    return lookupSession(id, false);
   }
 
   @Override
@@ -206,6 +188,23 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
     return sessionLocks.computeIfAbsent(sessionId, k -> new Object());
   }
 
+  private @Nullable Session lookupSession(String id, boolean access) {
+    Session session = lookupInDelegate(id, access);
+    if (session == null) {
+      synchronized(getSessionLock(id)) {
+        session = lookupInDelegate(id, access);
+        if (session == null) {
+          session = loadFromPersister(id, access);
+        }
+      }
+    }
+    return session;
+  }
+
+  private @Nullable Session lookupInDelegate(String id, boolean access) {
+    return access ? delegate.retrieveSession(id) : delegate.findSession(id);
+  }
+
   /**
    * Load session from persister and integrate it with the delegate.
    */
@@ -238,7 +237,7 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
       }
       delegate.saveOrUpdate(loadedSession);
 
-      return access ? delegate.retrieveSession(sessionId) : delegate.findSession(sessionId);
+      return lookupInDelegate(sessionId, access);
     }
     catch (ClassNotFoundException e) {
       log.error("Class not found while deserializing session [{}]. " +
