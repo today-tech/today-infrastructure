@@ -34,6 +34,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -226,6 +227,16 @@ public class InMemorySessionRepository implements SessionRepository {
   }
 
   @Override
+  public @Nullable Session findSession(String id) {
+    InMemorySession session = sessions.get(id);
+    if (session != null && session.isExpired()) {
+      session.invalidate();
+      return null;
+    }
+    return session;
+  }
+
+  @Override
   public @Nullable Session retrieveSession(String id) {
     Instant now = clock.instant();
     expiredSessionChecker.checkIfNecessary(now);
@@ -235,7 +246,7 @@ public class InMemorySessionRepository implements SessionRepository {
       return null;
     }
     else if (session.isExpired(now)) {
-      sessions.remove(id);
+      session.invalidate();
       return null;
     }
     else {
@@ -251,8 +262,12 @@ public class InMemorySessionRepository implements SessionRepository {
   }
 
   @Override
-  public Session remove(String id) {
-    return sessions.remove(id);
+  public @Nullable Session remove(String id) {
+    InMemorySession session = sessions.remove(id);
+    if (session != null) {
+      session.invalidate();
+    }
+    return session;
   }
 
   @Override
@@ -319,6 +334,8 @@ public class InMemorySessionRepository implements SessionRepository {
 
     private final AtomicReference<State> state = new AtomicReference<>(State.NEW);
 
+    private final AtomicBoolean invalidated = new AtomicBoolean();
+
     protected InMemorySession(String id, Instant creationTime, Duration maxIdleTime) {
       super(InMemorySessionRepository.this.eventDispatcher);
       this.id = new AtomicReference<>(id);
@@ -370,9 +387,16 @@ public class InMemorySessionRepository implements SessionRepository {
     }
 
     @Override
-    protected void doInvalidate() {
-      state.set(State.EXPIRED);
-      sessions.remove(getId());
+    public void invalidate() {
+      if (invalidated.compareAndSet(false, true)) {
+        state.set(State.EXPIRED);
+        try {
+          super.invalidate();
+        }
+        finally {
+          sessions.remove(getId(), this);
+        }
+      }
     }
 
     @Override

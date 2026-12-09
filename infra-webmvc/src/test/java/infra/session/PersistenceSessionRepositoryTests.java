@@ -96,6 +96,71 @@ class PersistenceSessionRepositoryTests {
   }
 
   @Test
+  void administrativeLookupRestoresPersistedSessionWithoutRefreshingAccessTime() throws Exception {
+    var delegate = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    var persister = new FileSessionPersister(delegate);
+    persister.setDirectory(tempDir);
+    Session saved = delegate.createSession("id");
+    delegate.saveOrUpdate(saved);
+    Instant lastAccess = Instant.now().minusSeconds(60);
+    saved.setLastAccessTime(lastAccess);
+    saved.setAttribute("name", "value");
+    persister.persist(saved);
+    var restoredDelegate = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    var restoredPersister = new FileSessionPersister(restoredDelegate);
+    restoredPersister.setDirectory(tempDir);
+    var repository = new PersistenceSessionRepository(restoredPersister, restoredDelegate);
+    var manager = new DefaultSessionManager(repository, null);
+    assertThat(manager.getSessionIds()).containsExactly("id");
+    Session restored = manager.getSession("id");
+    assertThat(restored).isNotNull();
+    assertThat(restored.getLastAccessTime()).isEqualTo(lastAccess);
+    assertThat(restored.getAttribute("name")).isEqualTo("value");
+    assertThat(manager.getSession("id")).isSameAs(restored);
+    assertThat(manager.invalidateSession("id")).isTrue();
+    assertThat(manager.getSession("id")).isNull();
+    assertThat(persister.contains("id")).isFalse();
+  }
+
+  @Test
+  void administrativeLookupDoesNotRestoreExpiredSession() throws Exception {
+    var delegate = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    var persister = new FileSessionPersister(delegate);
+    persister.setDirectory(tempDir);
+    Session saved = delegate.createSession("id");
+    saved.setLastAccessTime(Instant.EPOCH);
+    persister.persist(saved);
+
+    var repository = new PersistenceSessionRepository(persister, delegate);
+    assertThat(repository.findSession("id")).isNull();
+    assertThat(repository.getIdentifiers()).isEmpty();
+  }
+
+  @Test
+  void removeInvalidatesSessionThatExistsOnlyInPersistentStorage() throws Exception {
+    var original = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    var files = new FileSessionPersister(original);
+    files.setDirectory(tempDir);
+    Session saved = original.createSession("id");
+    original.saveOrUpdate(saved);
+    saved.setAttribute("name", "value");
+    files.persist(saved);
+
+    var delegate = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    var persister = new FileSessionPersister(delegate);
+    persister.setDirectory(tempDir);
+    var repository = new PersistenceSessionRepository(persister, delegate);
+
+    Session removed = repository.remove("id");
+    assertThat(removed).isNotNull();
+    assertThat(removed.isExpired()).isTrue();
+    assertThat(removed.hasAttributes()).isFalse();
+    assertThat(repository.getIdentifiers()).isEmpty();
+    assertThat(repository.retrieveSession("id")).isNull();
+    assertThat(repository.remove("id")).isNull();
+  }
+
+  @Test
   void failedPersistentRemovalStillReturnsAndEvictsTheInMemorySession() throws IOException {
     var delegate = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
     var persister = mock(SessionPersister.class);
@@ -105,6 +170,7 @@ class PersistenceSessionRepositoryTests {
     willThrow(new IOException()).given(persister).remove("id");
 
     assertThat(repository.remove("id")).isSameAs(session);
+    assertThat(session.isExpired()).isTrue();
     assertThat(delegate.contains("id")).isFalse();
     verify(persister).remove("id");
   }

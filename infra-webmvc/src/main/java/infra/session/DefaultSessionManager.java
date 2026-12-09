@@ -23,11 +23,23 @@ import infra.util.StringUtils;
 import infra.web.ServerHttpExchange;
 
 /**
- * Default implementation of {@link SessionManager} delegating to a
- * {@link SessionIdResolver} for session id resolution and to a
- * {@link SessionRepository}.
+ * Default implementation of {@link SessionManager} that coordinates session
+ * storage and the exchange of session identifiers with clients.
+ *
+ * <p>The {@link SessionRepository} is responsible for creating, storing,
+ * retrieving, and removing sessions, including expiration checks. The
+ * {@link SessionIdResolver} resolves identifiers from incoming requests and
+ * sends newly created identifiers to clients.
+ *
+ * <p>Request-based lookup uses {@link SessionRepository#retrieveSession(String)}
+ * to record client activity, whereas identifier-based lookup uses
+ * {@link SessionRepository#findSession(String)} to avoid refreshing idle timeouts.
+ * New sessions are registered with the repository before their identifiers are
+ * sent to clients.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
+ * @see SessionRepository
+ * @see SessionIdResolver
  * @since 1.0
  */
 public class DefaultSessionManager implements SessionManager {
@@ -36,6 +48,13 @@ public class DefaultSessionManager implements SessionManager {
 
   private SessionRepository sessionRepository;
 
+  /**
+   * Create a session manager backed by the given repository and identifier resolver.
+   *
+   * @param sessionRepository the repository used to manage session state
+   * @param sessionIdResolver the identifier resolver, or {@code null} to use
+   * a default {@link CookieSessionIdResolver}
+   */
   public DefaultSessionManager(SessionRepository sessionRepository, @Nullable SessionIdResolver sessionIdResolver) {
     if (sessionIdResolver == null) {
       sessionIdResolver = new CookieSessionIdResolver();
@@ -45,57 +64,73 @@ public class DefaultSessionManager implements SessionManager {
     setSessionIdResolver(sessionIdResolver);
   }
 
+  /**
+   * Set the repository used to store and retrieve sessions.
+   *
+   * @param sessionRepository the session repository to use (never {@code null})
+   */
   public void setSessionRepository(SessionRepository sessionRepository) {
     Assert.notNull(sessionRepository, "sessionRepository is required");
     this.sessionRepository = sessionRepository;
   }
 
+  /**
+   * Set the strategy used to resolve and send session identifiers.
+   *
+   * @param sessionIdResolver the identifier resolver to use (never {@code null})
+   */
   public void setSessionIdResolver(SessionIdResolver sessionIdResolver) {
     Assert.notNull(sessionIdResolver, "sessionIdResolver is required");
     this.sessionIdResolver = sessionIdResolver;
   }
 
   @Override
-  public Session createSession() {
-    return sessionRepository.createSession();
-  }
-
-  @Override
-  public Session createSession(ServerHttpExchange context) {
+  public Session createSession(ServerHttpExchange exchange) {
     Session session = sessionRepository.createSession();
     sessionRepository.saveOrUpdate(session);
-    sessionIdResolver.setSessionId(context, session.getId());
+    sessionIdResolver.setSessionId(exchange, session.getId());
     return session;
   }
 
   @Override
   public @Nullable Session getSession(@Nullable String sessionId) {
     if (StringUtils.hasText(sessionId)) {
-      return sessionRepository.retrieveSession(sessionId);
+      return sessionRepository.findSession(sessionId);
     }
     return null;
   }
 
   @Override
-  public Session getSession(ServerHttpExchange context) {
-    return getSession(context, true);
+  public String[] getSessionIds() {
+    return sessionRepository.getIdentifiers();
   }
 
   @Override
-  public @Nullable Session getSession(ServerHttpExchange context, boolean create) {
-    String sessionId = sessionIdResolver.getSessionId(context);
+  public boolean invalidateSession(@Nullable String sessionId) {
+    Session session = getSession(sessionId);
+    return session != null && sessionRepository.remove(session.getId()) != null;
+  }
+
+  @Override
+  public Session getSession(ServerHttpExchange exchange) {
+    return getSession(exchange, true);
+  }
+
+  @Override
+  public @Nullable Session getSession(ServerHttpExchange exchange, boolean create) {
+    String sessionId = sessionIdResolver.getSessionId(exchange);
     if (StringUtils.hasText(sessionId)) {
       Session session = sessionRepository.retrieveSession(sessionId);
       if (session == null && create) {
         // create a new session
-        session = createSession(context);
+        session = createSession(exchange);
       }
       return session;
     }
     else if (create) {
       // no session id
       // create a new session
-      return createSession(context);
+      return createSession(exchange);
     }
     return null;
   }

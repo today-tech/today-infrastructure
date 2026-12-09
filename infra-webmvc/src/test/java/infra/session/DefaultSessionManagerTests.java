@@ -18,6 +18,7 @@ package infra.session;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 
 import infra.context.annotation.AnnotationConfigApplicationContext;
@@ -44,11 +45,36 @@ class DefaultSessionManagerTests {
     var repository = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
     var manager = new DefaultSessionManager(repository, null);
 
-    Session session = manager.createSession();
+    Session session = repository.createSession();
     assertThat(manager.getSession(session.getId())).isNull();
     repository.saveOrUpdate(session);
     assertThat(manager.getSession(session.getId())).isSameAs(session);
     assertThat(manager.getSession(" ")).isNull();
+  }
+
+  @Test
+  void administrativeLookupAndInvalidationDoNotRefreshSession() {
+    var repository = new InMemorySessionRepository(new SessionEventDispatcher(), () -> "id");
+    SessionManager manager = new DefaultSessionManager(repository, SessionIdResolver.xAuthToken());
+    Session session = manager.createSession(new MockServerHttpExchange());
+    Instant lastAccess = Instant.now().minusSeconds(60);
+    session.setLastAccessTime(lastAccess);
+
+    assertThat(manager.getSessionIds()).containsExactly("id");
+    assertThat(manager.getSession("id")).isSameAs(session);
+    assertThat(manager.getSession(" ")).isNull();
+    assertThat(manager.getSession("missing")).isNull();
+    assertThat(session.getLastAccessTime()).isEqualTo(lastAccess);
+    assertThat(session.isNew()).isTrue();
+    MockServerHttpExchange exchange = new MockServerHttpExchange();
+    exchange.requestHeaders().set(SessionIdResolver.HEADER_X_AUTH_TOKEN, "id");
+    assertThat(manager.getSession(exchange, false)).isSameAs(session);
+    assertThat(session.getLastAccessTime()).isAfter(lastAccess);
+    assertThat(session.isNew()).isFalse();
+    assertThat(manager.invalidateSession("id")).isTrue();
+    assertThat(session.isExpired()).isTrue();
+    assertThat(manager.getSessionIds()).isEmpty();
+    assertThat(manager.invalidateSession("id")).isFalse();
   }
 
   @Test

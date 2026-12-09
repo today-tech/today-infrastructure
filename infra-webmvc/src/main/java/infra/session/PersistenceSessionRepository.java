@@ -81,7 +81,21 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
       synchronized(getSessionLock(id)) {
         session = delegate.retrieveSession(id);
         if (session == null) {
-          session = loadFromPersister(id);
+          session = loadFromPersister(id, true);
+        }
+      }
+    }
+    return session;
+  }
+
+  @Override
+  public @Nullable Session findSession(String id) {
+    Session session = delegate.findSession(id);
+    if (session == null) {
+      synchronized (getSessionLock(id)) {
+        session = delegate.findSession(id);
+        if (session == null) {
+          session = loadFromPersister(id, false);
         }
       }
     }
@@ -95,10 +109,18 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
 
   @Override
   public @Nullable Session remove(String id) {
-    Session ret = delegate.remove(id);
-    removePersister(id);
-    sessionLocks.remove(id);
-    return ret;
+    synchronized (getSessionLock(id)) {
+      Session session = findSession(id);
+      try {
+        if (session != null) {
+          delegate.remove(id);
+        }
+        return session;
+      }
+      finally {
+        removePersister(id);
+      }
+    }
   }
 
   @Override
@@ -172,7 +194,7 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
   /**
    * Load session from persister and integrate it with the delegate.
    */
-  private @Nullable Session loadFromPersister(String sessionId) {
+  private @Nullable Session loadFromPersister(String sessionId, boolean access) {
     try {
       Session loadedSession = sessionPersister.findById(sessionId);
       if (loadedSession == null) {
@@ -183,14 +205,17 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
         if (log.isDebugEnabled()) {
           log.debug("Loaded session [{}] is expired, removing", sessionId);
         }
+        delegate.remove(sessionId);
         removePersister(sessionId);
         return null;
       }
 
-      delegate.updateLastAccessTime(loadedSession);
+      if (access) {
+        delegate.updateLastAccessTime(loadedSession);
+      }
       delegate.saveOrUpdate(loadedSession);
 
-      return delegate.retrieveSession(sessionId);
+      return access ? delegate.retrieveSession(sessionId) : delegate.findSession(sessionId);
     }
     catch (ClassNotFoundException e) {
       log.error("Class not found while deserializing session [{}]. " +
@@ -227,7 +252,6 @@ public class PersistenceSessionRepository implements SessionRepository, Disposab
     @Override
     public void sessionDestroyed(Session session) {
       removePersister(session.getId());
-      sessionLocks.remove(session.getId());
     }
 
   }

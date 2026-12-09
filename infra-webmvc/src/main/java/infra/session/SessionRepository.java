@@ -71,6 +71,16 @@ public interface SessionRepository {
   Session retrieveSession(String id);
 
   /**
+   * Find an existing, unexpired session without updating its last access time
+   * or marking it as accessed by a client.
+   *
+   * @param id the session identifier
+   * @return the session, or {@code null} if absent or expired
+   */
+  @Nullable
+  Session findSession(String id);
+
+  /**
    * Remove the specified session.
    * <p>This method removes the session from the repository and invalidates it.
    * Implementations should ensure that any associated resources are cleaned up.

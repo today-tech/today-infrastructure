@@ -316,10 +316,16 @@ class InMemorySessionRepositoryTests {
     given(idGenerator.generateId()).willReturn("id1");
     Session session = repository.createSession();
     repository.saveOrUpdate(session);
+    session.setAttribute("name", "value");
 
     assertThat(repository.getSessionCount()).isEqualTo(1);
 
-    repository.remove("id1");
+    assertThat(repository.remove("id1")).isSameAs(session);
+    assertThat(session.isExpired()).isTrue();
+    assertThat(session.hasAttributes()).isFalse();
+    assertThat(repository.remove("id1")).isNull();
+    session.invalidate();
+    verify(eventDispatcher).sessionDestroyed(session);
     assertThat(repository.getSessionCount()).isZero();
     assertThat(repository.retrieveSession("id1")).isNull();
   }
@@ -333,6 +339,7 @@ class InMemorySessionRepositoryTests {
     assertThat(repository.getSessionCount()).isEqualTo(1);
 
     repository.remove(session);
+    assertThat(session.isExpired()).isTrue();
     assertThat(repository.getSessionCount()).isZero();
     assertThat(repository.retrieveSession("id1")).isNull();
   }

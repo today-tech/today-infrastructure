@@ -112,6 +112,8 @@ server:
 
 默认 `DefaultSessionManager` 使用 `SessionIdResolver` 在 HTTP 请求和响应之间传递 ID，并使用 `SessionRepository` 按 ID 查找和保存会话。按需要声明对应类型的 Bean，即可替换默认的解析器、仓库或 `SessionIdGenerator`。
 
+管理后台可以通过 `SessionManager.getSessionIds()` 枚举会话标识，通过 `getSession(id)` 查询尚未过期的会话而不刷新最后访问时间，并通过 `invalidateSession(id)` 注销指定会话。基于 HTTP 请求的 `getSession(exchange, create)` 则会刷新已有会话的最后访问时间。默认内存仓库和持久化仓库均支持这些操作。枚举结果中的会话可能已过期或被其他请求注销，因此查询时需要处理空结果。应用应自行校验管理权限，并避免将真实会话标识暴露给客户端。
+
 例如，在启用会话的配置类中注册以下 Bean，可改用 HTTP 请求头。新会话的 ID 通过 `X-Session-Id` 响应头返回，客户端需要在后续请求中带上同名请求头。此时 `server.session.cookie.*` 不参与默认会话 ID 的传递。
 
 [source,java]

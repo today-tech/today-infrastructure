@@ -767,27 +767,39 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
   class MockSessionManager implements SessionManager {
 
     @Override
-    public Session createSession() {
-      return new MockSession();
-    }
-
-    @Override
-    public Session createSession(ServerHttpExchange context) {
+    public Session createSession(ServerHttpExchange exchange) {
       return new MockSession();
     }
 
     @Override
     public @Nullable Session getSession(@Nullable String sessionId) {
-      return new MockSession(sessionId);
+      Session session = request.getSession(false);
+      return session != null && !session.isExpired() && session.getId().equals(sessionId) ? session : null;
     }
 
     @Override
-    public Session getSession(ServerHttpExchange context) {
+    public String[] getSessionIds() {
+      Session session = request.getSession(false);
+      return session == null || session.isExpired() ? new String[0] : new String[] { session.getId() };
+    }
+
+    @Override
+    public boolean invalidateSession(@Nullable String sessionId) {
+      Session session = getSession(sessionId);
+      if (session == null) {
+        return false;
+      }
+      session.invalidate();
+      return true;
+    }
+
+    @Override
+    public Session getSession(ServerHttpExchange exchange) {
       return request.getSession();
     }
 
     @Override
-    public @Nullable Session getSession(ServerHttpExchange context, boolean create) {
+    public @Nullable Session getSession(ServerHttpExchange exchange, boolean create) {
       return request.getSession(create);
     }
 
