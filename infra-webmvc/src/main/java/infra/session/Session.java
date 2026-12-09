@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.util.Map;
 
 import infra.core.AttributeAccessor;
+import infra.web.ServerHttpExchange;
 
 /**
  * Main contract for using a server-side session that provides access to session
@@ -40,9 +41,17 @@ public interface Session extends AttributeAccessor {
   String getId();
 
   /**
-   * Generate a new id for the session and update the underlying session
-   * storage to reflect the new id. After a successful call {@link #getId()}
-   * reflects the new session id.
+   * Replace this session's identifier in the underlying storage while preserving
+   * the session and its attributes. After this call, {@link #getId()} returns the
+   * new identifier and the old identifier no longer resolves to this session.
+   *
+   * <p>This is a server-side operation. It does not update the HTTP response or
+   * the identifier associated with the current exchange. In request-handling
+   * code, use {@link ServerHttpExchange#changeSessionId()} so that the framework
+   * can also send the new identifier to the client.
+   *
+   * @return the new session identifier
+   * @see SessionManager#changeSessionId(ServerHttpExchange)
    */
   String changeSessionId();
 

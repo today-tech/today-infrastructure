@@ -61,13 +61,17 @@ public interface SessionManager {
   Session createSession(ServerHttpExchange exchange);
 
   /**
-   * Change the identifier of the current session without creating a session.
-   * Call this method before the response is committed so that the new
-   * identifier can be sent to the client.
+   * Change the identifier of the session associated with the exchange and send
+   * the new identifier to the client through the response. The existing session
+   * and its attributes are preserved.
+   *
+   * <p>Call this method before the response is committed. To create a separate
+   * session instead, use {@link #createSession(ServerHttpExchange)}.
    *
    * @param exchange the current exchange
    * @return the new session identifier
    * @throws IllegalStateException if no session is associated with the exchange
+   * @see Session#changeSessionId()
    */
   String changeSessionId(ServerHttpExchange exchange);
 

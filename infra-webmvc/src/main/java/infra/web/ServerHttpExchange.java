@@ -1217,11 +1217,19 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
   @Nullable Session getSession(boolean create);
 
   /**
-   * Change the session id of the current session associated with this request and return the new session id.
+   * Change the identifier of the session associated with this request, preserving
+   * the existing session and its attributes. No new session is created.
+   *
+   * <p>Call this method before the response is committed so that the new
+   * identifier can be sent to the client. {@link AbstractServerHttpExchange}
+   * delegates to the configured {@link SessionManager} for this purpose.
+   *
+   * <p>The default implementation calls {@link Session#changeSessionId()}
+   * without writing the new identifier to the response.
    *
    * @return the new session id
    * @throws IllegalStateException if there is no session associated with the request
-   * @see SessionManager
+   * @see SessionManager#changeSessionId(ServerHttpExchange)
    */
   default String changeSessionId() {
     Session session = getSession(false);
