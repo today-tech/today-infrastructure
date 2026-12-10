@@ -246,9 +246,15 @@ public class DispatcherHandler extends WebLifecycleManager {
   }
 
   /**
-   * Set WebAsyncManagerFactory
+   * Set the factory used to create a {@code WebAsyncManager} for each request
+   * that needs one.
+   * <p>If no factory is explicitly set, initialization looks for a
+   * {@link WebAsyncManagerFactory} bean in the application context and uses a
+   * default factory if none is found.
    *
-   * @param factory WebAsyncManagerFactory
+   * @param factory the factory to use
+   * @throws IllegalArgumentException if {@code factory} is {@code null}
+   * @see WebAsyncManagerFactory#createWebAsyncManager(ServerHttpExchange)
    */
   public void setWebAsyncManagerFactory(WebAsyncManagerFactory factory) {
     Assert.notNull(factory, "WebAsyncManagerFactory is required");
@@ -268,9 +274,11 @@ public class DispatcherHandler extends WebLifecycleManager {
   }
 
   /**
-   * add RequestHandledListener array to the list of listeners to be notified when a request is handled.
+   * Append the given {@link RequestCompletedListener listeners} in the order
+   * supplied. During request completion, they are notified after the listeners
+   * already registered.
    *
-   * @param array RequestHandledListener array
+   * @param array the listeners to append, or {@code null} to leave the list unchanged
    */
   public void addRequestCompletedActions(RequestCompletedListener @Nullable ... array) {
     CollectionUtils.addAll(requestCompletedActions, array);
@@ -278,9 +286,12 @@ public class DispatcherHandler extends WebLifecycleManager {
   }
 
   /**
-   * add RequestHandledListener list to the list of listeners to be notified when a request is handled.
+   * Append the given {@link RequestCompletedListener listeners} in the collection's
+   * iteration order. During request completion, they are notified after the
+   * listeners already registered.
    *
-   * @param list RequestHandledListener list
+   * @param list the listeners to append
+   * @throws NullPointerException if {@code list} is {@code null}
    */
   public void addRequestCompletedActions(@Nullable Collection<RequestCompletedListener> list) {
     requestCompletedActions.addAll(list);
@@ -288,9 +299,12 @@ public class DispatcherHandler extends WebLifecycleManager {
   }
 
   /**
-   * Set RequestHandledListener list to the list of listeners to be notified when a request is handled.
+   * Replace the currently registered {@link RequestCompletedListener listeners}.
+   * The new listeners are notified during request completion in the collection's
+   * iteration order.
    *
-   * @param list RequestHandledListener list
+   * @param list the replacement listeners, or {@code null} to clear the list
+   * @see #completeRequest(ServerHttpExchange, Throwable)
    */
   public void setRequestCompletedActions(@Nullable Collection<RequestCompletedListener> list) {
     requestCompletedActions.clear();
@@ -516,22 +530,33 @@ public class DispatcherHandler extends WebLifecycleManager {
   // ------------------------------------------------------------------------
 
   /**
-   * Find a suitable handler to handle this HTTP request
+   * Look up a handler for the given request using the configured {@link HandlerMapping}.
    *
    * @param exchange the current HTTP exchange
-   * @return Target handler, if returns {@code null} indicates that there isn't a
-   * handler to handle this request
+   * @return the mapped handler, possibly wrapped in a {@link HandlerExecutionChain},
+   * or {@code null} if no handler matches
+   * @throws Exception if the handler mapping fails to resolve a handler
+   * @see HandlerMapping#getHandler(ServerHttpExchange)
    */
   public @Nullable Object lookupHandler(final ServerHttpExchange exchange) throws Exception {
     return handlerMapping.getHandler(exchange);
   }
 
   /**
-   * handle async results
+   * Dispatch the result of asynchronous request handling and complete the request.
+   * <p>If the request is already complete, the result is ignored. For a normal
+   * result, an {@link AsyncHandler} can supply a handler adapted to the result
+   * via {@link AsyncHandler#wrapConcurrentResult(Object)} before return value
+   * handling.
+   * <p>A {@link Throwable} result is passed to the configured exception handling
+   * strategy if the response is uncommitted. If the response is already committed,
+   * request completion is attempted and the failure propagates to the caller.
    *
    * @param exchange the current HTTP exchange
-   * @param handler sync handler
-   * @param concurrentResult async result
+   * @param handler the original request handler, or {@code null} if unavailable
+   * @param concurrentResult the asynchronous return value (possibly {@code null})
+   * or the failure from asynchronous processing
+   * @throws Exception if a dispatch failure remains unhandled or request completion fails
    */
   public void handleConcurrentResult(ServerHttpExchange exchange, @Nullable Object handler, @Nullable Object concurrentResult) throws Exception {
     if (exchange.isRequestCompleted()) {
