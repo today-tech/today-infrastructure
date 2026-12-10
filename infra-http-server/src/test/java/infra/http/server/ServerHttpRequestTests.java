@@ -22,7 +22,7 @@ import java.net.InetSocketAddress;
 import java.net.UnixDomainSocketAddress;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
@@ -48,10 +48,10 @@ class ServerHttpRequestTests {
     given(request.getLocalAddress()).willReturn(address);
     given(request.getRemoteAddress()).willReturn(address);
 
-    assertThatIllegalStateException().isThrownBy(() -> request.getLocalAddress(InetSocketAddress.class))
-            .withMessageContaining("Local address", InetSocketAddress.class.getName());
-    assertThatIllegalStateException().isThrownBy(() -> request.getRemoteAddress(InetSocketAddress.class))
-            .withMessageContaining("Remote address", InetSocketAddress.class.getName());
+    assertThatExceptionOfType(ClassCastException.class)
+            .isThrownBy(() -> request.getLocalAddress(InetSocketAddress.class));
+    assertThatExceptionOfType(ClassCastException.class)
+            .isThrownBy(() -> request.getRemoteAddress(InetSocketAddress.class));
   }
 
 }

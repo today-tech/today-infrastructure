@@ -51,12 +51,12 @@ public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
    * @param <T> the expected address type
    * @return the local address (never {@code null})
    * @throws IllegalArgumentException if {@code addressType} is {@code null}
-   * @throws IllegalStateException if the local address is unavailable or is not
-   * an instance of the specified type
+   * @throws IllegalStateException if the local address is unavailable
+   * @throws ClassCastException if the local address is not an instance of the specified type
    * @see #getLocalAddress()
    */
   default <T extends SocketAddress> T getLocalAddress(Class<T> addressType) {
-    return requireAddress(addressType, getLocalAddress(), "Local");
+    return requireAddress(addressType, getLocalAddress());
   }
 
   /**
@@ -78,20 +78,17 @@ public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
    * @param <T> the expected address type
    * @return the remote address (never {@code null})
    * @throws IllegalArgumentException if {@code addressType} is {@code null}
-   * @throws IllegalStateException if the remote address is unavailable or is not
-   * an instance of the specified type
+   * @throws IllegalStateException if the remote address is unavailable
+   * @throws ClassCastException if the remote address is not an instance of the specified type
    * @see #getRemoteAddress()
    */
   default <T extends SocketAddress> T getRemoteAddress(Class<T> addressType) {
-    return requireAddress(addressType, getRemoteAddress(), "Remote");
+    return requireAddress(addressType, getRemoteAddress());
   }
 
-  private static <T extends SocketAddress> T requireAddress(Class<T> addressType, SocketAddress address, String endpoint) {
+  private static <T extends SocketAddress> T requireAddress(Class<T> addressType, SocketAddress address) {
     Assert.notNull(addressType, "Address type is required");
-    if (addressType.isInstance(address)) {
-      return addressType.cast(address);
-    }
-    throw new IllegalStateException(endpoint + " address is not of type " + addressType.getName());
+    return addressType.cast(address);
   }
 
 }
