@@ -523,8 +523,8 @@ class DefaultServerRequest implements ServerRequest {
     }
 
     @Override
-    public String getRemoteAddressAsString() {
-      throw new UnsupportedOperationException();
+    public @Nullable String getRemoteIp() {
+      return context.getRemoteIp();
     }
 
     @Override

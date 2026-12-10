@@ -61,8 +61,8 @@ public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
 
   /**
    * Return the remote address associated with the request.
-   * The address type depends on the transport. A request wrapper may expose
-   * an address resolved from trusted proxy information instead.
+   * By default, this is the direct peer's transport address. A request wrapper
+   * may expose a client address obtained from trusted forwarded headers instead.
    * For a Unix domain socket, an unnamed peer can be represented by an
    * address with an empty path.
    *

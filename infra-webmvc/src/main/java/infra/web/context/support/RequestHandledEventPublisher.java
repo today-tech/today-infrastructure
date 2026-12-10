@@ -48,14 +48,15 @@ public class RequestHandledEventPublisher implements RequestCompletedListener {
   }
 
   /**
-   * create a {@link RequestHandledEvent} for the given request.
+   * Create a {@link RequestHandledEvent} for the given request, recording the
+   * remote IP address exposed by the request when available.
    *
    * @param request request context
    * @param notHandled failure cause
    * @return the event
    */
   protected ApplicationEvent createRequestHandledEvent(ServerHttpExchange request, @Nullable Throwable notHandled) {
-    return new RequestHandledEvent(this, request.getRequestURI(), request.getRemoteAddressAsString(),
+    return new RequestHandledEvent(this, request.getRequestURI(), request.getRemoteIp(),
             request.getMethodAsString(), request.getSessionId(), request.getRequestProcessingTime(), notHandled, request.getStatus());
   }
 

@@ -61,6 +61,7 @@ import infra.web.mock.api.Cookie;
 import infra.web.mock.api.MockIndicator;
 import infra.web.multipart.MultipartRequest;
 import infra.web.util.UriBuilder;
+import infra.web.util.WebUtils;
 
 /**
  * MOCK environment implementation
@@ -171,11 +172,6 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
   @Override
   public String getServerName() {
     return request.getServerName();
-  }
-
-  @Override
-  public int getRemotePort() {
-    return request.getRemotePort();
   }
 
   @Override
@@ -299,8 +295,17 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
   }
 
   @Override
-  public String getRemoteAddressAsString() {
-    return request.getRemoteAddr();
+  public @Nullable String getRemoteIp() {
+    if (!(getRemoteAddress() instanceof InetSocketAddress address)) {
+      return null;
+    }
+    var inetAddress = address.getAddress();
+    if (inetAddress != null) {
+      return inetAddress.getHostAddress();
+    }
+
+    // Mock requests store the IP separately from the host name.
+    return WebUtils.getIpLiteral(request.getRemoteAddr());
   }
 
   @Override

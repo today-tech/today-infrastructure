@@ -214,8 +214,8 @@ public abstract class AbstractDelegatingServerHttpExchange implements ServerHttp
   }
 
   @Override
-  public @Nullable String getRemoteAddressAsString() {
-    return delegate().getRemoteAddressAsString();
+  public @Nullable String getRemoteIp() {
+    return delegate().getRemoteIp();
   }
 
   @Override

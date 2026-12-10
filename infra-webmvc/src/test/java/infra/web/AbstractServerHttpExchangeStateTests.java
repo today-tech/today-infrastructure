@@ -94,7 +94,7 @@ class AbstractServerHttpExchangeStateTests {
   void usesLocalSocketWhenHostIsAbsentAndResolvesRemoteEndpoint() {
     assertThat(context.getServerName()).isEqualTo("127.0.0.1");
     assertThat(context.getServerPort()).isEqualTo(443);
-    assertThat(context.getRemoteAddressAsString()).isEqualTo("127.0.0.1");
+    assertThat(context.getRemoteIp()).isEqualTo("127.0.0.1");
     assertThat(context.getRemotePort()).isEqualTo(1234);
   }
 

@@ -166,6 +166,8 @@ dependencies {
 或者使用 https://www.rfc-editor.org/rfc/rfc7239[RFC 7239] 定义的 `Forwarded` 头。
 首先确认代理、负载均衡器或云平台采用的命名方式；实际部署中 `X-Forwarded-*` 更常见。
 启用支持后，应用生成的链接、HTTP 302 响应和 JSON、HTML 中的 URL 可以反映原始请求的信息。
+MVC 的 `ForwardedHeaderFilter` 会让 `getRemoteAddress()` 和 `getRemotePort()` 优先返回所配置的转发头提供的客户端地址和端口；没有转发地址时，返回原始连接的信息。
+`getRemoteIp()` 只返回数字 IP。如果转发地址是主机名或 `unknown`，则返回 `null`。
 
 Reactor Netty 支持由服务器直接处理转发头：
 

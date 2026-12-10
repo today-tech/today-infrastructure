@@ -43,11 +43,13 @@ import infra.web.util.ForwardedHeaderUtils;
 import infra.web.util.HttpExchangeUriComponentsBuilder;
 import infra.web.util.UriComponents;
 import infra.web.util.UriComponentsBuilder;
+import infra.web.util.WebUtils;
 
 /**
  * Extract values from the standard "Forwarded" header or the "X-Forwarded-*"
  * alternative header, wrap the request and response, and make them reflect
  * the originating client's perspective.
+ * The wrapped request exposes the forwarded client address and port when available.
  *
  * <p>An application cannot know if forwarded headers were added by a
  * trusted proxy or by a malicious client. It is imperative that a proxy at the
@@ -357,8 +359,13 @@ public class ForwardedHeaderFilter implements Filter {
     }
 
     @Override
-    public @Nullable String getRemoteAddressAsString() {
-      return this.remoteAddress != null ? this.remoteAddress.getHostString() : super.getRemoteAddressAsString();
+    public SocketAddress getLocalAddress() {
+      return this.localAddress != null ? this.localAddress : super.getLocalAddress();
+    }
+
+    @Override
+    public SocketAddress getRemoteAddress() {
+      return this.remoteAddress != null ? this.remoteAddress : super.getRemoteAddress();
     }
 
     @Override
@@ -367,13 +374,8 @@ public class ForwardedHeaderFilter implements Filter {
     }
 
     @Override
-    public SocketAddress getLocalAddress() {
-      return this.localAddress != null ? this.localAddress : super.getLocalAddress();
-    }
-
-    @Override
-    public SocketAddress getRemoteAddress() {
-      return remoteAddress != null ? remoteAddress : super.getRemoteAddress();
+    public @Nullable String getRemoteIp() {
+      return this.remoteAddress != null ? WebUtils.getIpLiteral(this.remoteAddress.getHostString()) : super.getRemoteIp();
     }
 
     @Override

@@ -133,11 +133,6 @@ class ServerHttpExchangeUrlTests {
     }
 
     @Override
-    public String getRemoteAddressAsString() {
-      return null;
-    }
-
-    @Override
     public SocketAddress getLocalAddress() {
       return InetSocketAddress.createUnresolved(serverName, serverPort);
     }

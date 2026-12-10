@@ -22,7 +22,6 @@ import infra.context.ApplicationEventPublisher;
 import infra.web.ServerHttpExchange;
 
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -41,14 +40,15 @@ class RequestHandledEventPublisherTests {
     ServerHttpExchange request = mock(ServerHttpExchange.class);
 
     when(request.getRequestURI()).thenReturn("/test");
-    when(request.getRemoteAddressAsString()).thenReturn("127.0.0.1");
+    when(request.getRemoteIp()).thenReturn("127.0.0.1");
     when(request.getMethodAsString()).thenReturn("GET");
     when(request.getRequestProcessingTime()).thenReturn(100L);
     when(request.getStatus()).thenReturn(200);
 
     eventPublisher.requestCompleted(request, null);
 
-    verify(publisher).publishEvent(any(RequestHandledEvent.class));
+    verify(publisher).publishEvent(argThat(event ->
+            event instanceof RequestHandledEvent handled && "127.0.0.1".equals(handled.getClientAddress())));
   }
 
   @Test
@@ -59,7 +59,7 @@ class RequestHandledEventPublisherTests {
     RuntimeException failure = new RuntimeException("test");
 
     when(request.getRequestURI()).thenReturn("/test");
-    when(request.getRemoteAddressAsString()).thenReturn("127.0.0.1");
+    when(request.getRemoteIp()).thenReturn("127.0.0.1");
     when(request.getMethodAsString()).thenReturn("POST");
     when(request.getRequestProcessingTime()).thenReturn(200L);
     when(request.getStatus()).thenReturn(500);
@@ -84,7 +84,7 @@ class RequestHandledEventPublisherTests {
     ServerHttpExchange request = mock(ServerHttpExchange.class);
 
     when(request.getRequestURI()).thenReturn("/test");
-    when(request.getRemoteAddressAsString()).thenReturn("127.0.0.1");
+    when(request.getRemoteIp()).thenReturn("127.0.0.1");
     when(request.getMethodAsString()).thenReturn("GET");
     when(request.getRequestProcessingTime()).thenReturn(100L);
     when(request.getStatus()).thenReturn(200);

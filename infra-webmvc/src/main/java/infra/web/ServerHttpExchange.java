@@ -179,23 +179,24 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
   int getServerPort();
 
   /**
-   * Returns the Internet Protocol (IP) source port the remote end of the connection on which the request was received. By
-   * default, this is either the port of the client or last proxy that sent the request. In some cases, protocol specific
-   * mechanisms such as <a href="https://tools.ietf.org/html/rfc7239">RFC 7239</a> may be used to obtain a port different
-   * to that of the actual TCP/IP connection.
+   * Return the port of the remote address exposed by this exchange, which
+   * may be adapted from trusted forwarded headers.
    *
    * @return the remote port, or {@code -1} if the remote address has no IP port
    */
   int getRemotePort();
 
   /**
-   * Return the remote IP address as a string, if available.
+   * Return the numeric IPv4 or IPv6 address exposed by this exchange, without
+   * its port. A request wrapper may obtain this address from trusted forwarded
+   * headers.
    *
-   * @return the IP address, or {@code null} if no IP address is available
+   * @return the IP address, or {@code null} if the remote address has no available
+   * numeric IP address
    * @see #getRemoteAddress()
    */
   @Nullable
-  String getRemoteAddressAsString();
+  String getRemoteIp();
 
   /**
    * Return the HTTP method of the request.

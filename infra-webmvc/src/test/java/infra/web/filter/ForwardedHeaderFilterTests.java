@@ -145,7 +145,7 @@ class ForwardedHeaderFilterTests {
     assertThat(context.getServerName()).isEqualTo("localhost");
     assertThat(context.getServerPort()).isEqualTo(80);
     assertThat(context.isSecure()).isFalse();
-    assertThat(context.getRemoteAddressAsString()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
+    assertThat(context.getRemoteIp()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
 
     assertThat(context.getHeader(X_FORWARDED_PROTO)).isNull();
     assertThat(context.getHeader(X_FORWARDED_HOST)).isNull();
@@ -250,6 +250,8 @@ class ForwardedHeaderFilterTests {
     assertThat(this.filterChain.getContext()).isNotNull();
     assertThat(this.filterChain.getContext().getLocalAddress()).isEqualTo(localAddress);
     assertThat(this.filterChain.getContext().getRemoteAddress()).isEqualTo(remoteAddress);
+    assertThat(this.filterChain.getContext().getRemoteIp()).isNull();
+    assertThat(this.filterChain.getContext().getRemotePort()).isEqualTo(-1);
   }
 
   @Test
@@ -480,81 +482,39 @@ class ForwardedHeaderFilterTests {
 
   }
 
-  @Nested
-  class ForwardedFor {
-
-    @Test
-    void xForwardedForEmpty() throws Exception {
-      request.addHeader(X_FORWARDED_FOR, "");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(false);
-
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
-      assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
+  @ParameterizedTest
+  @ValueSource(booleans = { true, false })
+  void forwardedForExposesClientAddressAndPort(boolean useStandardHeader) throws Exception {
+    request.setRemotePort(32000);
+    if (useStandardHeader) {
+      request.addHeader(FORWARDED, "for=\"[2001:db8:cafe::17]:47011\";proto=https");
+    }
+    else {
+      request.addHeader(X_FORWARDED_FOR, "203.0.113.195, 192.0.2.20");
+      request.addHeader(X_FORWARDED_PROTO, "https");
     }
 
-    @Test
-    void xForwardedForSingleIdentifier() throws Exception {
-      request.addHeader(X_FORWARDED_FOR, "203.0.113.195");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(false);
+    ServerHttpExchange actual = filterAndGetWrappedRequest(useStandardHeader);
 
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
-      assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
-    }
+    assertThat(actual.getScheme()).isEqualTo("https");
+    String host = useStandardHeader ? "[2001:db8:cafe::17]" : "203.0.113.195";
+    int port = useStandardHeader ? 47011 : 32000;
+    assertThat(actual.getRemoteAddress(InetSocketAddress.class)).isEqualTo(InetSocketAddress.createUnresolved(host, port));
+    assertThat(actual.getRemoteIp()).isEqualTo(useStandardHeader ? "2001:db8:cafe::17" : host);
+    assertThat(actual.getRemotePort()).isEqualTo(port);
+  }
 
-    @Test
-    void xForwardedForMultipleIdentifiers() throws Exception {
-      request.addHeader(X_FORWARDED_FOR, "203.0.113.195, 70.41.3.18, 150.172.238.178");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(false);
+  @ParameterizedTest
+  @ValueSource(strings = { "client.example.org", "unknown", "_hidden", "999.0.0.1" })
+  void forwardedAddressWithoutNumericIpStillExposesHostAndPort(String host) throws Exception {
+    request.setRemotePort(32000);
+    request.addHeader(FORWARDED, "for=\"" + host + ":47011\"");
 
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
-      assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
-    }
+    ServerHttpExchange actual = filterAndGetWrappedRequest(true);
 
-    @Test
-    void forwardedForIpV4Identifier() throws Exception {
-      request.addHeader(FORWARDED, "for=203.0.113.195");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
-      assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
-    }
-
-    @Test
-    void forwardedForIpV6Identifier() throws Exception {
-      request.addHeader(FORWARDED, "for=\"[2001:db8:cafe::17]\"");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo("[2001:db8:cafe::17]");
-      assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
-    }
-
-    @Test
-    void forwardedForIpV4IdentifierWithPort() throws Exception {
-      request.addHeader(FORWARDED, "for=\"203.0.113.195:47011\"");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
-      assertThat(actual.getRemotePort()).isEqualTo(47011);
-    }
-
-    @Test
-    void forwardedForIpV6IdentifierWithPort() throws Exception {
-      request.addHeader(FORWARDED, "For=\"[2001:db8:cafe::17]:47011\"");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo("[2001:db8:cafe::17]");
-      assertThat(actual.getRemotePort()).isEqualTo(47011);
-    }
-
-    @Test
-    void forwardedForMultipleIdentifiers() throws Exception {
-      request.addHeader(FORWARDED, "for=203.0.113.195;proto=http, for=\"[2001:db8:cafe::17]\", for=unknown");
-      ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-
-      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
-      assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
-    }
-
+    assertThat(actual.getRemoteAddress(InetSocketAddress.class).getHostString()).isEqualTo(host);
+    assertThat(actual.getRemotePort()).isEqualTo(47011);
+    assertThat(actual.getRemoteIp()).isNull();
   }
 
   @Nested

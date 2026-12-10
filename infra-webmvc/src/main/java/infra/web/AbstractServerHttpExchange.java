@@ -275,12 +275,7 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
   }
 
   /**
-   * Returns the Internet Protocol (IP) source port the remote end of the connection on which the request was received. By
-   * default, this is either the port of the client or last proxy that sent the request. In some cases, protocol specific
-   * mechanisms such as <a href="https://tools.ietf.org/html/rfc7239">RFC 7239</a> may be used to obtain a port different
-   * to that of the actual TCP/IP connection.
-   *
-   * @return the remote port, or {@code -1} if the remote address has no IP port
+   * {@inheritDoc}
    */
   @Override
   public int getRemotePort() {
@@ -288,7 +283,7 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
   }
 
   @Override
-  public @Nullable String getRemoteAddressAsString() {
+  public @Nullable String getRemoteIp() {
     if (getRemoteAddress() instanceof InetSocketAddress address) {
       var inetAddress = address.getAddress();
       return inetAddress != null ? inetAddress.getHostAddress() : null;

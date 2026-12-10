@@ -566,7 +566,7 @@ class NettyServerHttpExchangeTests {
 
     assertThat(exchange.getLocalAddress()).isSameAs(local);
     assertThat(exchange.getRemoteAddress()).isSameAs(remote);
-    assertThat(exchange.getRemoteAddressAsString()).isNull();
+    assertThat(exchange.getRemoteIp()).isNull();
     assertThat(exchange.getRemotePort()).isEqualTo(-1);
   }
 

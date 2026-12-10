@@ -629,16 +629,16 @@ class DelegatingServerHttpExchangeTests {
   }
 
   @Test
-  void getRemoteAddress_ShouldDelegateToDelegate() {
+  void getRemoteIp_ShouldDelegateToDelegate() {
     ServerHttpExchange delegate = mock(ServerHttpExchange.class);
-    when(delegate.getRemoteAddressAsString()).thenReturn("192.168.1.1");
+    when(delegate.getRemoteIp()).thenReturn("192.168.1.1");
 
     DelegatingServerHttpExchange wrapper = new DelegatingServerHttpExchange(delegate);
 
-    String result = wrapper.getRemoteAddressAsString();
+    String result = wrapper.getRemoteIp();
 
     assertThat(result).isEqualTo("192.168.1.1");
-    verify(delegate).getRemoteAddressAsString();
+    verify(delegate).getRemoteIp();
   }
 
   @Test

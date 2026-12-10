@@ -20,11 +20,14 @@ package infra.web.util;
 
 import org.jspecify.annotations.Nullable;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.StringTokenizer;
 import java.util.TimeZone;
+import java.util.regex.Pattern;
 
 import infra.beans.factory.BeanFactoryUtils;
 import infra.context.ApplicationContext;
@@ -65,6 +68,8 @@ import infra.web.multipart.Part;
  * @since 1.0
  */
 public abstract class WebUtils {
+
+  private static final Pattern IPV4_LITERAL = Pattern.compile("[0-9]{1,3}(?:\\.[0-9]{1,3}){3}");
 
   public static final String ERROR_MESSAGE_ATTRIBUTE = Conventions.getQualifiedAttributeName(
           WebUtils.class, "error-message");
@@ -129,6 +134,35 @@ public abstract class WebUtils {
       throw new IllegalStateException("No native context of type " + type.getName() + " is available");
     }
     return nativeContext;
+  }
+
+  /**
+   * Return the supplied IPv4 or IPv6 literal without URI brackets.
+   * This method does not perform DNS resolution.
+   *
+   * @param host the host text to check
+   * @return the IP literal, or {@code null} if the text is not an IP address
+   */
+  public static @Nullable String getIpLiteral(String host) {
+    boolean ipv6 = host.indexOf(':') != -1;
+    if (!ipv6 && !IPV4_LITERAL.matcher(host).matches()) {
+      return null;
+    }
+    try {
+      URI uri = new URI("http", null, host, -1, "/", null, null);
+      String parsed = uri.getHost();
+      if (parsed == null || uri.getPort() != -1) {
+        return null;
+      }
+      if (ipv6 && parsed.startsWith("[") && parsed.endsWith("]")) {
+        String literal = parsed.substring(1, parsed.length() - 1);
+        return host.equals(parsed) || host.equals(literal) ? literal : null;
+      }
+      return !ipv6 && host.equals(parsed) ? parsed : null;
+    }
+    catch (URISyntaxException ex) {
+      return null;
+    }
   }
 
   /**
