@@ -145,7 +145,7 @@ class ForwardedHeaderFilterTests {
     assertThat(context.getServerName()).isEqualTo("localhost");
     assertThat(context.getServerPort()).isEqualTo(80);
     assertThat(context.isSecure()).isFalse();
-    assertThat(context.getRemoteAddress()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
+    assertThat(context.getRemoteAddressAsString()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
 
     assertThat(context.getHeader(X_FORWARDED_PROTO)).isNull();
     assertThat(context.getHeader(X_FORWARDED_HOST)).isNull();
@@ -230,19 +230,26 @@ class ForwardedHeaderFilterTests {
   }
 
   @Test
-  void supportsNonInetLocalAddress() throws Exception {
+  void supportsNonInetSocketAddresses() throws Exception {
     this.request.addHeader(X_FORWARDED_PROTO, "https");
     var localAddress = UnixDomainSocketAddress.of("infra.sock");
+    var remoteAddress = UnixDomainSocketAddress.of("proxy.sock");
     MockServerHttpExchange original = new MockServerHttpExchange(this.request) {
       @Override
-      public SocketAddress localAddress() {
+      public SocketAddress getLocalAddress() {
         return localAddress;
+      }
+
+      @Override
+      public SocketAddress getRemoteAddress() {
+        return remoteAddress;
       }
     };
     new ForwardedHeaderFilter(false).doFilter(original, this.filterChain);
 
     assertThat(this.filterChain.getContext()).isNotNull();
-    assertThat(this.filterChain.getContext().localAddress()).isEqualTo(localAddress);
+    assertThat(this.filterChain.getContext().getLocalAddress()).isEqualTo(localAddress);
+    assertThat(this.filterChain.getContext().getRemoteAddress()).isEqualTo(remoteAddress);
   }
 
   @Test
@@ -481,7 +488,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(X_FORWARDED_FOR, "");
       ServerHttpExchange actual = filterAndGetWrappedRequest(false);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
       assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
     }
 
@@ -490,7 +497,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(X_FORWARDED_FOR, "203.0.113.195");
       ServerHttpExchange actual = filterAndGetWrappedRequest(false);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo("203.0.113.195");
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
       assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
     }
 
@@ -499,7 +506,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(X_FORWARDED_FOR, "203.0.113.195, 70.41.3.18, 150.172.238.178");
       ServerHttpExchange actual = filterAndGetWrappedRequest(false);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo("203.0.113.195");
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
       assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
     }
 
@@ -508,7 +515,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(FORWARDED, "for=203.0.113.195");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo("203.0.113.195");
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
       assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
     }
 
@@ -517,7 +524,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(FORWARDED, "for=\"[2001:db8:cafe::17]\"");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo("[2001:db8:cafe::17]");
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo("[2001:db8:cafe::17]");
       assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
     }
 
@@ -526,7 +533,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(FORWARDED, "for=\"203.0.113.195:47011\"");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo("203.0.113.195");
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
       assertThat(actual.getRemotePort()).isEqualTo(47011);
     }
 
@@ -535,7 +542,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(FORWARDED, "For=\"[2001:db8:cafe::17]:47011\"");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo("[2001:db8:cafe::17]");
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo("[2001:db8:cafe::17]");
       assertThat(actual.getRemotePort()).isEqualTo(47011);
     }
 
@@ -544,7 +551,7 @@ class ForwardedHeaderFilterTests {
       request.addHeader(FORWARDED, "for=203.0.113.195;proto=http, for=\"[2001:db8:cafe::17]\", for=unknown");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
 
-      assertThat(actual.getRemoteAddress()).isEqualTo("203.0.113.195");
+      assertThat(actual.getRemoteAddressAsString()).isEqualTo("203.0.113.195");
       assertThat(actual.getRemotePort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
     }
 
@@ -557,7 +564,7 @@ class ForwardedHeaderFilterTests {
     void forwardedByIpV4Identifier() throws Exception {
       request.addHeader(FORWARDED, "By=203.0.113.195");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-      InetSocketAddress localAddress = (InetSocketAddress) actual.localAddress();
+      InetSocketAddress localAddress = (InetSocketAddress) actual.getLocalAddress();
 
       assertThat(localAddress.getHostString()).isEqualTo("203.0.113.195");
       assertThat(localAddress.getPort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
@@ -567,7 +574,7 @@ class ForwardedHeaderFilterTests {
     void forwardedByIpV6Identifier() throws Exception {
       request.addHeader(FORWARDED, "By=\"[2001:db8:cafe::17]\"");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-      InetSocketAddress localAddress = (InetSocketAddress) actual.localAddress();
+      InetSocketAddress localAddress = (InetSocketAddress) actual.getLocalAddress();
 
       assertThat(localAddress.getHostString()).isEqualTo("[2001:db8:cafe::17]");
       assertThat(localAddress.getPort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);
@@ -577,7 +584,7 @@ class ForwardedHeaderFilterTests {
     void forwardedByIpV4IdentifierWithPort() throws Exception {
       request.addHeader(FORWARDED, "By=\"203.0.113.195:47011\"");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-      InetSocketAddress localAddress = (InetSocketAddress) actual.localAddress();
+      InetSocketAddress localAddress = (InetSocketAddress) actual.getLocalAddress();
       assertThat(localAddress.getHostString()).isEqualTo("203.0.113.195");
       assertThat(localAddress.getPort()).isEqualTo(47011);
     }
@@ -586,7 +593,7 @@ class ForwardedHeaderFilterTests {
     void forwardedByIpV6IdentifierWithPort() throws Exception {
       request.addHeader(FORWARDED, "By=\"[2001:db8:cafe::17]:47011\"");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-      InetSocketAddress localAddress = (InetSocketAddress) actual.localAddress();
+      InetSocketAddress localAddress = (InetSocketAddress) actual.getLocalAddress();
       assertThat(localAddress.getHostString()).isEqualTo("[2001:db8:cafe::17]");
       assertThat(localAddress.getPort()).isEqualTo(47011);
     }
@@ -595,7 +602,7 @@ class ForwardedHeaderFilterTests {
     void forwardedByMultipleIdentifiers() throws Exception {
       request.addHeader(FORWARDED, "by=203.0.113.195;proto=http, by=\"[2001:db8:cafe::17]\", by=unknown");
       ServerHttpExchange actual = filterAndGetWrappedRequest(true);
-      InetSocketAddress localAddress = (InetSocketAddress) actual.localAddress();
+      InetSocketAddress localAddress = (InetSocketAddress) actual.getLocalAddress();
 
       assertThat(localAddress.getHostString()).isEqualTo("203.0.113.195");
       assertThat(localAddress.getPort()).isEqualTo(MockRequest.DEFAULT_SERVER_PORT);

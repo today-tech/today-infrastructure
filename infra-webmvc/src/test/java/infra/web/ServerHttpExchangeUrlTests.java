@@ -133,18 +133,18 @@ class ServerHttpExchangeUrlTests {
     }
 
     @Override
-    public String getRemoteAddress() {
+    public String getRemoteAddressAsString() {
       return null;
     }
 
     @Override
-    public SocketAddress localAddress() {
-      return null;
+    public SocketAddress getLocalAddress() {
+      return InetSocketAddress.createUnresolved(serverName, serverPort);
     }
 
     @Override
-    public InetSocketAddress remoteAddress() {
-      return null;
+    public InetSocketAddress getRemoteAddress() {
+      return new InetSocketAddress("127.0.0.1", 12345);
     }
 
     @Override

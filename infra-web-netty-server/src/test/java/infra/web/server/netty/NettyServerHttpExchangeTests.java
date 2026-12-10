@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.UnixDomainSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -553,6 +554,22 @@ class NettyServerHttpExchangeTests {
     return new NettyServerHttpExchangeStub(request, null);
   }
 
+  @Test
+  void exposesUnixSocketAddressesWithoutAnIpAddressOrPort() {
+    var local = UnixDomainSocketAddress.of("server.sock");
+    var remote = UnixDomainSocketAddress.of("client.sock");
+    var channel = mock(Channel.class);
+    when(channel.localAddress()).thenReturn(local);
+    when(channel.remoteAddress()).thenReturn(remote);
+    var request = new DefaultHttpRequest(HttpVersion.HTTP_1_1, io.netty.handler.codec.http.HttpMethod.GET, "/");
+    var exchange = new NettyServerHttpExchangeStub(request, channel);
+
+    assertThat(exchange.getLocalAddress()).isSameAs(local);
+    assertThat(exchange.getRemoteAddress()).isSameAs(remote);
+    assertThat(exchange.getRemoteAddressAsString()).isNull();
+    assertThat(exchange.getRemotePort()).isEqualTo(-1);
+  }
+
   // -- getServerName tests --
 
   @Test
@@ -622,7 +639,7 @@ class NettyServerHttpExchangeTests {
     var channel = mock(Channel.class);
     var pipeline = mock(ChannelPipeline.class);
     when(channel.pipeline()).thenReturn(pipeline);
-    when(channel.localAddress()).thenReturn(null);
+    when(channel.localAddress()).thenReturn(UnixDomainSocketAddress.of("server.sock"));
 
     var ctx = new NettyServerHttpExchangeStub(request, channel);
     assertThat(ctx.getServerName()).isEqualTo("localhost");

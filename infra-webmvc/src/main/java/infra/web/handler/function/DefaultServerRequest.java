@@ -156,8 +156,8 @@ class DefaultServerRequest implements ServerRequest {
   }
 
   @Override
-  public InetSocketAddress remoteAddress() {
-    return exchange.remoteAddress();
+  public SocketAddress remoteAddress() {
+    return exchange.getRemoteAddress();
   }
 
   @Override
@@ -523,18 +523,18 @@ class DefaultServerRequest implements ServerRequest {
     }
 
     @Override
-    public String getRemoteAddress() {
+    public String getRemoteAddressAsString() {
       throw new UnsupportedOperationException();
     }
 
     @Override
-    public SocketAddress localAddress() {
-      return context.localAddress();
+    public SocketAddress getLocalAddress() {
+      return context.getLocalAddress();
     }
 
     @Override
-    public InetSocketAddress remoteAddress() {
-      return context.remoteAddress();
+    public SocketAddress getRemoteAddress() {
+      return context.getRemoteAddress();
     }
 
     @Override

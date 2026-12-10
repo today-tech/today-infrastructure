@@ -23,7 +23,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
-import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.nio.channels.ClosedChannelException;
 import java.nio.channels.FileChannel;
@@ -318,13 +317,17 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
   }
 
   @Override
-  public InetSocketAddress remoteAddress() {
-    return (InetSocketAddress) channel.remoteAddress();
+  public SocketAddress getRemoteAddress() {
+    SocketAddress address = channel.remoteAddress();
+    Assert.state(address != null, "No remote address available for the request channel");
+    return address;
   }
 
   @Override
-  public SocketAddress localAddress() {
-    return channel.localAddress();
+  public SocketAddress getLocalAddress() {
+    SocketAddress address = channel.localAddress();
+    Assert.state(address != null, "No local address available for the request channel");
+    return address;
   }
 
   @Override

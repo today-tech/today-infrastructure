@@ -631,14 +631,14 @@ class DelegatingServerHttpExchangeTests {
   @Test
   void getRemoteAddress_ShouldDelegateToDelegate() {
     ServerHttpExchange delegate = mock(ServerHttpExchange.class);
-    when(delegate.getRemoteAddress()).thenReturn("192.168.1.1");
+    when(delegate.getRemoteAddressAsString()).thenReturn("192.168.1.1");
 
     DelegatingServerHttpExchange wrapper = new DelegatingServerHttpExchange(delegate);
 
-    String result = wrapper.getRemoteAddress();
+    String result = wrapper.getRemoteAddressAsString();
 
     assertThat(result).isEqualTo("192.168.1.1");
-    verify(delegate).getRemoteAddress();
+    verify(delegate).getRemoteAddressAsString();
   }
 
   @Test
@@ -658,28 +658,28 @@ class DelegatingServerHttpExchangeTests {
   void localAddress_ShouldDelegateToDelegate() {
     ServerHttpExchange delegate = mock(ServerHttpExchange.class);
     SocketAddress address = mock(SocketAddress.class);
-    when(delegate.localAddress()).thenReturn(address);
+    when(delegate.getLocalAddress()).thenReturn(address);
 
     DelegatingServerHttpExchange wrapper = new DelegatingServerHttpExchange(delegate);
 
-    SocketAddress result = wrapper.localAddress();
+    SocketAddress result = wrapper.getLocalAddress();
 
     assertThat(result).isSameAs(address);
-    verify(delegate).localAddress();
+    verify(delegate).getLocalAddress();
   }
 
   @Test
   void remoteAddress_ShouldDelegateToDelegate() {
     ServerHttpExchange delegate = mock(ServerHttpExchange.class);
     InetSocketAddress address = mock(InetSocketAddress.class);
-    when(delegate.remoteAddress()).thenReturn(address);
+    when(delegate.getRemoteAddress()).thenReturn(address);
 
     DelegatingServerHttpExchange wrapper = new DelegatingServerHttpExchange(delegate);
 
-    InetSocketAddress result = wrapper.remoteAddress();
+    SocketAddress result = wrapper.getRemoteAddress();
 
     assertThat(result).isSameAs(address);
-    verify(delegate).remoteAddress();
+    verify(delegate).getRemoteAddress();
   }
 
   @Test

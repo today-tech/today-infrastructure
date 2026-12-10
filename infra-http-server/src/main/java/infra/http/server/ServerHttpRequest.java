@@ -18,10 +18,7 @@
 
 package infra.http.server;
 
-import org.jspecify.annotations.Nullable;
-
-import java.net.InetSocketAddress;
-import java.security.Principal;
+import java.net.SocketAddress;
 
 import infra.http.HttpInputMessage;
 import infra.http.HttpRequest;
@@ -37,21 +34,25 @@ import infra.http.HttpRequest;
 public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
 
   /**
-   * Return a {@link Principal} instance containing the name of the
-   * authenticated user.
-   * <p>If the user has not been authenticated, the method returns <code>null</code>.
+   * Return the local address on which the request was received.
+   * The address type depends on the transport. A request wrapper may expose
+   * an address resolved from trusted proxy information instead.
+   *
+   * @return the local address (never {@code null})
+   * @throws IllegalStateException if the transport did not provide a local address
    */
-  @Nullable
-  Principal getPrincipal();
+  SocketAddress getLocalAddress();
 
   /**
-   * Return the address on which the request was received.
+   * Return the remote address associated with the request.
+   * The address type depends on the transport. A request wrapper may expose
+   * an address resolved from trusted proxy information instead.
+   * For a Unix domain socket, an unnamed peer can be represented by an
+   * address with an empty path.
+   *
+   * @return the remote address (never {@code null})
+   * @throws IllegalStateException if the transport did not provide a remote address
    */
-  InetSocketAddress getLocalAddress();
-
-  /**
-   * Return the address of the remote client.
-   */
-  InetSocketAddress getRemoteAddress();
+  SocketAddress getRemoteAddress();
 
 }

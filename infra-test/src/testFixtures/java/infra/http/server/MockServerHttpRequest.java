@@ -41,11 +41,11 @@ import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.InvalidMediaTypeException;
 import infra.http.MediaType;
-import infra.util.Assert;
-import infra.web.mock.MockRequest;
 import infra.util.ArrayIterator;
+import infra.util.Assert;
 import infra.util.LinkedCaseInsensitiveMap;
 import infra.util.StringUtils;
+import infra.web.mock.MockRequest;
 import infra.web.mock.MockUtils;
 
 /**
@@ -191,8 +191,10 @@ public class MockServerHttpRequest extends AbstractHttpRequest implements Server
     return this.headers;
   }
 
-  @Override
-  public Principal getPrincipal() {
+  /**
+   * Return the principal configured on the underlying mock request, if any.
+   */
+  public @Nullable Principal getPrincipal() {
     return this.mockRequest.getUserPrincipal();
   }
 

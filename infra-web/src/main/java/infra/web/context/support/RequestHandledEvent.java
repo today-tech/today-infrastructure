@@ -52,8 +52,8 @@ public class RequestHandledEvent extends ApplicationEvent {
   /** URL that triggered the request. */
   private final String requestUrl;
 
-  /** IP address that the request came from. */
-  private final String clientAddress;
+  /** IP address that the request came from, if available. */
+  private final @Nullable String clientAddress;
 
   /** Usually GET or POST. */
   private final String method;
@@ -66,7 +66,7 @@ public class RequestHandledEvent extends ApplicationEvent {
    *
    * @param source the component that published the event
    * @param requestUrl the URL of the request
-   * @param clientAddress the IP address that the request came from
+   * @param clientAddress the IP address that the request came from, or {@code null} if unavailable
    * @param method the HTTP method of the request (usually GET or POST)
    * @param sessionId the id of the HTTP session, if any
    * @param processingTimeMillis the processing time of the request in milliseconds
@@ -74,7 +74,7 @@ public class RequestHandledEvent extends ApplicationEvent {
    * @param statusCode the HTTP status code of the response
    */
   public RequestHandledEvent(Object source, String requestUrl,
-          String clientAddress, String method, @Nullable String sessionId,
+          @Nullable String clientAddress, String method, @Nullable String sessionId,
           long processingTimeMillis, @Nullable Throwable notHandled, int statusCode) {
     super(source);
 
@@ -125,9 +125,9 @@ public class RequestHandledEvent extends ApplicationEvent {
   }
 
   /**
-   * Return the IP address that the request came from.
+   * Return the IP address that the request came from, or {@code null} if unavailable.
    */
-  public String getClientAddress() {
+  public @Nullable String getClientAddress() {
     return this.clientAddress;
   }
 

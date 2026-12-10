@@ -184,12 +184,12 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
   }
 
   @Override
-  public InetSocketAddress remoteAddress() {
+  public SocketAddress getRemoteAddress() {
     return InetSocketAddress.createUnresolved(request.getRemoteHost(), request.getRemotePort());
   }
 
   @Override
-  public SocketAddress localAddress() {
+  public SocketAddress getLocalAddress() {
     return InetSocketAddress.createUnresolved(request.getLocalAddr(), request.getLocalPort());
   }
 
@@ -299,7 +299,7 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
   }
 
   @Override
-  public String getRemoteAddress() {
+  public String getRemoteAddressAsString() {
     return request.getRemoteAddr();
   }
 

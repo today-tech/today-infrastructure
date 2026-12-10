@@ -25,8 +25,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintWriter;
-import java.net.InetSocketAddress;
-import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.util.Collections;
@@ -44,14 +42,13 @@ import infra.core.io.InputStreamSource;
 import infra.core.io.OutputStreamSource;
 import infra.http.HttpCookie;
 import infra.http.HttpHeaders;
-import infra.http.HttpInputMessage;
 import infra.http.HttpMethod;
-import infra.http.HttpRequest;
 import infra.http.HttpStatusCode;
 import infra.http.InvalidMediaTypeException;
 import infra.http.MediaType;
 import infra.http.ResponseCookie;
 import infra.http.server.RequestPath;
+import infra.http.server.ServerHttpRequest;
 import infra.http.server.ServerHttpResponse;
 import infra.session.Session;
 import infra.session.SessionManager;
@@ -75,7 +72,7 @@ import infra.web.util.WebUtils;
  * @see AbstractServerHttpExchange
  * @since 1.0
  */
-public interface ServerHttpExchange extends InputStreamSource, OutputStreamSource, HttpInputMessage, HttpRequest {
+public interface ServerHttpExchange extends InputStreamSource, OutputStreamSource, ServerHttpRequest {
 
   /**
    * Scope identifier for request scope: "request".
@@ -182,40 +179,23 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
   int getServerPort();
 
   /**
-   * Returns the Internet Protocol (IP) address of the client or last proxy that
-   * sent the request.
-   *
-   * @return a <code>String</code> containing the IP address of the client that
-   * sent the request
-   */
-  String getRemoteAddress();
-
-  /**
    * Returns the Internet Protocol (IP) source port the remote end of the connection on which the request was received. By
    * default, this is either the port of the client or last proxy that sent the request. In some cases, protocol specific
    * mechanisms such as <a href="https://tools.ietf.org/html/rfc7239">RFC 7239</a> may be used to obtain a port different
    * to that of the actual TCP/IP connection.
    *
-   * @return an integer specifying the port number
+   * @return the remote port, or {@code -1} if the remote address has no IP port
    */
   int getRemotePort();
 
   /**
-   * Returns the local address where this server is bound to. The returned
-   * {@link SocketAddress} is supposed to be down-cast into more concrete
-   * type such as {@link InetSocketAddress} to retrieve the detailed
-   * information.
+   * Return the remote IP address as a string, if available.
    *
-   * @return the local address of this server.
+   * @return the IP address, or {@code null} if no IP address is available
+   * @see #getRemoteAddress()
    */
-  SocketAddress localAddress();
-
-  /**
-   * Get the remote address to which this request is connected, if available.
-   *
-   * @return the remote address of this request.
-   */
-  InetSocketAddress remoteAddress();
+  @Nullable
+  String getRemoteAddressAsString();
 
   /**
    * Return the HTTP method of the request.

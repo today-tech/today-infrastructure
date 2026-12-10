@@ -41,7 +41,7 @@ class RequestHandledEventPublisherTests {
     ServerHttpExchange request = mock(ServerHttpExchange.class);
 
     when(request.getRequestURI()).thenReturn("/test");
-    when(request.getRemoteAddress()).thenReturn("127.0.0.1");
+    when(request.getRemoteAddressAsString()).thenReturn("127.0.0.1");
     when(request.getMethodAsString()).thenReturn("GET");
     when(request.getRequestProcessingTime()).thenReturn(100L);
     when(request.getStatus()).thenReturn(200);
@@ -59,7 +59,7 @@ class RequestHandledEventPublisherTests {
     RuntimeException failure = new RuntimeException("test");
 
     when(request.getRequestURI()).thenReturn("/test");
-    when(request.getRemoteAddress()).thenReturn("127.0.0.1");
+    when(request.getRemoteAddressAsString()).thenReturn("127.0.0.1");
     when(request.getMethodAsString()).thenReturn("POST");
     when(request.getRequestProcessingTime()).thenReturn(200L);
     when(request.getStatus()).thenReturn(500);
@@ -84,7 +84,7 @@ class RequestHandledEventPublisherTests {
     ServerHttpExchange request = mock(ServerHttpExchange.class);
 
     when(request.getRequestURI()).thenReturn("/test");
-    when(request.getRemoteAddress()).thenReturn("127.0.0.1");
+    when(request.getRemoteAddressAsString()).thenReturn("127.0.0.1");
     when(request.getMethodAsString()).thenReturn("GET");
     when(request.getRequestProcessingTime()).thenReturn(100L);
     when(request.getStatus()).thenReturn(200);

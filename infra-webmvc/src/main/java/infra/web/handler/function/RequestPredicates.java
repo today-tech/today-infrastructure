@@ -21,7 +21,7 @@ package infra.web.handler.function;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Arrays;
@@ -1181,7 +1181,7 @@ public abstract class RequestPredicates {
     }
 
     @Override
-    public InetSocketAddress remoteAddress() {
+    public SocketAddress remoteAddress() {
       return request.remoteAddress();
     }
 

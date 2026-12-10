@@ -24,7 +24,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.Type;
-import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -84,7 +84,7 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
   private final MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
 
-  private InetSocketAddress remoteAddress;
+  private SocketAddress remoteAddress;
 
   private byte[] body = new byte[0];
 
@@ -186,7 +186,7 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
   }
 
   @Override
-  public ServerRequest.Builder remoteAddress(InetSocketAddress remoteAddress) {
+  public ServerRequest.Builder remoteAddress(SocketAddress remoteAddress) {
     Assert.notNull(remoteAddress, "remoteAddress is required");
     this.remoteAddress = remoteAddress;
     return this;
@@ -218,13 +218,13 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
     private final MultiValueMap<String, String> params;
 
-    private final InetSocketAddress remoteAddress;
+    private final SocketAddress remoteAddress;
 
     private final @Nullable ApiVersionStrategy versionStrategy;
 
     public BuiltServerRequest(ServerHttpExchange exchange, HttpMethod method, URI uri, HttpHeaders headers,
             MultiValueMap<String, HttpCookie> cookies, Map<String, Object> attributes, MultiValueMap<String, String> params,
-            InetSocketAddress remoteAddress, byte[] body, List<HttpMessageConverter<?>> messageConverters,
+            SocketAddress remoteAddress, byte[] body, List<HttpMessageConverter<?>> messageConverters,
             @Nullable ApiVersionStrategy versionStrategy) {
 
       this.uri = uri;
@@ -281,7 +281,7 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
     }
 
     @Override
-    public InetSocketAddress remoteAddress() {
+    public SocketAddress remoteAddress() {
       return remoteAddress;
     }
 

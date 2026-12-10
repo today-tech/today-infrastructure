@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.time.Instant;
@@ -121,9 +122,12 @@ public interface ServerRequest extends ServerResponse.Context {
   MultiValueMap<String, HttpCookie> cookies();
 
   /**
-   * Get the remote address to which this request is connected, if available.
+   * Return the remote address associated with this request.
+   *
+   * @return the remote address (never {@code null})
+   * @see ServerHttpExchange#getRemoteAddress()
    */
-  InetSocketAddress remoteAddress();
+  SocketAddress remoteAddress();
 
   /**
    * Get the readers used to convert the body of this request.
@@ -661,7 +665,7 @@ public interface ServerRequest extends ServerResponse.Context {
      * @param remoteAddress the remote address
      * @return this builder
      */
-    Builder remoteAddress(InetSocketAddress remoteAddress);
+    Builder remoteAddress(SocketAddress remoteAddress);
 
     /**
      * Build the request.

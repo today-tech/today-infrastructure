@@ -269,7 +269,8 @@ public class ForwardedHeaderFilter implements Filter {
     ForwardedHeaderExtractingExchangeServer(ServerHttpExchange context, boolean useStandardHeader, boolean useForwardedPrefix) {
       super(context);
       var info = getForwardedInfo(useStandardHeader, context.getURI(), context.getHeaders(),
-              context.remoteAddress(), context.localAddress() instanceof InetSocketAddress address ? address : null);
+              context.getRemoteAddress() instanceof InetSocketAddress remote ? remote : null,
+              context.getLocalAddress() instanceof InetSocketAddress local ? local : null);
 
       UriComponents uriComponents = info.uriComponentsBuilder().build();
       int port = uriComponents.getPort();
@@ -356,23 +357,23 @@ public class ForwardedHeaderFilter implements Filter {
     }
 
     @Override
-    public String getRemoteAddress() {
-      return (this.remoteAddress != null ? this.remoteAddress.getHostString() : super.getRemoteAddress());
+    public @Nullable String getRemoteAddressAsString() {
+      return this.remoteAddress != null ? this.remoteAddress.getHostString() : super.getRemoteAddressAsString();
     }
 
     @Override
     public int getRemotePort() {
-      return (this.remoteAddress != null ? this.remoteAddress.getPort() : super.getRemotePort());
+      return this.remoteAddress != null ? this.remoteAddress.getPort() : super.getRemotePort();
     }
 
     @Override
-    public SocketAddress localAddress() {
-      return this.localAddress != null ? this.localAddress : super.localAddress();
+    public SocketAddress getLocalAddress() {
+      return this.localAddress != null ? this.localAddress : super.getLocalAddress();
     }
 
     @Override
-    public InetSocketAddress remoteAddress() {
-      return remoteAddress != null ? remoteAddress : super.remoteAddress();
+    public SocketAddress getRemoteAddress() {
+      return remoteAddress != null ? remoteAddress : super.getRemoteAddress();
     }
 
     @Override

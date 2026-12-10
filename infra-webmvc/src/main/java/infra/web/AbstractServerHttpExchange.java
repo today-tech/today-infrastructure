@@ -280,21 +280,25 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
    * mechanisms such as <a href="https://tools.ietf.org/html/rfc7239">RFC 7239</a> may be used to obtain a port different
    * to that of the actual TCP/IP connection.
    *
-   * @return an integer specifying the port number
+   * @return the remote port, or {@code -1} if the remote address has no IP port
    */
   @Override
   public int getRemotePort() {
-    return remoteAddress().getPort();
+    return getRemoteAddress() instanceof InetSocketAddress address ? address.getPort() : -1;
   }
 
   @Override
-  public String getRemoteAddress() {
-    return remoteAddress().getAddress().getHostAddress();
+  public @Nullable String getRemoteAddressAsString() {
+    if (getRemoteAddress() instanceof InetSocketAddress address) {
+      var inetAddress = address.getAddress();
+      return inetAddress != null ? inetAddress.getHostAddress() : null;
+    }
+    return null;
   }
 
   @Override
   public int getServerPort() {
-    SocketAddress socketAddress = localAddress();
+    SocketAddress socketAddress = getLocalAddress();
     if (socketAddress instanceof InetSocketAddress) {
       return ((InetSocketAddress) socketAddress).getPort();
     }
@@ -349,7 +353,7 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
       }
       return host;
     }
-    SocketAddress socketAddress = localAddress();
+    SocketAddress socketAddress = getLocalAddress();
     if (socketAddress instanceof InetSocketAddress) {
       host = ((InetSocketAddress) socketAddress).getHostString();
     }

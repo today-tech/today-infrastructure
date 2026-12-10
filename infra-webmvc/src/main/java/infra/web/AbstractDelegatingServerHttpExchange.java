@@ -24,7 +24,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.io.Reader;
-import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.net.URI;
 import java.nio.channels.ReadableByteChannel;
@@ -215,8 +214,8 @@ public abstract class AbstractDelegatingServerHttpExchange implements ServerHttp
   }
 
   @Override
-  public String getRemoteAddress() {
-    return delegate().getRemoteAddress();
+  public @Nullable String getRemoteAddressAsString() {
+    return delegate().getRemoteAddressAsString();
   }
 
   @Override
@@ -225,13 +224,13 @@ public abstract class AbstractDelegatingServerHttpExchange implements ServerHttp
   }
 
   @Override
-  public SocketAddress localAddress() {
-    return delegate().localAddress();
+  public SocketAddress getLocalAddress() {
+    return delegate().getLocalAddress();
   }
 
   @Override
-  public InetSocketAddress remoteAddress() {
-    return delegate().remoteAddress();
+  public SocketAddress getRemoteAddress() {
+    return delegate().getRemoteAddress();
   }
 
   @Override

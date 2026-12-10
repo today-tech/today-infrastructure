@@ -55,7 +55,7 @@ public class RequestHandledEventPublisher implements RequestCompletedListener {
    * @return the event
    */
   protected ApplicationEvent createRequestHandledEvent(ServerHttpExchange request, @Nullable Throwable notHandled) {
-    return new RequestHandledEvent(this, request.getRequestURI(), request.getRemoteAddress(),
+    return new RequestHandledEvent(this, request.getRequestURI(), request.getRemoteAddressAsString(),
             request.getMethodAsString(), request.getSessionId(), request.getRequestProcessingTime(), notHandled, request.getStatus());
   }
 
