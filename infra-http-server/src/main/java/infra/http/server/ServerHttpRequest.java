@@ -55,14 +55,8 @@ public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
    * an instance of the specified type
    * @see #getLocalAddress()
    */
-  @SuppressWarnings("unchecked")
   default <T extends SocketAddress> T getLocalAddress(Class<T> addressType) {
-    Assert.notNull(addressType, "Address type is required");
-    SocketAddress address = getLocalAddress();
-    if (addressType.isInstance(address)) {
-      return (T) address;
-    }
-    throw new IllegalStateException("Local address is not of type " + addressType.getName());
+    return requireAddress(addressType, getLocalAddress(), "Local");
   }
 
   /**
@@ -88,14 +82,16 @@ public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
    * an instance of the specified type
    * @see #getRemoteAddress()
    */
-  @SuppressWarnings("unchecked")
   default <T extends SocketAddress> T getRemoteAddress(Class<T> addressType) {
+    return requireAddress(addressType, getRemoteAddress(), "Remote");
+  }
+
+  private static <T extends SocketAddress> T requireAddress(Class<T> addressType, SocketAddress address, String endpoint) {
     Assert.notNull(addressType, "Address type is required");
-    SocketAddress address = getRemoteAddress();
     if (addressType.isInstance(address)) {
-      return (T) address;
+      return addressType.cast(address);
     }
-    throw new IllegalStateException("Remote address is not of type " + addressType.getName());
+    throw new IllegalStateException(endpoint + " address is not of type " + addressType.getName());
   }
 
 }
