@@ -283,12 +283,14 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
   }
 
   @Override
-  public @Nullable String getRemoteIp() {
+  public String getRemoteIp() {
     if (getRemoteAddress() instanceof InetSocketAddress address) {
       var inetAddress = address.getAddress();
-      return inetAddress != null ? inetAddress.getHostAddress() : null;
+      if (inetAddress != null) {
+        return inetAddress.getHostAddress();
+      }
     }
-    return null;
+    return "127.0.0.1";
   }
 
   @Override

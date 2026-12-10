@@ -17,9 +17,12 @@
 package infra.web.server.netty;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.net.SocketAddress;
 import java.net.UnixDomainSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -35,6 +38,7 @@ import infra.web.server.ResponseStatusException;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelPipeline;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.channel.unix.DomainSocketAddress;
 import io.netty.handler.codec.http.DefaultHttpRequest;
 import io.netty.handler.codec.http.HttpUtil;
 import io.netty.handler.codec.http.HttpVersion;
@@ -554,10 +558,11 @@ class NettyServerHttpExchangeTests {
     return new NettyServerHttpExchangeStub(request, null);
   }
 
-  @Test
-  void exposesUnixSocketAddressesWithoutAnIpAddressOrPort() {
-    var local = UnixDomainSocketAddress.of("server.sock");
-    var remote = UnixDomainSocketAddress.of("client.sock");
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void exposesUnixSocketAddressesWithLoopbackIpAndNoPort(boolean nativeAddress) {
+    SocketAddress local = nativeAddress ? new DomainSocketAddress("server.sock") : UnixDomainSocketAddress.of("server.sock");
+    SocketAddress remote = nativeAddress ? new DomainSocketAddress("client.sock") : UnixDomainSocketAddress.of("client.sock");
     var channel = mock(Channel.class);
     when(channel.localAddress()).thenReturn(local);
     when(channel.remoteAddress()).thenReturn(remote);
@@ -566,7 +571,7 @@ class NettyServerHttpExchangeTests {
 
     assertThat(exchange.getLocalAddress()).isSameAs(local);
     assertThat(exchange.getRemoteAddress()).isSameAs(remote);
-    assertThat(exchange.getRemoteIp()).isNull();
+    assertThat(exchange.getRemoteIp()).isEqualTo("127.0.0.1");
     assertThat(exchange.getRemotePort()).isEqualTo(-1);
   }
 

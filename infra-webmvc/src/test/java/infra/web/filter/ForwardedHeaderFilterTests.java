@@ -229,9 +229,10 @@ class ForwardedHeaderFilterTests {
     assertThat(actual.getRequestPath().pathWithinApplication().value()).isEqualTo("/items/a%2Fb");
   }
 
-  @Test
-  void supportsNonInetSocketAddresses() throws Exception {
-    this.request.addHeader(X_FORWARDED_PROTO, "https");
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void supportsUnixDomainSocketsWithAndWithoutForwardedClientIp(boolean forwardedClientIp) throws Exception {
+    this.request.addHeader(FORWARDED, forwardedClientIp ? "proto=https;for=\"203.0.113.195:47011\"" : "proto=https");
     var localAddress = UnixDomainSocketAddress.of("infra.sock");
     var remoteAddress = UnixDomainSocketAddress.of("proxy.sock");
     MockServerHttpExchange original = new MockServerHttpExchange(this.request) {
@@ -245,13 +246,20 @@ class ForwardedHeaderFilterTests {
         return remoteAddress;
       }
     };
-    new ForwardedHeaderFilter(false).doFilter(original, this.filterChain);
+    new ForwardedHeaderFilter(true).doFilter(original, this.filterChain);
 
-    assertThat(this.filterChain.getContext()).isNotNull();
-    assertThat(this.filterChain.getContext().getLocalAddress()).isEqualTo(localAddress);
-    assertThat(this.filterChain.getContext().getRemoteAddress()).isEqualTo(remoteAddress);
-    assertThat(this.filterChain.getContext().getRemoteIp()).isNull();
-    assertThat(this.filterChain.getContext().getRemotePort()).isEqualTo(-1);
+    ServerHttpExchange actual = this.filterChain.getContext();
+    assertThat(actual.getLocalAddress()).isEqualTo(localAddress);
+    if (forwardedClientIp) {
+      assertThat(actual.getRemoteAddress()).isEqualTo(InetSocketAddress.createUnresolved("203.0.113.195", 47011));
+      assertThat(actual.getRemoteIp()).isEqualTo("203.0.113.195");
+      assertThat(actual.getRemotePort()).isEqualTo(47011);
+    }
+    else {
+      assertThat(actual.getRemoteAddress()).isEqualTo(remoteAddress);
+      assertThat(actual.getRemoteIp()).isEqualTo("127.0.0.1");
+      assertThat(actual.getRemotePort()).isEqualTo(-1);
+    }
   }
 
   @Test
@@ -516,7 +524,7 @@ class ForwardedHeaderFilterTests {
 
     assertThat(actual.getRemoteAddress(InetSocketAddress.class).getHostString()).isEqualTo(host);
     assertThat(actual.getRemotePort()).isEqualTo(47011);
-    assertThat(actual.getRemoteIp()).isNull();
+    assertThat(actual.getRemoteIp()).isEqualTo("127.0.0.1");
   }
 
   @Nested

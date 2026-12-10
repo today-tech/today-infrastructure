@@ -190,12 +190,11 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
    * Return the numeric IPv4 or IPv6 address exposed by this exchange, without
    * its port. A request wrapper may obtain this address from trusted forwarded
    * headers.
+   * <p>The fallback value does not establish that the client is local.
    *
-   * @return the IP address, or {@code null} if the remote address has no available
-   * numeric IP address
+   * @return the IP address, or {@code 127.0.0.1} if no numeric IP address is available
    * @see #getRemoteAddress()
    */
-  @Nullable
   String getRemoteIp();
 
   /**

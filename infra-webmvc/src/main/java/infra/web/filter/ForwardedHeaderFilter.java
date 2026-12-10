@@ -266,7 +266,7 @@ public class ForwardedHeaderFilter implements Filter {
 
     private final ForwardedPrefixExtractor forwardedPrefixExtractor;
 
-    // null means not yet evaluated; an empty string means there is no IP literal.
+    // null means the forwarded IP or its fallback has not been computed yet.
     private volatile @Nullable String remoteIp;
 
     private @Nullable RequestPath requestPath;
@@ -377,18 +377,19 @@ public class ForwardedHeaderFilter implements Filter {
     }
 
     @Override
-    public @Nullable String getRemoteIp() {
+    public String getRemoteIp() {
       if (this.remoteAddress == null) {
         return super.getRemoteIp();
       }
 
       String ip = this.remoteIp;
       if (ip == null) {
+        // Forwarded socket addresses are unresolved. Validate the stored host text without DNS.
         String literal = WebUtils.getIpLiteral(this.remoteAddress.getHostString());
-        ip = literal != null ? literal : "";
+        ip = literal != null ? literal : "127.0.0.1";
         this.remoteIp = ip;
       }
-      return ip.isEmpty() ? null : ip;
+      return ip;
     }
 
     @Override

@@ -166,8 +166,6 @@ dependencies {
 或者使用 https://www.rfc-editor.org/rfc/rfc7239[RFC 7239] 定义的 `Forwarded` 头。
 首先确认代理、负载均衡器或云平台采用的命名方式；实际部署中 `X-Forwarded-*` 更常见。
 启用支持后，应用生成的链接、HTTP 302 响应和 JSON、HTML 中的 URL 可以反映原始请求的信息。
-MVC 的 `ForwardedHeaderFilter` 会让 `getRemoteAddress()` 和 `getRemotePort()` 优先返回所配置的转发头提供的客户端地址和端口；没有转发地址时，返回原始连接的信息。
-`getRemoteIp()` 只返回数字 IP。如果转发地址是主机名或 `unknown`，则返回 `null`。
 
 Reactor Netty 支持由服务器直接处理转发头：
 
@@ -204,6 +202,38 @@ MVC 使用 `infra.web.filter.ForwardedHeaderFilter`，响应式应用使用
 原值 `native` 应改为 `web-server`。不提供 `server.request.header.forwarded.*` 配置。
 原 `web.forwarded-headers.header-format` 改为 `web.forwarded-headers.naming`，其中 `standard` 改为 `rfc-7239`；
 原 `web.forwarded-headers.use-forwarded-prefix` 改为 `web.forwarded-headers.use-prefix`。
+
+==== 读取远程地址
+
+在 MVC 中，`ServerHttpExchange` 默认使用当前连接的对端地址。启用 `framework` 策略后，
+`ForwardedHeaderFilter` 优先使用所配置的转发头中的客户端地址；未提供转发地址时，仍使用连接对端。
+
+TCP 连接本身就有对端 IP。没有数字 IP 的典型场景是本机进程之间通过 Unix 域套接字通信：
+这种连接没有 IP 地址，`getRemoteIp()` 用 IPv4 回环地址 `127.0.0.1` 作为默认值。
+
+|===
+| 请求场景 | `getRemoteIp()` 返回值
+
+| 客户端通过 TCP 直连
+| 客户端的 IPv4 或 IPv6 地址
+
+| 代理通过 TCP 连接应用，未采用转发地址
+| 代理的 IP 地址
+
+| 可信转发头提供了数字 IP
+| 转发的 IP 地址，即使代理通过 Unix 域套接字连接应用
+
+| 对端通过 Unix 域套接字连接，未提供转发地址
+| 默认值 `127.0.0.1`
+
+| 采用的转发地址是 `unknown` 或主机名，没有可用的数字 IP
+| 默认值 `127.0.0.1`
+|===
+
+`getRemoteIp()` 返回的字符串不含端口。要获取地址对象（例如 Unix 域套接字地址），请使用 `getRemoteAddress()`。
+`getRemotePort()` 返回该地址关联的端口，没有 IP 端口时返回 `-1`。
+
+NOTE: 本机代理可以通过 Unix 域套接字转发外部请求。即使最后一跳是本地连接，也不能仅凭 `127.0.0.1` 判断原始客户端是否在本机。
 
 === 线程池配置
 

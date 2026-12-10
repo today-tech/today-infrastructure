@@ -523,7 +523,7 @@ class DefaultServerRequest implements ServerRequest {
     }
 
     @Override
-    public @Nullable String getRemoteIp() {
+    public String getRemoteIp() {
       return context.getRemoteIp();
     }
 

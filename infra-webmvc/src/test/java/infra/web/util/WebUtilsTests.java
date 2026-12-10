@@ -20,6 +20,7 @@ package infra.web.util;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Collections;
@@ -64,6 +65,25 @@ import static org.mockito.Mockito.mock;
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  */
 public class WebUtilsTests {
+
+  @ParameterizedTest
+  @CsvSource({
+          "203.0.113.195, 203.0.113.195",
+          "255.255.255.255, 255.255.255.255",
+          "2001:DB8::1, 2001:DB8::1",
+          "[2001:db8::1], 2001:db8::1",
+          "::ffff:192.0.2.1, ::ffff:192.0.2.1"
+  })
+  void getIpLiteralReturnsNumericIpWithoutBrackets(String host, String expected) {
+    assertThat(WebUtils.getIpLiteral(host)).isEqualTo(expected);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "", "client.example.org", "unknown", "_hidden", "256.0.0.1", "127.1",
+          "[2001:db8:::1]", "[2001:db8::1", "[2001:db8::1]:443", "203.0.113.195:443" })
+  void getIpLiteralRejectsNonIpText(String host) {
+    assertThat(WebUtils.getIpLiteral(host)).isNull();
+  }
 
   @Test
   void nativeContextMatchesSelfOrReturnsNull() {

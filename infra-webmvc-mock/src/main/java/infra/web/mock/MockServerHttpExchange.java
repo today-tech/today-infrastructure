@@ -295,9 +295,9 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
   }
 
   @Override
-  public @Nullable String getRemoteIp() {
+  public String getRemoteIp() {
     if (!(getRemoteAddress() instanceof InetSocketAddress address)) {
-      return null;
+      return super.getRemoteIp();
     }
     var inetAddress = address.getAddress();
     if (inetAddress != null) {
@@ -305,7 +305,7 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
     }
 
     // Mock requests store the IP separately from the host name.
-    return WebUtils.getIpLiteral(request.getRemoteAddr());
+    return Objects.requireNonNullElse(WebUtils.getIpLiteral(request.getRemoteAddr()), "127.0.0.1");
   }
 
   @Override
