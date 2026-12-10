@@ -500,7 +500,9 @@ class ForwardedHeaderFilterTests {
     String host = useStandardHeader ? "[2001:db8:cafe::17]" : "203.0.113.195";
     int port = useStandardHeader ? 47011 : 32000;
     assertThat(actual.getRemoteAddress(InetSocketAddress.class)).isEqualTo(InetSocketAddress.createUnresolved(host, port));
-    assertThat(actual.getRemoteIp()).isEqualTo(useStandardHeader ? "2001:db8:cafe::17" : host);
+    String remoteIp = actual.getRemoteIp();
+    assertThat(remoteIp).isEqualTo(useStandardHeader ? "2001:db8:cafe::17" : host);
+    assertThat(actual.getRemoteIp()).isSameAs(remoteIp);
     assertThat(actual.getRemotePort()).isEqualTo(port);
   }
 

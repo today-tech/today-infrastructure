@@ -266,6 +266,9 @@ public class ForwardedHeaderFilter implements Filter {
 
     private final ForwardedPrefixExtractor forwardedPrefixExtractor;
 
+    // null means not yet evaluated; an empty string means there is no IP literal.
+    private volatile @Nullable String remoteIp;
+
     private @Nullable RequestPath requestPath;
 
     ForwardedHeaderExtractingExchangeServer(ServerHttpExchange context, boolean useStandardHeader, boolean useForwardedPrefix) {
@@ -375,7 +378,17 @@ public class ForwardedHeaderFilter implements Filter {
 
     @Override
     public @Nullable String getRemoteIp() {
-      return this.remoteAddress != null ? WebUtils.getIpLiteral(this.remoteAddress.getHostString()) : super.getRemoteIp();
+      if (this.remoteAddress == null) {
+        return super.getRemoteIp();
+      }
+
+      String ip = this.remoteIp;
+      if (ip == null) {
+        String literal = WebUtils.getIpLiteral(this.remoteAddress.getHostString());
+        ip = literal != null ? literal : "";
+        this.remoteIp = ip;
+      }
+      return ip.isEmpty() ? null : ip;
     }
 
     @Override
