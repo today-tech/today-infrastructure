@@ -22,6 +22,7 @@ import java.net.SocketAddress;
 
 import infra.http.HttpInputMessage;
 import infra.http.HttpRequest;
+import infra.util.Assert;
 
 /**
  * Represents a server-side HTTP request.
@@ -44,6 +45,27 @@ public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
   SocketAddress getLocalAddress();
 
   /**
+   * Return the local address as the specified type.
+   *
+   * @param addressType the expected address type
+   * @param <T> the expected address type
+   * @return the local address (never {@code null})
+   * @throws IllegalArgumentException if {@code addressType} is {@code null}
+   * @throws IllegalStateException if the local address is unavailable or is not
+   * an instance of the specified type
+   * @see #getLocalAddress()
+   */
+  @SuppressWarnings("unchecked")
+  default <T extends SocketAddress> T getLocalAddress(Class<T> addressType) {
+    Assert.notNull(addressType, "Address type is required");
+    SocketAddress address = getLocalAddress();
+    if (addressType.isInstance(address)) {
+      return (T) address;
+    }
+    throw new IllegalStateException("Local address is not of type " + addressType.getName());
+  }
+
+  /**
    * Return the remote address associated with the request.
    * The address type depends on the transport. A request wrapper may expose
    * an address resolved from trusted proxy information instead.
@@ -54,5 +76,26 @@ public interface ServerHttpRequest extends HttpRequest, HttpInputMessage {
    * @throws IllegalStateException if the transport did not provide a remote address
    */
   SocketAddress getRemoteAddress();
+
+  /**
+   * Return the remote address as the specified type.
+   *
+   * @param addressType the expected address type
+   * @param <T> the expected address type
+   * @return the remote address (never {@code null})
+   * @throws IllegalArgumentException if {@code addressType} is {@code null}
+   * @throws IllegalStateException if the remote address is unavailable or is not
+   * an instance of the specified type
+   * @see #getRemoteAddress()
+   */
+  @SuppressWarnings("unchecked")
+  default <T extends SocketAddress> T getRemoteAddress(Class<T> addressType) {
+    Assert.notNull(addressType, "Address type is required");
+    SocketAddress address = getRemoteAddress();
+    if (addressType.isInstance(address)) {
+      return (T) address;
+    }
+    throw new IllegalStateException("Remote address is not of type " + addressType.getName());
+  }
 
 }
