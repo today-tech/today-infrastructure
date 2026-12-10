@@ -85,7 +85,12 @@ public interface HttpOutputMessage extends HttpMessage {
   }
 
   /**
-   * merge headers to response http-headers
+   * Set the supplied headers on this message, replacing all existing values
+   * for each supplied header name. Headers whose names are not supplied are
+   * left unchanged.
+   *
+   * @param headers the headers to set; {@code null} or empty leaves this message's headers unchanged
+   * @see HttpHeaders#setAll(HttpHeaders)
    */
   default void setHeaders(@Nullable HttpHeaders headers) {
     getHeaders().setAll(headers);
@@ -105,7 +110,11 @@ public interface HttpOutputMessage extends HttpMessage {
   }
 
   /**
-   * merge headers to response http-headers
+   * Add the supplied header values to this message, appending them to any
+   * existing values for the same header name.
+   *
+   * @param headers the headers to add; {@code null} or empty leaves this message's headers unchanged
+   * @see HttpHeaders#addAll(HttpHeaders)
    */
   default void addHeaders(@Nullable HttpHeaders headers) {
     getHeaders().addAll(headers);
