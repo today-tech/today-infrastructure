@@ -86,7 +86,6 @@ public interface HttpOutputMessage extends HttpMessage {
 
   /**
    * merge headers to response http-headers
-   *
    */
   default void setHeaders(@Nullable HttpHeaders headers) {
     getHeaders().setAll(headers);
@@ -107,7 +106,6 @@ public interface HttpOutputMessage extends HttpMessage {
 
   /**
    * merge headers to response http-headers
-   *
    */
   default void addHeaders(@Nullable HttpHeaders headers) {
     getHeaders().addAll(headers);

@@ -231,8 +231,6 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
 
   protected @Nullable MediaType contentType;
 
-  private @Nullable String remoteAddress;
-
   private @Nullable Session session;
 
   private long requestCompletedTimeMillis;
@@ -291,10 +289,7 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
 
   @Override
   public String getRemoteAddress() {
-    if (remoteAddress == null) {
-      remoteAddress = remoteAddress().getAddress().getHostAddress();
-    }
-    return remoteAddress;
+    return remoteAddress().getAddress().getHostAddress();
   }
 
   @Override

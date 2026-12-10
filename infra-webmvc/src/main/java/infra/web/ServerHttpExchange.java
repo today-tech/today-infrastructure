@@ -126,7 +126,6 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
 
   /**
    * Return the ApplicationContext that this request runs in.
-   *
    */
   ApplicationContext getApplicationContext();
 
@@ -694,14 +693,12 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
    * Determine whether this is an {@code OPTIONS} request with both an
    * {@code Origin} and an {@code Access-Control-Request-Method} header.
    * This check does not determine whether the request is allowed by the CORS policy.
-   *
    */
   boolean isPreFlightRequest();
 
   /**
    * Determine whether the request has an {@code Origin} header that differs
    * from the request's own origin. This is not a CORS policy check.
-   *
    */
   boolean isCorsRequest();
 
@@ -834,7 +831,6 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
    * Whether the request lifecycle has already been completed.
    * <p>Completion includes request-scoped cleanup, response finalization and
    * {@link Lifecycle#COMPLETED} callbacks, and happens at most once per request.
-   *
    */
   boolean isRequestCompleted();
 
@@ -1178,7 +1174,6 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
 
   /**
    * Return the MessageSource to use (typically the current ApplicationContext).
-   *
    */
   default MessageSource getMessageSource() {
     return getApplicationContext();

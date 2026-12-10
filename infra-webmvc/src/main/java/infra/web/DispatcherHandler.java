@@ -196,7 +196,6 @@ public class DispatcherHandler extends WebLifecycleManager {
    * just a single bean with name "HandlerMapping" will be expected.
    * <p>Default is "true". Turn this off if you want this handler to use a single
    * HandlerMapping, despite multiple HandlerMapping beans being defined in the context.
-   *
    */
   public void setDetectAllHandlerMapping(boolean detectAllHandlerMapping) {
     this.detectAllHandlerMapping = detectAllHandlerMapping;
@@ -207,7 +206,6 @@ public class DispatcherHandler extends WebLifecycleManager {
    * just a single bean with name "handlerAdapter" will be expected.
    * <p>Default is "true". Turn this off if you want this handler to use a single
    * HandlerAdapter, despite multiple HandlerAdapter beans being defined in the context.
-   *
    */
   public void setDetectAllHandlerAdapters(boolean detectAllHandlerAdapters) {
     this.detectAllHandlerAdapters = detectAllHandlerAdapters;
@@ -218,7 +216,6 @@ public class DispatcherHandler extends WebLifecycleManager {
    * just a single bean with name "handlerExceptionHandler" will be expected.
    * <p>Default is "true". Turn this off if you want this handler to use a single
    * HandlerExceptionHandler, despite multiple HandlerExceptionHandler beans being defined in the context.
-   *
    */
   public void setDetectAllHandlerExceptionHandlers(boolean detectAllHandlerExceptionHandlers) {
     this.detectAllHandlerExceptionHandlers = detectAllHandlerExceptionHandlers;
@@ -228,7 +225,6 @@ public class DispatcherHandler extends WebLifecycleManager {
    * Set whether to throw a HandlerNotFoundException when no Handler was found for this request.
    * This exception can then be caught with a HandlerExceptionHandler or an
    * {@code @ExceptionHandler} controller method.
-   *
    */
   public void setThrowExceptionIfNoHandlerFound(boolean throwExceptionIfNoHandlerFound) {
     this.throwExceptionIfNoHandlerFound = throwExceptionIfNoHandlerFound;
@@ -325,7 +321,6 @@ public class DispatcherHandler extends WebLifecycleManager {
 
   /**
    * Return the configured {@link ApiVersionStrategy}.
-   *
    */
   public @Nullable ApiVersionStrategy getApiVersionStrategy() {
     return this.apiVersionStrategy;
@@ -516,7 +511,6 @@ public class DispatcherHandler extends WebLifecycleManager {
   /**
    * Initialize the RequestToViewNameTranslator used by this mock instance.
    * <p>If no implementation is configured then we default to DefaultRequestToViewNameTranslator.
-   *
    */
   private void initRequestToViewNameTranslator(ApplicationContext context) {
     setViewNameTranslator(BeanFactoryUtils.find(context, RequestToViewNameTranslator.class));
