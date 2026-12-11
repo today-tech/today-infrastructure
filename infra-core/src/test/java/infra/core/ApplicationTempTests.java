@@ -18,8 +18,11 @@
 
 package infra.core;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.File;
 import java.io.IOException;
@@ -150,25 +153,36 @@ class ApplicationTempTests {
     assertThat(temp.getDir(null)).isEqualTo(temp.getDir());
   }
 
-  @Test
-  void configuredTempRootRetainsApplicationSubdirectories(@TempDir Path tempDir) {
-    String original = System.getProperty("infra.app.tmpdir");
+  @ParameterizedTest
+  @CsvSource({
+          ",infra.core.ApplicationTemp",
+          "custom,custom"
+  })
+  void configuredTempRootUsesExpectedSubdirectory(@Nullable String subDir, String expected, @TempDir Path tempDir) {
+    String originalRoot = System.getProperty(ApplicationTemp.TMPDIR_PROPERTY);
+    String originalSubDir = System.getProperty(ApplicationTemp.TMPDIR_SUB_PROPERTY);
     try {
-      System.setProperty("infra.app.tmpdir", tempDir.toString());
+      System.setProperty(ApplicationTemp.TMPDIR_PROPERTY, tempDir.toString());
+      setSystemProperty(ApplicationTemp.TMPDIR_SUB_PROPERTY, subDir);
 
       Path applicationDir = tempDir.resolve(getClass().getName());
       assertThat(new ApplicationTemp(getClass()).getDir("logs"))
               .isEqualTo(applicationDir.resolve("logs"))
               .isDirectory();
-      assertThat(new ApplicationTemp().getDir().getParent()).isEqualTo(tempDir);
+      assertThat(new ApplicationTemp().getDir()).isEqualTo(tempDir.resolve(expected)).isDirectory();
     }
     finally {
-      if (original != null) {
-        System.setProperty("infra.app.tmpdir", original);
-      }
-      else {
-        System.clearProperty("infra.app.tmpdir");
-      }
+      setSystemProperty(ApplicationTemp.TMPDIR_PROPERTY, originalRoot);
+      setSystemProperty(ApplicationTemp.TMPDIR_SUB_PROPERTY, originalSubDir);
+    }
+  }
+
+  private static void setSystemProperty(String key, @Nullable String value) {
+    if (value != null) {
+      System.setProperty(key, value);
+    }
+    else {
+      System.clearProperty(key);
     }
   }
 

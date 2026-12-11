@@ -41,8 +41,10 @@ import infra.util.StringUtils;
  * Provides access to an application specific temporary directory. Generally speaking
  * different Framework applications will get different locations, however, simply
  * restarting an application will give the same location.
- * <p>The {@code infra.app.tmpdir} startup property overrides the root directory
+ * <p>The {@value #TMPDIR_PROPERTY} startup property overrides the root directory
  * for application temp files. If unset, the root is {@code java.io.tmpdir}.
+ * Without a source class, {@value #TMPDIR_SUB_PROPERTY} overrides the default
+ * subdirectory name, which defaults to {@code infra.core.ApplicationTemp}.
  *
  * @author Phillip Webb
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
@@ -50,8 +52,15 @@ import infra.util.StringUtils;
  */
 public class ApplicationTemp {
 
-  private static final String TEMP_SUB_DIR = InfraStrategies.getProperty(
-          "infra.app.sub-temp-dir", ApplicationTemp.class.getName());
+  /**
+   * Property key for the root directory for application temporary files.
+   */
+  public static final String TMPDIR_PROPERTY = "infra.app.tmpdir";
+
+  /**
+   * Property key for the default subdirectory when no source class is specified.
+   */
+  public static final String TMPDIR_SUB_PROPERTY = TMPDIR_PROPERTY + ".sub";
 
   public static final ApplicationTemp instance = new ApplicationTemp();
 
@@ -219,7 +228,7 @@ public class ApplicationTemp {
     if (sourceClass != null) {
       return sourceClass.getName();
     }
-    return TEMP_SUB_DIR;
+    return InfraStrategies.getProperty(TMPDIR_SUB_PROPERTY, ApplicationTemp.class.getName());
   }
 
   /**
@@ -251,16 +260,16 @@ public class ApplicationTemp {
   }
 
   private Path getTempDirectory() {
-    String property = InfraStrategies.getProperty("infra.app.tmpdir");
+    String property = InfraStrategies.getProperty(TMPDIR_PROPERTY);
     if (property == null) {
       property = System.getProperty("java.io.tmpdir");
       Assert.state(StringUtils.hasText(property), "No 'java.io.tmpdir' property set");
     }
-    else {
-      Assert.state(StringUtils.hasText(property), "'infra.app.tmpdir' must not be blank");
+    else if (StringUtils.isBlank(property)) {
+      throw new IllegalStateException("'" + TMPDIR_PROPERTY + "' must not be blank");
     }
-    Path tempDirectory = Paths.get(property);
 
+    Path tempDirectory = Paths.get(property);
     if (Files.notExists(tempDirectory)) {
       throw new IllegalStateException("Temp directory '%s' does not exist".formatted(tempDirectory));
     }

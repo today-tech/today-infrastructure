@@ -123,7 +123,7 @@ xref:testing/annotations/integration-junit-jupiter.adoc#integration-testing-anno
 | [[infra-app-tmpdir]]`infra.app.tmpdir`
 | `ApplicationTemp` 的临时文件根目录。未设置时使用 `java.io.tmpdir`。可通过 JVM 参数 `-Dinfra.app.tmpdir=/mnt/infra-tmp` 或在类路径根目录的 `infra.properties` 中设置 `infra.app.tmpdir=/mnt/infra-tmp`。根目录必须已存在且可写，应用子目录会按需创建。例如，应用主类为 `com.example.MyApplication` 时，临时文件放在 `/mnt/infra-tmp/com.example.MyApplication/` 下。
 
-| `infra.app.sub-temp-dir`
+| `infra.app.tmpdir.sub`
 | 未指定源类时，`ApplicationTemp` 在根目录下使用的子目录名，默认值为 `infra.core.ApplicationTemp`。指定源类时，使用该类的全限定名。
 
 | `infra.template.default.loader.path`
