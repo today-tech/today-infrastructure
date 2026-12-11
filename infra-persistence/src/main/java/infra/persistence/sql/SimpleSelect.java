@@ -45,6 +45,8 @@ public class SimpleSelect implements StatementSequence {
 
   private @Nullable Integer offset;
 
+  private boolean forUpdate;
+
   public SimpleSelect(String tableName) {
     this.tableName = Identifier.parse(tableName);
     this.columns = new ArrayList<>();
@@ -252,6 +254,17 @@ public class SimpleSelect implements StatementSequence {
     return this;
   }
 
+  /**
+   * Control whether to append the platform's {@code FOR UPDATE} clause.
+   *
+   * @param forUpdate whether to lock the selected rows for update
+   * @return this select
+   */
+  public SimpleSelect setForUpdate(boolean forUpdate) {
+    this.forUpdate = forUpdate;
+    return this;
+  }
+
   @Override
   public String toStatementString(Platform platform) {
     StringBuilder buf = new StringBuilder(columns.size() * 10 + tableName.getText().length() + restrictions.size() * 10 + 10);
@@ -271,6 +284,10 @@ public class SimpleSelect implements StatementSequence {
     }
 
     platform.appendPagination(buf, limit, offset);
+
+    if (forUpdate) {
+      buf.append(platform.getForUpdateString());
+    }
     return buf.toString();
   }
 

@@ -76,6 +76,18 @@ class SimpleSelectTests {
   }
 
   @Test
+  void forUpdateFollowsOrderingAndPaginationAndCanBeDisabled() {
+    SimpleSelect select = new SimpleSelect("t_user").addColumn("id")
+            .orderBy("id").limit(10).offset(20).setForUpdate(true);
+    Platform mysql = Platform.mysql();
+
+    assertThat(select.toStatementString(mysql))
+            .isEqualTo("SELECT id FROM t_user order by id ASC LIMIT 10 OFFSET 20 for update");
+    assertThat(select.setForUpdate(false).toStatementString(mysql))
+            .isEqualTo("SELECT id FROM t_user order by id ASC LIMIT 10 OFFSET 20");
+  }
+
+  @Test
   void pageableReplacesPaginationAndCanBeCleared() {
     SimpleSelect select = new SimpleSelect("t_user").addColumn("id")
             .limit(1).offset(99).pageable(Pageable.of(3, 10));
