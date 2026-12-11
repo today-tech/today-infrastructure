@@ -29,13 +29,17 @@ import infra.web.HttpRequestHandler;
 import infra.web.RequestToViewNameTranslator;
 import infra.web.handler.mvc.ParameterizableViewController;
 import infra.web.view.DefaultRequestToViewNameTranslator;
+import infra.web.view.View;
 
 /**
- * Assist with the registration of a single view controller.
+ * Fluent configuration for a view controller mapped to a URL path or pattern.
+ * Configure the view or return value and, optionally, the response status and
+ * content type.
  *
  * @author Rossen Stoyanchev
  * @author Keith Donald
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
+ * @see ViewControllerRegistry#addViewController(String)
  * @since 1.0
  */
 public class ViewControllerRegistration {
@@ -44,14 +48,26 @@ public class ViewControllerRegistration {
 
   private final ParameterizableViewController controller = new ParameterizableViewController();
 
+  /**
+   * Create a registration for the given URL path or pattern.
+   *
+   * @param urlPath the URL path or pattern to map
+   * @throws IllegalArgumentException if {@code urlPath} is {@code null}
+   */
   public ViewControllerRegistration(String urlPath) {
     Assert.notNull(urlPath, "'urlPath' is required.");
     this.urlPath = urlPath;
   }
 
   /**
-   * Set the status code to set on the response. Optional.
-   * <p>If not set the response status will be 200 (OK).
+   * Set the HTTP response status code to use.
+   * <p>If no status is configured, the controller leaves the response status unchanged.
+   * A 3xx status is exposed to the view, and a configured view name is treated as
+   * a redirect. A 204 (No Content) status without a view name completes the request
+   * without rendering a view.
+   *
+   * @param statusCode the HTTP status code to use
+   * @return this registration for further configuration
    */
   public ViewControllerRegistration setStatusCode(HttpStatusCode statusCode) {
     this.controller.setStatusCode(statusCode);
@@ -59,12 +75,13 @@ public class ViewControllerRegistration {
   }
 
   /**
-   * Set the view name to return. Optional.
-   * <p>If not specified, the view controller will return {@code null} as the
-   * view name in which case the configured {@link RequestToViewNameTranslator}
-   * will select the view name. The {@code DefaultRequestToViewNameTranslator}
-   * for example translates "/foo/bar" to "foo/bar".
+   * Set the view name to resolve, replacing any previously configured return value.
+   * <p>If neither a view name nor a return value is configured and a view is needed,
+   * the configured {@link RequestToViewNameTranslator} derives the view name from the
+   * request. For example, the default translator maps {@code /foo/bar} to {@code foo/bar}.
    *
+   * @param viewName the view name to resolve, or {@code null} to clear the configured value
+   * @return this registration for further configuration
    * @see DefaultRequestToViewNameTranslator
    */
   public ViewControllerRegistration setViewName(@Nullable String viewName) {
@@ -73,7 +90,11 @@ public class ViewControllerRegistration {
   }
 
   /**
-   * Set the content-type to return. Optional.
+   * Set the response {@code Content-Type} before the view is rendered or the return
+   * value is produced.
+   *
+   * @param contentType the media type to set, for example {@code text/html}
+   * @return this registration for further configuration
    */
   public ViewControllerRegistration setContentType(String contentType) {
     this.controller.setContentType(contentType);
@@ -81,31 +102,67 @@ public class ViewControllerRegistration {
   }
 
   /**
-   * Set the result
+   * Set the controller's return value, replacing any previously configured view name
+   * or return value.
+   * <p>A {@link String} is treated as a view name, and a {@link View} is used directly.
+   * To compute a result for each request, supply a {@link Supplier} or an
+   * {@link HttpRequestHandler}.
+   *
+   * @param returnValue the value to use as the controller result
+   * @return this registration for further configuration
    */
   public ViewControllerRegistration setReturnValue(Object returnValue) {
     this.controller.setReturnValue(returnValue);
     return this;
   }
 
+  /**
+   * Set a supplier that is invoked at request time to produce the controller result,
+   * replacing any previously configured view name or return value.
+   *
+   * @param objectSupplier the supplier of the controller result
+   * @return this registration for further configuration
+   */
   public ViewControllerRegistration setReturnValue(Supplier<Object> objectSupplier) {
     this.controller.setReturnValue(objectSupplier);
     return this;
   }
 
+  /**
+   * Delegate request handling to the given handler and use its return value as the
+   * controller result, replacing any previously configured view name or return value.
+   *
+   * @param handler the handler to invoke with the current request
+   * @return this registration for further configuration
+   */
   public ViewControllerRegistration setReturnValue(HttpRequestHandler handler) {
     this.controller.setReturnValue(handler);
     return this;
   }
 
+  /**
+   * Set the application context on the underlying view controller.
+   *
+   * @param applicationContext the context to use, or {@code null} to clear it
+   */
   protected void setApplicationContext(@Nullable ApplicationContext applicationContext) {
     this.controller.setApplicationContext(applicationContext);
   }
 
+  /**
+   * Return the URL path or pattern for this registration.
+   *
+   * @return the registered URL path or pattern
+   */
   protected String getUrlPath() {
     return this.urlPath;
   }
 
+  /**
+   * Return the underlying controller configured by this registration.
+   *
+   * @return the view controller for the registered URL path or pattern
+   */
   protected ParameterizableViewController getViewController() {
     return this.controller;
   }

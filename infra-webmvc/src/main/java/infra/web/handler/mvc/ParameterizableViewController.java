@@ -71,8 +71,7 @@ public class ParameterizableViewController extends AbstractController {
    * Return the name of the view to delegate to, or {@code null} if using a
    * View instance.
    */
-  @Nullable
-  public String getViewName() {
+  public @Nullable String getViewName() {
     if (this.returnValue instanceof String viewName) {
       if (getStatusCode() != null && getStatusCode().is3xxRedirection()) {
         return viewName.startsWith("redirect:") ? viewName : "redirect:" + viewName;
@@ -96,8 +95,7 @@ public class ParameterizableViewController extends AbstractController {
    * Return the View object, or {@code null} if we are using a view name
    * to be resolved by the DispatcherHandler via a ViewResolver.
    */
-  @Nullable
-  public View getView() {
+  public @Nullable View getView() {
     return (this.returnValue instanceof View ? (View) this.returnValue : null);
   }
 
@@ -118,8 +116,7 @@ public class ParameterizableViewController extends AbstractController {
   /**
    * Return the configured HTTP status code or {@code null}.
    */
-  @Nullable
-  public HttpStatusCode getStatusCode() {
+  public @Nullable HttpStatusCode getStatusCode() {
     return this.statusCode;
   }
 
@@ -151,8 +148,7 @@ public class ParameterizableViewController extends AbstractController {
   /**
    * Return the result object, or {@code null} if we are not set.
    */
-  @Nullable
-  public Object getReturnValue() {
+  public @Nullable Object getReturnValue() {
     return returnValue;
   }
 
@@ -163,8 +159,7 @@ public class ParameterizableViewController extends AbstractController {
     this.contentType = contentType;
   }
 
-  @Nullable
-  public String getContentType() {
+  public @Nullable String getContentType() {
     return contentType;
   }
 
@@ -175,9 +170,8 @@ public class ParameterizableViewController extends AbstractController {
    *
    * @see #getViewName()
    */
-  @Nullable
   @Override
-  protected Object handleRequestInternal(ServerHttpExchange request) throws Exception {
+  protected @Nullable Object handleRequestInternal(ServerHttpExchange request) throws Exception {
     String contentType = getContentType();
     if (contentType != null) {
       request.setContentType(contentType);
