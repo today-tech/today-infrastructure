@@ -149,8 +149,7 @@ public abstract class AbstractController extends WebContentGenerator implements 
   }
 
   @Override
-  @Nullable
-  public Object handleRequest(ServerHttpExchange context) throws Exception {
+  public @Nullable Object handleRequest(ServerHttpExchange context) throws Exception {
     if (HttpMethod.OPTIONS == context.getMethod()) {
       context.setHeader(HttpHeaders.ALLOW, getAllowHeader());
       return NONE_RETURN_VALUE;
@@ -180,8 +179,7 @@ public abstract class AbstractController extends WebContentGenerator implements 
    *
    * @see #handleRequest
    */
-  @Nullable
-  protected abstract Object handleRequestInternal(ServerHttpExchange request)
+  protected abstract @Nullable Object handleRequestInternal(ServerHttpExchange request)
           throws Exception;
 
 }
