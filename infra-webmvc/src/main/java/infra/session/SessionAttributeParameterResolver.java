@@ -19,7 +19,6 @@ package infra.session;
 import org.jspecify.annotations.Nullable;
 
 import infra.beans.factory.config.ConfigurableBeanFactory;
-import infra.util.Assert;
 import infra.web.ServerHttpExchange;
 import infra.web.annotation.SessionAttribute;
 import infra.web.handler.method.HandlerParameter;
@@ -35,12 +34,8 @@ import infra.web.handler.method.support.AbstractNamedValueResolvingStrategy;
  */
 public class SessionAttributeParameterResolver extends AbstractNamedValueResolvingStrategy {
 
-  private final SessionManager sessionManager;
-
-  public SessionAttributeParameterResolver(SessionManager sessionManager, @Nullable ConfigurableBeanFactory beanFactory) {
+  public SessionAttributeParameterResolver(@Nullable ConfigurableBeanFactory beanFactory) {
     super(beanFactory);
-    Assert.notNull(sessionManager, "sessionManager is required");
-    this.sessionManager = sessionManager;
   }
 
   @Override
@@ -50,11 +45,7 @@ public class SessionAttributeParameterResolver extends AbstractNamedValueResolvi
 
   @Override
   protected @Nullable Object resolveName(String name, HandlerParameter resolvable, ServerHttpExchange context) throws Exception {
-    Session session = sessionManager.getSession(context, false);
-    if (session == null) {
-      return null;
-    }
-    return session.getAttribute(name);
+    return context.getSessionAttribute(name);
   }
 
 }

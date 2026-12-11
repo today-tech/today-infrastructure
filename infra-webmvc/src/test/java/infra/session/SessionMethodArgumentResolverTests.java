@@ -18,10 +18,10 @@ package infra.session;
 
 import org.junit.jupiter.api.Test;
 
-import infra.web.ServerHttpExchange;
 import infra.web.handler.method.HandlerParameter;
+import infra.web.mock.MockServerHttpExchange;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -33,8 +33,7 @@ class SessionMethodArgumentResolverTests {
 
   @Test
   void supportsParameterWithWebSessionTypeReturnsTrue() {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver(sessionManager);
+    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver();
 
     HandlerParameter parameter = mock(HandlerParameter.class);
     when(parameter.isAssignableTo(Session.class)).thenReturn(true);
@@ -46,8 +45,7 @@ class SessionMethodArgumentResolverTests {
 
   @Test
   void supportsParameterWithNonWebSessionTypeReturnsFalse() {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver(sessionManager);
+    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver();
 
     HandlerParameter parameter = mock(HandlerParameter.class);
     when(parameter.isAssignableTo(Session.class)).thenReturn(false);
@@ -59,32 +57,27 @@ class SessionMethodArgumentResolverTests {
 
   @Test
   void resolveArgumentWithRequiredParameterReturnsSession() {
-    SessionManager sessionManager = mock(SessionManager.class);
-    Session session = mock(Session.class);
-    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver(sessionManager);
+    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver();
 
-    ServerHttpExchange context = mock(ServerHttpExchange.class);
+    MockServerHttpExchange context = new MockServerHttpExchange();
     HandlerParameter parameter = mock(HandlerParameter.class);
 
     when(parameter.isRequired()).thenReturn(true);
-    when(sessionManager.getSession(context)).thenReturn(session);
 
     Object result = resolver.resolveArgument(context, parameter);
 
-    assertThat(result).isSameAs(session);
+    assertThat(result).isNotNull().isSameAs(context.getSession(false));
   }
 
   @Test
   void resolveArgumentWithOptionalParameterReturnsSessionIfExists() {
-    SessionManager sessionManager = mock(SessionManager.class);
-    Session session = mock(Session.class);
-    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver(sessionManager);
+    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver();
 
-    ServerHttpExchange context = mock(ServerHttpExchange.class);
+    MockServerHttpExchange context = new MockServerHttpExchange();
+    Session session = context.getSession();
     HandlerParameter parameter = mock(HandlerParameter.class);
 
     when(parameter.isRequired()).thenReturn(false);
-    when(sessionManager.getSession(context, false)).thenReturn(session);
 
     Object result = resolver.resolveArgument(context, parameter);
 
@@ -93,26 +86,17 @@ class SessionMethodArgumentResolverTests {
 
   @Test
   void resolveArgumentWithOptionalParameterReturnsNullWhenNoSession() {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver(sessionManager);
+    SessionMethodArgumentResolver resolver = new SessionMethodArgumentResolver();
 
-    ServerHttpExchange context = mock(ServerHttpExchange.class);
+    MockServerHttpExchange context = new MockServerHttpExchange();
     HandlerParameter parameter = mock(HandlerParameter.class);
 
     when(parameter.isRequired()).thenReturn(false);
-    when(sessionManager.getSession(context, false)).thenReturn(null);
 
     Object result = resolver.resolveArgument(context, parameter);
 
     assertThat(result).isNull();
+    assertThat(context.getSession(false)).isNull();
   }
-
-  @Test
-  void constructorWithNullSessionManager() {
-    assertThatIllegalArgumentException()
-            .isThrownBy(() -> new SessionMethodArgumentResolver(null))
-            .withMessageContaining("SessionManager is required");
-  }
-
 
 }

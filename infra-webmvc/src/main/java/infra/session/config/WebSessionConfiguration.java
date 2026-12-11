@@ -96,15 +96,14 @@ final class WebSessionConfiguration implements MergedBeanDefinitionPostProcessor
 
   @Component
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-  static SessionAttributeParameterResolver webSessionAttributeMethodArgumentResolver(
-          SessionManager sessionManager, ConfigurableBeanFactory beanFactory) {
-    return new SessionAttributeParameterResolver(sessionManager, beanFactory);
+  static SessionAttributeParameterResolver webSessionAttributeMethodArgumentResolver(ConfigurableBeanFactory beanFactory) {
+    return new SessionAttributeParameterResolver(beanFactory);
   }
 
   @Component
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-  static SessionMethodArgumentResolver webSessionMethodArgumentResolver(SessionManager sessionManager) {
-    return new SessionMethodArgumentResolver(sessionManager);
+  static SessionMethodArgumentResolver webSessionMethodArgumentResolver() {
+    return new SessionMethodArgumentResolver();
   }
 
   /**

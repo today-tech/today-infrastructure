@@ -89,8 +89,6 @@ import infra.http.converter.xml.Jaxb2RootElementHttpMessageConverter;
 import infra.http.converter.xml.MarshallingHttpMessageConverter;
 import infra.oxm.jaxb.Jaxb2Marshaller;
 import infra.session.Session;
-import infra.session.SessionManager;
-import infra.session.SessionManagerOperations;
 import infra.session.config.EnableSession;
 import infra.stereotype.Controller;
 import infra.ui.Model;
@@ -2391,11 +2389,7 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
   @Controller
   @EnableSession
   @RequestMapping("/myPage")
-  static class MySessionAttributesController extends AbstractSessionManagerAutowired {
-
-    public MySessionAttributesController(SessionManager sessionManager) {
-      super(sessionManager);
-    }
+  static class MySessionAttributesController extends AbstractSessionExchangeAutowired {
 
     @RequestMapping(method = HttpMethod.GET)
     public String get(Model model) {
@@ -2425,7 +2419,7 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
     String post(@ModelAttribute("object1") Object object1);
   }
 
-  abstract static class AbstractSessionManagerAutowired extends SessionManagerOperations {
+  abstract static class AbstractSessionExchangeAutowired {
 
     @Autowired
     ServerHttpExchange http;
@@ -2433,23 +2427,15 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
     @Autowired
     ServerHttpExchange request;
 
-    public AbstractSessionManagerAutowired(SessionManager sessionManager) {
-      super(sessionManager);
-    }
-
     public void saveSession() {
-      request.setAttribute("session", getSession(http));
+      request.setAttribute("session", http.getSession());
     }
 
   }
 
   @EnableSession
-  static class MySessionAttributesControllerImpl extends AbstractSessionManagerAutowired
+  static class MySessionAttributesControllerImpl extends AbstractSessionExchangeAutowired
           implements MySessionAttributesControllerIfc {
-
-    public MySessionAttributesControllerImpl(SessionManager sessionManager) {
-      super(sessionManager);
-    }
 
     @Override
     public String get(Model model) {
@@ -2486,12 +2472,8 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
   @Controller
   @Configuration(proxyBeanMethods = false)
   @EnableSession
-  static class MyParameterizedControllerImpl extends AbstractSessionManagerAutowired
+  static class MyParameterizedControllerImpl extends AbstractSessionExchangeAutowired
           implements MyEditableParameterizedControllerIfc<TestBean> {
-
-    public MyParameterizedControllerImpl(SessionManager sessionManager) {
-      super(sessionManager);
-    }
 
     @Override
     public List<TestBean> getTestBeans() {
@@ -2520,12 +2502,8 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
   @Controller
   @EnableSession
   static class MyParameterizedControllerImplWithOverriddenMappings
-          extends AbstractSessionManagerAutowired
+          extends AbstractSessionExchangeAutowired
           implements MyEditableParameterizedControllerIfc<TestBean> {
-
-    public MyParameterizedControllerImplWithOverriddenMappings(SessionManager sessionManager) {
-      super(sessionManager);
-    }
 
     @Override
     @ModelAttribute("testBeanList")
@@ -2950,11 +2928,7 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
     }
   }
 
-  static class ModelExposingViewResolver extends SessionManagerOperations implements ViewResolver {
-
-    public ModelExposingViewResolver(SessionManager sessionManager) {
-      super(sessionManager);
-    }
+  static class ModelExposingViewResolver implements ViewResolver {
 
     @Override
     public View resolveViewName(String viewName, Locale locale) {
@@ -2963,7 +2937,10 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
         @Override
         protected void renderMergedOutputModel(Map<String, Object> model, ServerHttpExchange http) throws Exception {
           http.setAttribute("viewName", viewName);
-          setAttribute(http, "model", model);
+          Session session = http.getSession(false);
+          if (session != null) {
+            session.setAttribute("model", model);
+          }
         }
       };
     }
@@ -3791,11 +3768,7 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
   @Controller
   @Configuration(proxyBeanMethods = false)
   @EnableSession
-  static class RedirectModelController extends AbstractSessionManagerAutowired {
-
-    public RedirectModelController(SessionManager sessionManager) {
-      super(sessionManager);
-    }
+  static class RedirectModelController extends AbstractSessionExchangeAutowired {
 
     @InitBinder
     public void initBinder(HttpExchangeDataBinder dataBinder) {

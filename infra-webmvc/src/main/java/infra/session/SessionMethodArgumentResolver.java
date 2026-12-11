@@ -54,26 +54,16 @@ import infra.web.handler.method.ParameterResolvingStrategy;
  * @see Session
  * @since 1.0
  */
-public class SessionMethodArgumentResolver extends SessionManagerOperations implements ParameterResolvingStrategy {
-
-  public SessionMethodArgumentResolver(SessionManager sessionManager) {
-    super(sessionManager);
-  }
+public class SessionMethodArgumentResolver implements ParameterResolvingStrategy {
 
   @Override
   public boolean supportsParameter(HandlerParameter parameter) {
     return parameter.isAssignableTo(Session.class);
   }
 
-  @Nullable
   @Override
-  public Object resolveArgument(ServerHttpExchange exchange, HandlerParameter parameter) {
-    // todo type checking?
-    if (parameter.isRequired()) {
-      return getSession(exchange);
-    }
-    // Nullable
-    return getSession(exchange, false);
+  public @Nullable Object resolveArgument(ServerHttpExchange exchange, HandlerParameter parameter) {
+    return exchange.getSession(parameter.isRequired());
   }
 
 }

@@ -18,12 +18,11 @@ package infra.session;
 
 import org.junit.jupiter.api.Test;
 
-import infra.web.ServerHttpExchange;
 import infra.web.annotation.SessionAttribute;
 import infra.web.handler.method.HandlerParameter;
+import infra.web.mock.MockServerHttpExchange;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -34,16 +33,8 @@ import static org.mockito.Mockito.when;
 class SessionAttributeParameterResolverTests {
 
   @Test
-  void constructorWithNullSessionManagerThrowsException() {
-    assertThatIllegalArgumentException()
-            .isThrownBy(() -> new SessionAttributeParameterResolver(null, null))
-            .withMessageContaining("sessionManager is required");
-  }
-
-  @Test
   void supportsParameterWithSessionAttributeAnnotationReturnsTrue() {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(sessionManager, null);
+    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(null);
 
     HandlerParameter parameter = mock(HandlerParameter.class);
     when(parameter.hasParameterAnnotation(SessionAttribute.class)).thenReturn(true);
@@ -55,8 +46,7 @@ class SessionAttributeParameterResolverTests {
 
   @Test
   void supportsParameterWithoutSessionAttributeAnnotationReturnsFalse() {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(sessionManager, null);
+    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(null);
 
     HandlerParameter parameter = mock(HandlerParameter.class);
     when(parameter.hasParameterAnnotation(SessionAttribute.class)).thenReturn(false);
@@ -68,14 +58,10 @@ class SessionAttributeParameterResolverTests {
 
   @Test
   void resolveNameReturnsAttributeValueWhenSessionExists() throws Exception {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(sessionManager, null);
+    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(null);
 
-    ServerHttpExchange context = mock(ServerHttpExchange.class);
-    Session session = mock(Session.class);
-
-    when(sessionManager.getSession(context, false)).thenReturn(session);
-    when(session.getAttribute("testAttribute")).thenReturn("testValue");
+    MockServerHttpExchange context = new MockServerHttpExchange();
+    context.getSession().setAttribute("testAttribute", "testValue");
 
     Object result = resolver.resolveName("testAttribute", mock(HandlerParameter.class), context);
 
@@ -84,32 +70,27 @@ class SessionAttributeParameterResolverTests {
 
   @Test
   void resolveNameReturnsNullWhenSessionDoesNotExist() throws Exception {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(sessionManager, null);
+    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(null);
 
-    ServerHttpExchange context = mock(ServerHttpExchange.class);
-
-    when(sessionManager.getSession(context, false)).thenReturn(null);
+    MockServerHttpExchange context = new MockServerHttpExchange();
 
     Object result = resolver.resolveName("testAttribute", mock(HandlerParameter.class), context);
 
     assertThat(result).isNull();
+    assertThat(context.getSession(false)).isNull();
   }
 
   @Test
   void resolveNameReturnsNullWhenAttributeDoesNotExist() throws Exception {
-    SessionManager sessionManager = mock(SessionManager.class);
-    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(sessionManager, null);
+    SessionAttributeParameterResolver resolver = new SessionAttributeParameterResolver(null);
 
-    ServerHttpExchange context = mock(ServerHttpExchange.class);
-    Session session = mock(Session.class);
-
-    when(sessionManager.getSession(context, false)).thenReturn(session);
-    when(session.getAttribute("testAttribute")).thenReturn(null);
+    MockServerHttpExchange context = new MockServerHttpExchange();
+    Session session = context.getSession();
 
     Object result = resolver.resolveName("testAttribute", mock(HandlerParameter.class), context);
 
     assertThat(result).isNull();
+    assertThat(context.getSession(false)).isSameAs(session);
   }
 
 }
