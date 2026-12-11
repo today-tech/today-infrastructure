@@ -130,7 +130,9 @@ SessionIdResolver sessionIdResolver() {
 
 设置 `server.session.persistent=true` 后，默认仓库仍在内存中处理请求，在应用正常关闭时把有效会话写入文件。重启后，首次收到对应 ID 且内存未命中时，仓库才会从文件恢复会话，过期会话不会恢复。
 
-配置 `server.session.store-dir` 可为同一实例指定跨重启保留的可写目录。需要恢复的属性应可序列化，包括其引用的对象。文件持久化适用于单实例正常重启后的恢复，不保证异常退出时的数据保留。需要跨实例共享或在每次修改后写入外部存储时，应实现符合所需保存语义的 `SessionRepository`。
+未设置 `server.session.store-dir` 时，默认使用应用临时目录下的 `server-sessions` 子目录，其根目录可通过 xref:appendix.adoc#infra-app-tmpdir[`infra.app.tmpdir`] 调整。配置 `server.session.store-dir` 可为同一实例单独指定跨重启保留的可写目录。
+
+需要恢复的属性应可序列化，包括其引用的对象。文件持久化适用于单实例正常重启后的恢复，不保证异常退出时的数据保留。需要跨实例共享或在每次修改后写入外部存储时，应实现符合所需保存语义的 `SessionRepository`。
 
 也可以提供 `SessionPersister` Bean 替换文件读写。使用默认仓库配置时，提供该 Bean 本身就会启用持久化，其写入时机仍由 `PersistenceSessionRepository` 决定。
 

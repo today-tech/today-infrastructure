@@ -34,13 +34,15 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Set;
 
 import infra.util.Assert;
-import infra.util.StringUtils;
 import infra.util.InfraStrategies;
+import infra.util.StringUtils;
 
 /**
  * Provides access to an application specific temporary directory. Generally speaking
  * different Framework applications will get different locations, however, simply
  * restarting an application will give the same location.
+ * <p>The {@code infra.app.tmpdir} startup property overrides the root directory
+ * for application temp files. If unset, the root is {@code java.io.tmpdir}.
  *
  * @author Phillip Webb
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
@@ -249,8 +251,14 @@ public class ApplicationTemp {
   }
 
   private Path getTempDirectory() {
-    String property = System.getProperty("java.io.tmpdir");
-    Assert.state(StringUtils.isNotEmpty(property), "No 'java.io.tmpdir' property set");
+    String property = InfraStrategies.getProperty("infra.app.tmpdir");
+    if (property == null) {
+      property = System.getProperty("java.io.tmpdir");
+      Assert.state(StringUtils.hasText(property), "No 'java.io.tmpdir' property set");
+    }
+    else {
+      Assert.state(StringUtils.hasText(property), "'infra.app.tmpdir' must not be blank");
+    }
     Path tempDirectory = Paths.get(property);
 
     if (Files.notExists(tempDirectory)) {

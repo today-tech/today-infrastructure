@@ -151,6 +151,28 @@ class ApplicationTempTests {
   }
 
   @Test
+  void configuredTempRootRetainsApplicationSubdirectories(@TempDir Path tempDir) {
+    String original = System.getProperty("infra.app.tmpdir");
+    try {
+      System.setProperty("infra.app.tmpdir", tempDir.toString());
+
+      Path applicationDir = tempDir.resolve(getClass().getName());
+      assertThat(new ApplicationTemp(getClass()).getDir("logs"))
+              .isEqualTo(applicationDir.resolve("logs"))
+              .isDirectory();
+      assertThat(new ApplicationTemp().getDir().getParent()).isEqualTo(tempDir);
+    }
+    finally {
+      if (original != null) {
+        System.setProperty("infra.app.tmpdir", original);
+      }
+      else {
+        System.clearProperty("infra.app.tmpdir");
+      }
+    }
+  }
+
+  @Test
   void tempDirectoryInvalidLocationThrowsException() {
     String original = System.getProperty("java.io.tmpdir");
     try {
