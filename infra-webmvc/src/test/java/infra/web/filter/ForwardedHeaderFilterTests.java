@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.net.InetSocketAddress;
@@ -125,6 +126,7 @@ class ForwardedHeaderFilterTests {
   @Test
   void forwardedRequestInRemoveOnlyMode() throws Exception {
     this.request.setRequestURI("/mvc-showcase");
+    this.request.setRemoteAddr("192.0.2.20");
     this.request.addHeader(X_FORWARDED_PROTO, "https");
     this.request.addHeader(X_FORWARDED_HOST, "84.198.58.199");
     this.request.addHeader(X_FORWARDED_PORT, "443");
@@ -145,7 +147,7 @@ class ForwardedHeaderFilterTests {
     assertThat(context.getServerName()).isEqualTo("localhost");
     assertThat(context.getServerPort()).isEqualTo(80);
     assertThat(context.isSecure()).isFalse();
-    assertThat(context.getRemoteIp()).isEqualTo(MockRequest.DEFAULT_REMOTE_ADDR);
+    assertThat(context.getRemoteIp()).isEqualTo("192.0.2.20");
 
     assertThat(context.getHeader(X_FORWARDED_PROTO)).isNull();
     assertThat(context.getHeader(X_FORWARDED_HOST)).isNull();
@@ -515,8 +517,54 @@ class ForwardedHeaderFilterTests {
   }
 
   @ParameterizedTest
+  @CsvSource({
+          "true, 'for=203.0.113.195, for=192.0.2.30', 203.0.113.195, 203.0.113.195",
+          "true, 'proto=https;For=\"[2001:DB8::1]\"', '[2001:DB8::1]', 2001:DB8::1",
+          "false, '2001:db8::1, 192.0.2.30', '[2001:db8::1]', 2001:db8::1",
+          "false, '[2001:DB8::1], 192.0.2.30', '[2001:DB8::1]', 2001:DB8::1",
+          "false, '::ffff:192.0.2.1, 192.0.2.30', '[::ffff:192.0.2.1]', ::ffff:192.0.2.1"
+  })
+  void getRemoteIpUsesFirstForwardedAddressWithoutBrackets(
+          boolean useStandardHeader, String headerValue, String host, String ip) throws Exception {
+    request.setRemoteAddr("192.0.2.20");
+    request.setRemotePort(32000);
+    request.addHeader(useStandardHeader ? FORWARDED : X_FORWARDED_FOR, headerValue);
+
+    ServerHttpExchange actual = filterAndGetWrappedRequest(useStandardHeader);
+
+    assertThat(actual.getRemoteIp()).isEqualTo(ip);
+    assertThat(actual.getRemoteAddress(InetSocketAddress.class)).isEqualTo(InetSocketAddress.createUnresolved(host, 32000));
+    assertThat(actual.getRemotePort()).isEqualTo(32000);
+  }
+
+  @ParameterizedTest
+  @CsvSource({
+          "true, forwarded, proto=https",
+          "true, x-forwarded-for, 203.0.113.195",
+          "false, x-forwarded-proto, https",
+          "false, forwarded, for=203.0.113.195",
+          "false, x-forwarded-for, '   '"
+  })
+  void getRemoteIpKeepsPeerWhenConfiguredHeaderHasNoClientAddress(
+          boolean useStandardHeader, String headerName, String headerValue) throws Exception {
+    request.setRemoteAddr("192.0.2.20");
+    request.setRemotePort(32000);
+    request.addHeader(headerName, headerValue);
+    MockServerHttpExchange original = new MockServerHttpExchange(request);
+
+    new ForwardedHeaderFilter(useStandardHeader).doFilter(original, this.filterChain);
+    ServerHttpExchange actual = this.filterChain.getContext();
+
+    assertThat(actual).isNotSameAs(original);
+    assertThat(actual.getRemoteIp()).isEqualTo("192.0.2.20");
+    assertThat(actual.getRemoteAddress()).isEqualTo(original.getRemoteAddress());
+    assertThat(actual.getRemotePort()).isEqualTo(32000);
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = { "client.example.org", "unknown", "_hidden", "999.0.0.1" })
   void forwardedAddressWithoutNumericIpStillExposesHostAndPort(String host) throws Exception {
+    request.setRemoteAddr("192.0.2.20");
     request.setRemotePort(32000);
     request.addHeader(FORWARDED, "for=\"" + host + ":47011\"");
 
@@ -525,6 +573,20 @@ class ForwardedHeaderFilterTests {
     assertThat(actual.getRemoteAddress(InetSocketAddress.class).getHostString()).isEqualTo(host);
     assertThat(actual.getRemotePort()).isEqualTo(47011);
     assertThat(actual.getRemoteIp()).isEqualTo("127.0.0.1");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "client.example.org", "unknown", "999.0.0.1", "[2001:db8:::1]" })
+  void getRemoteIpDoesNotUseLaterAddressesWhenFirstXForwardedForValueIsNotAnIp(String host) throws Exception {
+    request.setRemoteAddr("192.0.2.20");
+    request.setRemotePort(32000);
+    request.addHeader(X_FORWARDED_FOR, host + ", 203.0.113.195");
+
+    ServerHttpExchange actual = filterAndGetWrappedRequest(false);
+
+    assertThat(actual.getRemoteIp()).isEqualTo("127.0.0.1");
+    assertThat(actual.getRemoteAddress(InetSocketAddress.class)).isEqualTo(InetSocketAddress.createUnresolved(host, 32000));
+    assertThat(actual.getRemotePort()).isEqualTo(32000);
   }
 
   @Nested
