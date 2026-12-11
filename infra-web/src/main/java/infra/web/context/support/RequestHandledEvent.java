@@ -39,21 +39,20 @@ public class RequestHandledEvent extends ApplicationEvent {
   private static final long serialVersionUID = 1L;
 
   /** Session id that applied to the request, if any. */
-  @Nullable
-  private final String sessionId;
+
+  private final @Nullable String sessionId;
+
+  /** Cause of failure, if any. */
+  private final @Nullable Throwable notHandled;
 
   /** Request processing time. */
   private final long processingTimeMillis;
-
-  /** Cause of failure, if any. */
-  @Nullable
-  private final Throwable notHandled;
 
   /** URL that triggered the request. */
   private final String requestUrl;
 
   /** IP address that the request came from, if available. */
-  private final @Nullable String clientAddress;
+  private final String clientAddress;
 
   /** Usually GET or POST. */
   private final String method;
@@ -74,7 +73,7 @@ public class RequestHandledEvent extends ApplicationEvent {
    * @param statusCode the HTTP status code of the response
    */
   public RequestHandledEvent(Object source, String requestUrl,
-          @Nullable String clientAddress, String method, @Nullable String sessionId,
+          String clientAddress, String method, @Nullable String sessionId,
           long processingTimeMillis, @Nullable Throwable notHandled, int statusCode) {
     super(source);
 
@@ -97,8 +96,7 @@ public class RequestHandledEvent extends ApplicationEvent {
   /**
    * Return the id of the HTTP session, if any.
    */
-  @Nullable
-  public String getSessionId() {
+  public @Nullable String getSessionId() {
     return this.sessionId;
   }
 
@@ -112,8 +110,7 @@ public class RequestHandledEvent extends ApplicationEvent {
   /**
    * Return the cause of failure, if any.
    */
-  @Nullable
-  public Throwable getFailureCause() {
+  public @Nullable Throwable getFailureCause() {
     return this.notHandled;
   }
 
@@ -127,7 +124,7 @@ public class RequestHandledEvent extends ApplicationEvent {
   /**
    * Return the IP address that the request came from, or {@code null} if unavailable.
    */
-  public @Nullable String getClientAddress() {
+  public String getClientAddress() {
     return this.clientAddress;
   }
 
