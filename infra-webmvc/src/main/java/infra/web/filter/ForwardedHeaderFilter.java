@@ -155,7 +155,7 @@ public class ForwardedHeaderFilter implements Filter {
       else {
         ServerHttpExchange wrappedRequest;
         try {
-          wrappedRequest = new ForwardedHeaderExtractingExchangeServer(exchange, this.useStandardHeader, this.useForwardedPrefix);
+          wrappedRequest = new ForwardedHeaderExtractingExchange(exchange, this.useStandardHeader, this.useForwardedPrefix);
           if (relativeRedirects) {
             wrappedRequest = RelativeRedirectResponseWrapper.wrapIfNecessary(wrappedRequest, HttpStatus.SEE_OTHER);
           }
@@ -248,7 +248,7 @@ public class ForwardedHeaderFilter implements Filter {
   /**
    * Extract and use "Forwarded" or "X-Forwarded-*" headers.
    */
-  private static class ForwardedHeaderExtractingExchangeServer extends ForwardedHeaderRemovingRequest {
+  private static class ForwardedHeaderExtractingExchange extends ForwardedHeaderRemovingRequest {
 
     private static final String FOLDER_SEPARATOR = "/";
 
@@ -271,11 +271,11 @@ public class ForwardedHeaderFilter implements Filter {
 
     private @Nullable RequestPath requestPath;
 
-    ForwardedHeaderExtractingExchangeServer(ServerHttpExchange context, boolean useStandardHeader, boolean useForwardedPrefix) {
-      super(context);
-      var info = getForwardedInfo(useStandardHeader, context.getURI(), context.getHeaders(),
-              context.getRemoteAddress() instanceof InetSocketAddress remote ? remote : null,
-              context.getLocalAddress() instanceof InetSocketAddress local ? local : null);
+    ForwardedHeaderExtractingExchange(ServerHttpExchange exchange, boolean useStandardHeader, boolean useForwardedPrefix) {
+      super(exchange);
+      var info = getForwardedInfo(useStandardHeader, exchange.getURI(), exchange.getHeaders(),
+              exchange.getRemoteAddress() instanceof InetSocketAddress remote ? remote : null,
+              exchange.getLocalAddress() instanceof InetSocketAddress local ? local : null);
 
       UriComponents uriComponents = info.uriComponentsBuilder().build();
       int port = uriComponents.getPort();
@@ -293,8 +293,8 @@ public class ForwardedHeaderFilter implements Filter {
       // Read the current request path after an internal forward.
       Supplier<ServerHttpExchange> requestSupplier = this::delegate;
 
-      String baseUrl = (scheme != null ? scheme : context.getScheme()) + "://"
-              + (host != null ? host : context.getServerName())
+      String baseUrl = (scheme != null ? scheme : exchange.getScheme()) + "://"
+              + (host != null ? host : exchange.getServerName())
               + (port == -1 ? "" : ":" + port);
       this.forwardedPrefixExtractor = new ForwardedPrefixExtractor(
               requestSupplier, baseUrl, useForwardedPrefix);
