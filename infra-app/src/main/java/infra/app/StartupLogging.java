@@ -52,7 +52,7 @@ final class StartupLogging {
       applicationLog.info(getStartingMessage());
     }
     if (applicationLog.isDebugEnabled()) {
-      applicationLog.debug("Running with today-framework {}", Version.instance);
+      applicationLog.debug("Running with today-infrastructure {}", Version.instance);
     }
   }
 
