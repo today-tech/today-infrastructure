@@ -79,8 +79,7 @@ public interface Expression {
    * @return the evaluation result
    * @throws EvaluationException if there is a problem during evaluation
    */
-  @Nullable
-  <T> T getValue(@Nullable Class<T> desiredResultType) throws EvaluationException;
+  <T extends @Nullable Object> T getValue(@Nullable Class<T> desiredResultType) throws EvaluationException;
 
   /**
    * Evaluate this expression in the default context against the specified root object
@@ -104,8 +103,7 @@ public interface Expression {
    * @return the evaluation result
    * @throws EvaluationException if there is a problem during evaluation
    */
-  @Nullable
-  <T> T getValue(@Nullable Object rootObject, @Nullable Class<T> desiredResultType)
+  <T extends @Nullable Object> T getValue(@Nullable Object rootObject, @Nullable Class<T> desiredResultType)
           throws EvaluationException;
 
   /**
@@ -142,8 +140,7 @@ public interface Expression {
    * @return the evaluation result
    * @throws EvaluationException if there is a problem during evaluation
    */
-  @Nullable
-  <T> T getValue(EvaluationContext context, @Nullable Class<T> desiredResultType)
+  <T extends @Nullable Object> T getValue(EvaluationContext context, @Nullable Class<T> desiredResultType)
           throws EvaluationException;
 
   /**
@@ -160,8 +157,7 @@ public interface Expression {
    * @return the evaluation result
    * @throws EvaluationException if there is a problem during evaluation
    */
-  @Nullable
-  <T> T getValue(EvaluationContext context, @Nullable Object rootObject, @Nullable Class<T> desiredResultType)
+  <T extends @Nullable Object> T getValue(EvaluationContext context, @Nullable Object rootObject, @Nullable Class<T> desiredResultType)
           throws EvaluationException;
 
   /**
