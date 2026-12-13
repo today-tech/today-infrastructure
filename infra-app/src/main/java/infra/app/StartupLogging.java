@@ -21,9 +21,9 @@ import org.jspecify.annotations.Nullable;
 import infra.aot.AotDetector;
 import infra.core.ApplicationHome;
 import infra.core.env.Environment;
-import infra.util.Assert;
 import infra.lang.Version;
 import infra.logging.Logger;
+import infra.util.Assert;
 import infra.util.ClassUtils;
 import infra.util.StringUtils;
 
@@ -35,8 +35,7 @@ import infra.util.StringUtils;
  */
 final class StartupLogging {
 
-  @Nullable
-  private final Class<?> sourceClass;
+  private final @Nullable Class<?> sourceClass;
 
   private final Environment environment;
 
