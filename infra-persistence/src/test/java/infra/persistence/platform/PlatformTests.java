@@ -88,7 +88,7 @@ class PlatformTests {
   @Test
   void mysqlLockingReadUsesDatabaseProductAndVersion() throws SQLException {
     DatabaseMetaData database = mock(DatabaseMetaData.class);
-    LockOptions options = new LockOptions(LockMode.SHARE, LockWait.SKIP_LOCKED);
+    LockOptions options = LockOptions.FOR_SHARE.withWaitPolicy(LockWait.SKIP_LOCKED);
 
     given(database.getDatabaseProductName()).willReturn("MySQL");
     given(database.getDatabaseMajorVersion()).willReturn(5);
@@ -100,6 +100,7 @@ class PlatformTests {
     given(database.getDatabaseMajorVersion()).willReturn(8);
     given(database.getDatabaseProductVersion()).willReturn("8.4.10");
     Platform mysql = Platform.forDatabaseMetaData(database);
+    assertThat(mysql.getLockingReadClause(LockOptions.FOR_SHARE)).isEqualTo(" for share");
     assertThat(mysql.getLockingReadClause(options)).isEqualTo(" for share skip locked");
 
     given(database.getDatabaseProductVersion()).willReturn("10.11.6-MariaDB");

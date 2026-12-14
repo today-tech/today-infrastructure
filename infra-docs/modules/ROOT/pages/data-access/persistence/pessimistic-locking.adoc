@@ -14,7 +14,7 @@
 |冲突策略 |遇到冲突的行锁时
 
 |`DEFAULT`
-|使用数据库默认行为，包括数据库配置的锁等待超时。`LockOptions.FOR_UPDATE` 使用此策略。
+|使用数据库默认行为，包括数据库配置的锁等待超时。`LockOptions.FOR_UPDATE` 和 `LockOptions.FOR_SHARE` 使用此策略。
 
 |`NOWAIT`
 |立即报错。默认 JDBC 异常翻译器将这两个方言的锁冲突翻译为 `CannotAcquireLockException`。
@@ -22,6 +22,8 @@
 |`SKIP_LOCKED`
 |跳过无法立即加锁的行。适合并发领取任务；查询为空也可能只是候选行暂时都被锁住。
 |===
+
+可用 `withWaitPolicy(LockWait)` 保留锁强度并更换冲突策略，原选项保持不变。
 
 `NOWAIT` 和 `SKIP_LOCKED` 只控制行锁冲突，获取表锁等其他资源仍可能等待。
 `LockOptions` 不支持指定等待时长或用 `OF` 指定锁目标。不支持锁定读的内置方言（包括 MariaDB）会抛出
@@ -79,7 +81,7 @@ final class ReadyJobs implements LockOptionsSource, OrderSpecSource {
 
   @Override
   public LockOptions lockOptions() {
-    return new LockOptions(LockMode.UPDATE, LockWait.SKIP_LOCKED);
+    return LockOptions.FOR_UPDATE.withWaitPolicy(LockWait.SKIP_LOCKED);
   }
 
   @Override

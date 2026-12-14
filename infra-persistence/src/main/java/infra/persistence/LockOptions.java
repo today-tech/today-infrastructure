@@ -16,7 +16,7 @@
 
 package infra.persistence;
 
-import java.util.Objects;
+import infra.util.Assert;
 
 /**
  * Options for a pessimistic locking read. Support depends on the database
@@ -35,17 +35,37 @@ public record LockOptions(LockMode mode, LockWait waitPolicy) {
    */
   public static final LockOptions FOR_UPDATE = new LockOptions(LockMode.UPDATE, LockWait.DEFAULT);
 
+  /**
+   * An update lock that fails immediately on a conflicting row lock.
+   */
   public static final LockOptions FOR_UPDATE_NOWAIT = new LockOptions(LockMode.UPDATE, LockWait.NOWAIT);
+
+  /**
+   * A shared lock with the database's default wait behavior.
+   */
+  public static final LockOptions FOR_SHARE = new LockOptions(LockMode.SHARE, LockWait.DEFAULT);
 
   /**
    * Create lock options.
    *
    * @param mode the non-null lock strength
    * @param waitPolicy the non-null behavior on a row lock conflict
+   * @throws IllegalArgumentException if either argument is {@code null}
    */
   public LockOptions {
-    Objects.requireNonNull(mode, "Lock mode is required");
-    Objects.requireNonNull(waitPolicy, "Lock wait policy is required");
+    Assert.notNull(mode, "Lock mode is required");
+    Assert.notNull(waitPolicy, "Lock wait policy is required");
+  }
+
+  /**
+   * Return new lock options with the same lock mode and the given wait policy.
+   *
+   * @param waitPolicy the non-null behavior on a row lock conflict
+   * @return the options with the specified wait policy
+   * @throws IllegalArgumentException if {@code waitPolicy} is {@code null}
+   */
+  public LockOptions withWaitPolicy(LockWait waitPolicy) {
+    return new LockOptions(mode, waitPolicy);
   }
 
 }
