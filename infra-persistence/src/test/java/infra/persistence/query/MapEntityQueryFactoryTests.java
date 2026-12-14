@@ -30,6 +30,7 @@ import infra.persistence.EntityMetadata;
 import infra.persistence.EntityProperty;
 import infra.persistence.Identifier;
 import infra.persistence.platform.Platform;
+import infra.persistence.query.QueryStatement.RenderContext;
 import infra.persistence.sql.Restriction;
 import infra.persistence.sql.Restrictions;
 
@@ -69,7 +70,7 @@ class MapEntityQueryFactoryTests {
     QueryStatement queryStatement = factory.createQuery(Map.of("name", "TODAY"));
     assertThat(queryStatement).isNotNull();
 
-    StatementSequence sequence = queryStatement.render(entityMetadata);
+    StatementSequence sequence = queryStatement.render(new RenderContext(entityMetadata));
     assertThat(sequence.toStatementString(Platform.generic())).endsWith("FROM t_user WHERE name = ?");
 
     assertThat(factory.createQuery(null)).isNull();
@@ -138,7 +139,7 @@ class MapEntityQueryFactoryTests {
 
     QueryStatement query = factory.createQuery(Map.of("nickname", "TODAY"));
     assertThat(query).isNotNull();
-    assertThat(query.render(entityMetadata).toStatementString(Platform.generic()))
+    assertThat(query.render(new RenderContext(entityMetadata)).toStatementString(Platform.generic()))
             .endsWith("FROM t_user WHERE nickname = ?");
 
     PreparedStatement statement = mock(PreparedStatement.class);

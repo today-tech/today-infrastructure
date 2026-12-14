@@ -32,6 +32,7 @@ import infra.persistence.annotation.OrderByClause;
 import infra.persistence.annotation.Table;
 import infra.persistence.annotation.Trim;
 import infra.persistence.platform.Platform;
+import infra.persistence.query.QueryStatement.RenderContext;
 import infra.persistence.sql.OrderSpec;
 import infra.persistence.sql.Restriction;
 import infra.persistence.sql.Restrictions;
@@ -136,7 +137,7 @@ class ExampleQueryRenderingTests {
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
 
     // trigger scan(), which applies the class level @OrderBy
-    StatementSequence sequence = query.render(metadata);
+    StatementSequence sequence = query.render(new RenderContext(metadata));
     String sql = sequence.toStatementString(Platform.generic());
     assertThat(sql).containsIgnoringCase("order by `age` DESC");
 
@@ -180,7 +181,7 @@ class ExampleQueryRenderingTests {
     example.name = "TODAY";
 
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    StatementSequence sequence = query.render(metadata);
+    StatementSequence sequence = query.render(new RenderContext(metadata));
 
     String sql = sequence.toStatementString(Platform.generic());
     assertThat(sql).startsWith("SELECT").contains("FROM t_user").contains("WHERE name = ?");

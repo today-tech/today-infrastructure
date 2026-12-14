@@ -29,6 +29,7 @@ import infra.persistence.annotation.Id;
 import infra.persistence.annotation.Subquery;
 import infra.persistence.annotation.Table;
 import infra.persistence.platform.Platform;
+import infra.persistence.query.QueryStatement.RenderContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -73,7 +74,7 @@ class ExampleQueryTests {
     EntityMetadata labelMetadata = metadataFactory.getEntityMetadata(Label.class);
     QueryStatement query = queryFactory.createQuery(new TagQuery(42L));
 
-    assertThat(query.render(labelMetadata).toStatementString(Platform.generic()))
+    assertThat(query.render(new RenderContext(labelMetadata)).toStatementString(Platform.generic()))
             .endsWith("FROM label WHERE id IN (SELECT label_id FROM article_label WHERE article_id = ?)");
 
     PreparedStatement statement = mock(PreparedStatement.class);

@@ -16,11 +16,15 @@
 
 package infra.persistence.query;
 
+import org.jspecify.annotations.Nullable;
+
 import java.sql.PreparedStatement;
+import java.util.Objects;
 
 import infra.persistence.DebugDescriptive;
 import infra.persistence.EntityManager;
 import infra.persistence.EntityMetadata;
+import infra.persistence.LockOptions;
 import infra.persistence.platform.Platform;
 
 /**
@@ -37,7 +41,7 @@ import infra.persistence.platform.Platform;
  * <p>The contract is a two-phase, caller-driven cycle that must be executed in
  * the following order:
  * <ol>
- *   <li>{@link #render(EntityMetadata)} builds a dialect-neutral
+ *   <li>{@link #render(RenderContext)} builds a dialect-neutral
  *       {@link StatementSequence}</li>
  *   <li>{@link StatementSequence#toStatementString(Platform)} turns it into a
  *       platform-specific SQL string</li>
@@ -46,10 +50,10 @@ import infra.persistence.platform.Platform;
  *       emitted by {@code render}</li>
  * </ol>
  *
- * <p>The same {@link EntityMetadata} must be passed to both {@code render} and
- * {@code setParameter}, and neither the statement's state nor any example it
- * reads from may change in between, otherwise placeholders and bound values can
- * silently mismatch.
+ * <p>Pass the context's {@link RenderContext#metadata() metadata} to
+ * {@code setParameter}. Neither the statement's state nor any example it reads
+ * from may change between rendering and binding, otherwise placeholders and
+ * bound values can silently mismatch.
  *
  * <p>Rendering stays dialect-neutral until the sequence is turned into a SQL
  * string. Implementations must not hard-code a quoting character such as a
@@ -69,7 +73,7 @@ import infra.persistence.platform.Platform;
  * class ActiveUsers extends SimpleSelectQueryStatement {
  *
  *   @Override
- *   protected void renderInternal(EntityMetadata metadata, SimpleSelect select) {
+ *   protected void renderInternal(RenderContext context, SimpleSelect select) {
  *     select.addRestriction(Restrictions.equal("status"));
  *   }
  *
@@ -100,14 +104,54 @@ public interface QueryStatement extends ParameterSource {
    * particular it must not hard-code identifier quoting; resolve that against
    * the platform when the sequence is converted.
    *
+   * <p>The returned statement must render the requested lock options. For a locking
+   * first-row query, cap the SQL row limit at one without increasing a smaller
+   * limit or changing the offset. If either requirement cannot be met, throw
+   * {@link UnsupportedOperationException} here or when rendering the SQL.
+   * {@link SimpleSelectQueryStatement} applies these options automatically.
+   *
    * <p>The {@code ?} placeholders emitted here fix the order in which
    * {@link ParameterSource#setParameter(EntityMetadata, PreparedStatement)}
    * must bind values.
    *
-   * @param metadata the metadata of the entity to query; must not be {@code null}
+   * @param context the rendering context for the target entity; must not be {@code null}
    * @return the rendered statement sequence; never {@code null}
    * @see StatementSequence#toStatementString(Platform)
    */
-  StatementSequence render(EntityMetadata metadata);
+  StatementSequence render(RenderContext context);
+
+  /**
+   * Inputs for rendering a {@link QueryStatement} into a {@link StatementSequence}.
+   *
+   * @param metadata the non-null metadata of the target entity
+   * @param lockOptions the resolved lock options, or {@code null} if no lock was requested
+   * @param limitToFirst whether the caller requests only the first row; caps the SQL limit
+   * only for a locking read
+   * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
+   * @since 1.0
+   */
+  record RenderContext(EntityMetadata metadata, @Nullable LockOptions lockOptions, boolean limitToFirst) {
+
+    /**
+     * Create a rendering context without a lock or a first-row request.
+     *
+     * @param metadata the non-null metadata of the target entity
+     */
+    public RenderContext(EntityMetadata metadata) {
+      this(metadata, null, false);
+    }
+
+    /**
+     * Create a rendering context for the requested query.
+     *
+     * @param metadata the non-null metadata of the target entity
+     * @param lockOptions the resolved lock options, or {@code null} if no lock was requested
+     * @param limitToFirst whether the caller requests only the first row
+     */
+    public RenderContext {
+      Objects.requireNonNull(metadata, "Entity metadata is required");
+    }
+
+  }
 
 }

@@ -60,6 +60,9 @@ import infra.persistence.EntityMetadata;
 import infra.persistence.EntityMetadataFactory;
 import infra.persistence.EntityProperty;
 import infra.persistence.IllegalEntityException;
+import infra.persistence.LockOptions;
+import infra.persistence.LockOptionsSource;
+import infra.persistence.LockWait;
 import infra.persistence.NewEntityIndicator;
 import infra.persistence.Order;
 import infra.persistence.Page;
@@ -86,6 +89,7 @@ import infra.persistence.query.FindByIdQuery;
 import infra.persistence.query.NoConditionsQuery;
 import infra.persistence.query.QueryCondition;
 import infra.persistence.query.QueryStatement;
+import infra.persistence.query.QueryStatement.RenderContext;
 import infra.persistence.sql.Insert;
 import infra.persistence.sql.OrderSpec;
 import infra.persistence.sql.Restriction;
@@ -93,6 +97,7 @@ import infra.persistence.sql.Restrictions;
 import infra.persistence.sql.SimpleSelect;
 import infra.persistence.sql.Update;
 import infra.transaction.TransactionDefinition;
+import infra.transaction.support.TransactionSynchronizationManager;
 import infra.util.Assert;
 
 /**
@@ -158,7 +163,7 @@ public class DefaultEntityManager implements EntityManager {
   private IdGeneratorResolver idGeneratorResolver = new IdGeneratorResolver(new StandardBeanFactory());
 
   public DefaultEntityManager(RepositoryManager repositoryManager) {
-    this(repositoryManager, Platform.generic());
+    this(repositoryManager, null);
   }
 
   public DefaultEntityManager(RepositoryManager repositoryManager, @Nullable Platform platform) {
@@ -168,17 +173,13 @@ public class DefaultEntityManager implements EntityManager {
   }
 
   /**
-   * Sets the platform for this instance. If the provided platform is {@code null},
-   * a default platform will be determined based on the classpath using
-   * {@link Platform#generic()}.
+   * Set the platform used to render SQL. If {@code null}, detect the platform
+   * from this manager's data source using {@link Platform#forDataSource(DataSource)}.
    *
-   * <p>This method is useful when you want to explicitly define the platform or
-   * rely on the default behavior when no specific platform is provided.</p>
-   *
-   * @param platform the platform to set, or {@code null} to use the default platform
+   * @param platform the platform to use, or {@code null} to detect it
    */
   public void setPlatform(@Nullable Platform platform) {
-    this.platform = platform == null ? Platform.generic() : platform;
+    this.platform = platform == null ? Platform.forDataSource(dataSource) : platform;
   }
 
   /**
@@ -942,12 +943,12 @@ public class DefaultEntityManager implements EntityManager {
 
   @Override
   public <T> @Nullable T findFirst(Class<T> entityClass, Object example) throws DataAccessException {
-    return iterate(entityClass, example).first();
+    return iterateByExample(entityClass, example, true).first();
   }
 
   @Override
   public <T> @Nullable T findFirst(Class<T> entityClass, @Nullable QueryStatement statement) throws DataAccessException {
-    return iterate(entityClass, statement).first();
+    return iterate(entityClass, statement, resolveLockOptions(statement), true).first();
   }
 
   @Override
@@ -1100,21 +1101,52 @@ public class DefaultEntityManager implements EntityManager {
 
   @Override
   public <T> EntityIterator<T> iterate(Class<T> entityClass, Object example) throws DataAccessException {
-    return iterate(entityClass, entityQueryFactories.createQuery(example));
+    return iterateByExample(entityClass, example, false);
+  }
+
+  private <T> EntityIterator<T> iterateByExample(Class<T> entityClass, Object example, boolean limitToFirst) {
+    QueryStatement query = entityQueryFactories.createQuery(example);
+    LockOptions lockOptions = resolveLockOptions(example);
+    if (lockOptions == null && query != example) {
+      lockOptions = resolveLockOptions(query);
+    }
+    return iterate(entityClass, query, lockOptions, limitToFirst);
+  }
+
+  private static @Nullable LockOptions resolveLockOptions(@Nullable Object query) {
+    return query instanceof LockOptionsSource source ? source.lockOptions() : null;
   }
 
   @Override
   public <T> EntityIterator<T> iterate(Class<T> entityClass, @Nullable QueryStatement handler) throws DataAccessException {
+    return iterate(entityClass, handler, resolveLockOptions(handler), false);
+  }
+
+  private <T> EntityIterator<T> iterate(Class<T> entityClass, @Nullable QueryStatement handler,
+          @Nullable LockOptions lockOptions, boolean limitToFirst) {
+    if (lockOptions != null && handler instanceof FindByIdQuery) {
+      Assert.isTrue(lockOptions.waitPolicy() != LockWait.SKIP_LOCKED, "SKIP_LOCKED is not supported for lookup by ID");
+    }
     if (handler == null) {
       handler = NoConditionsQuery.instance;
     }
 
+    boolean lockingRead = lockOptions != null;
+    if (lockingRead && (!DataSourceUtils.isJdbcTransactionActive(dataSource)
+            || TransactionSynchronizationManager.isCurrentTransactionReadOnly())) {
+      throw new InvalidDataAccessApiUsageException("A locking read requires an active read-write JDBC transaction for this DataSource");
+    }
+
     EntityMetadata metadata = entityMetadataFactory.getEntityMetadata(entityClass);
-    String statement = handler.render(metadata).toStatementString(platform);
+    String statement = handler.render(new RenderContext(metadata, lockOptions, limitToFirst))
+            .toStatementString(platform);
 
     Connection con = DataSourceUtils.getConnection(dataSource);
     PreparedStatement stmt = null;
     try {
+      if (lockingRead && (con.getAutoCommit() || con.isReadOnly())) {
+        throw new InvalidDataAccessApiUsageException("A locking read requires a read-write connection with auto-commit disabled");
+      }
       stmt = prepareStatement(con, statement, false);
       handler.setParameter(metadata, stmt);
 
@@ -1365,11 +1397,27 @@ public class DefaultEntityManager implements EntityManager {
     return defaultUpdateStrategy;
   }
 
+  /**
+   * Prepare a statement and apply the remaining JDBC transaction timeout, if set.
+   *
+   * @param connection the connection on which to prepare the statement
+   * @param sql the SQL statement to prepare
+   * @param autoGenerateId whether to request generated keys
+   * @return the prepared statement, with SQL logging enabled when configured
+   * @throws SQLException if statement preparation or timeout configuration fails
+   */
   protected PreparedStatement prepareStatement(Connection connection, String sql, boolean autoGenerateId) throws SQLException {
     PreparedStatement statement = autoGenerateId
             ? connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)
             : connection.prepareStatement(sql);
-    return LoggingPreparedStatement.wrap(statement, stmtLogger);
+    try {
+      DataSourceUtils.applyTransactionTimeout(statement, dataSource);
+      return LoggingPreparedStatement.wrap(statement, stmtLogger);
+    }
+    catch (SQLException | RuntimeException | Error ex) {
+      repositoryManager.closeResource(statement, sql, ex);
+      throw ex;
+    }
   }
 
   private DataAccessException translateException(String task, @Nullable String sql, SQLException ex) {

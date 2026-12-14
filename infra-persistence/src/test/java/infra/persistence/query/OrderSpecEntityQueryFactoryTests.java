@@ -25,6 +25,7 @@ import infra.jdbc.model.UserModel;
 import infra.persistence.DefaultEntityMetadataFactory;
 import infra.persistence.EntityMetadata;
 import infra.persistence.platform.Platform;
+import infra.persistence.query.QueryStatement.RenderContext;
 import infra.persistence.sql.OrderSpec;
 import infra.persistence.sql.Restriction;
 
@@ -43,7 +44,7 @@ class OrderSpecEntityQueryFactoryTests {
 
     assertThat(factories.getFactories()).hasAtLeastOneElementOfType(OrderSpecEntityQueryFactory.class);
     QueryStatement query = factories.createQuery(spec);
-    assertThat(query.render(metadata).toStatementString(Platform.generic()))
+    assertThat(query.render(new RenderContext(metadata)).toStatementString(Platform.generic()))
             .endsWith("FROM t_user order by name ASC, id DESC")
             .doesNotContain(" WHERE ");
     PreparedStatement statement = mock(PreparedStatement.class);
@@ -71,7 +72,7 @@ class OrderSpecEntityQueryFactoryTests {
     OrderSpecEntityQueryFactory factory = new OrderSpecEntityQueryFactory();
     assertThat(factory.createQuery(new Object())).isNull();
     assertThat(factory.createCondition(null)).isNull();
-    assertThat(factory.createQuery(OrderSpec.empty()).render(metadata).toStatementString(Platform.generic()))
+    assertThat(factory.createQuery(OrderSpec.empty()).render(new RenderContext(metadata)).toStatementString(Platform.generic()))
             .endsWith("FROM t_user");
   }
 
@@ -79,7 +80,7 @@ class OrderSpecEntityQueryFactoryTests {
   void acceptsBuilder() {
     OrderSpecEntityQueryFactory factory = new OrderSpecEntityQueryFactory();
     QueryStatement query = factory.createQuery(OrderSpec.builder().asc("name"));
-    assertThat(query.render(metadata).toStatementString(Platform.generic()))
+    assertThat(query.render(new RenderContext(metadata)).toStatementString(Platform.generic()))
             .endsWith("order by name ASC");
   }
 

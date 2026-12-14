@@ -744,6 +744,9 @@ public interface EntityManager {
    * This method is typically used to retrieve a single entity based on a prototype or
    * example object containing matching criteria.
    *
+   * <p>An example implementing {@link LockOptionsSource} can request a locking
+   * read. When it does, this method limits the SQL result to one row.
+   *
    * <p>Example usage:
    * <pre>{@code
    * User exampleUser = new User();
@@ -788,6 +791,10 @@ public interface EntityManager {
    *
    * <p>If the query handler is {@code null}, the method will attempt to retrieve the first
    * entity without any specific filtering, which may result in an arbitrary match.
+   *
+   * <p>A statement implementing {@link LockOptionsSource} can request a locking
+   * read. Its SQL limit is capped at one, leaving any offset unchanged. Supply
+   * a stable ordering when the choice of row matters.
    *
    * @param <T> the type of the entity to be retrieved
    * @param entityClass the class object representing the type of entity to search for
@@ -1864,6 +1871,9 @@ public interface EntityManager {
    * which is useful for processing large datasets without loading all records
    * into memory at once.
    *
+   * <p>An example implementing {@link LockOptionsSource} can request a locking
+   * read in the caller's transaction.
+   *
    * <p>Example usage:
    * <pre>{@code
    *   MyClass example = new MyClass();
@@ -1896,6 +1906,9 @@ public interface EntityManager {
    * Iterates over entities of the specified class using an optional query handler.
    * This method provides a way to traverse through entities in a structured manner,
    * allowing for custom query logic if needed.
+   *
+   * <p>A statement implementing {@link LockOptionsSource} can request a locking
+   * read in the caller's transaction.
    *
    * <p>Example usage:
    * <pre>{@code

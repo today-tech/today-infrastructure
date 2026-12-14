@@ -48,8 +48,19 @@ StringBuilder buf = new StringBuilder();
 Restrictions.append(platform, List.of(where), buf);   // " WHERE ..."
 ----
 
-「渲染 + 绑定」的契约由 `QueryStatement` 定义：`render` 返回 `StatementSequence`，
-`setParameter` 把值绑定到 `PreparedStatement`。`QueryCondition` 描述查询的条件部分：
+[[persistence-query-rendering]]
+== 查询渲染与参数绑定
+
+`QueryStatement.render` 接收 `QueryStatement.RenderContext` 并返回 `StatementSequence`。
+上下文包含目标实体元数据、已解析的锁选项和首行请求；`setParameter` 使用同一份元数据绑定 `PreparedStatement` 参数。
+
+`SimpleSelectQueryStatement` 在 `renderInternal` 之后应用锁选项；对于加锁的首行查询，将 SQL 行数上限收紧至一行，
+保留已有的更小上限和偏移量。自定义查询可返回任意 `StatementSequence` 实现，由该实现按传入的 `Platform` 生成 SQL，
+例如用 `Platform.getLockingReadClause` 渲染锁定子句。生成的 SQL 必须应用请求的锁选项，并遵守加锁首行查询的上限。
+如果无法满足要求，在 `render` 或 `toStatementString` 中抛出 `UnsupportedOperationException`。
+关于事务与用法，参见 xref:data-access/persistence/pessimistic-locking.adoc[悲观锁]。
+
+`QueryCondition` 描述查询的条件部分：
 `collectRestrictions` 收集 WHERE 条件、`appendWhereClause` 将条件渲染到缓冲区、
 `resolveOrderByClause` 解析排序、`setParameter` 绑定参数。内置实现有按主键查询、无条件查询、
 示例查询与 `Map` 查询等。
@@ -114,10 +125,11 @@ boolean noOrdering = spec.isEmpty();
 [[persistence-platform]]
 == 数据库平台
 
-`infra.persistence.platform.Platform` 抽象了数据库方言差异，默认实现为 `GenericPlatform`
-（ANSI SQL），MySQL / MariaDB 使用 `MySQLPlatform`。可按需覆盖：
+`infra.persistence.platform.Platform` 抽象了数据库方言差异。通用实现为 `GenericPlatform`（ANSI SQL），
+MySQL / MariaDB 使用 `MySQLPlatform`，PostgreSQL 使用 `PostgreSQLPlatform`。可按需覆盖：
 
 * `getForUpdateString()`：`FOR UPDATE` 片段。
+* `getLockingReadClause(LockOptions)`：按锁强度和冲突策略生成锁定子句；默认拒绝不支持的锁定读。
 * `getNoColumnsInsertString()`：无列插入的取值子句。
 * `getTruncateTableStatement(String)`：清空表语句。
 * `selectCountFrom(StringBuilder, String)`：计数语句。

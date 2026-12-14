@@ -19,6 +19,7 @@ package infra.jdbc.format;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.sql.PreparedStatement;
@@ -34,6 +35,7 @@ import java.util.TreeMap;
  *
  * <p>The wrapper is only installed when TRACE logging is enabled; otherwise
  * {@link #wrap} returns the original statement so the normal path has no overhead.
+ * The statement and result set proxies propagate driver exceptions unchanged.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
@@ -70,7 +72,7 @@ public final class LoggingPreparedStatement implements InvocationHandler {
   }
 
   @Override
-  public Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
+  public @Nullable Object invoke(Object proxy, Method method, @Nullable Object @Nullable [] args) throws Throwable {
     String name = method.getName();
     if (name.startsWith("set") && args != null && args.length >= 2 && args[0] instanceof Integer index) {
       parameters.put(index, "setNull".equals(name) ? null : args[1]);
@@ -82,7 +84,7 @@ public final class LoggingPreparedStatement implements InvocationHandler {
       logger.logParameters(parameters.values().toArray());
     }
 
-    Object result = method.invoke(delegate, args);
+    Object result = invokeTarget(method, delegate, args);
 
     if (result instanceof ResultSet resultSet && "executeQuery".equals(name)) {
       return wrapResultSet(resultSet);
@@ -102,7 +104,7 @@ public final class LoggingPreparedStatement implements InvocationHandler {
             (proxy, method, args) -> {
               String name = method.getName();
               if ("next".equals(name)) {
-                boolean next = (boolean) method.invoke(resultSet, args);
+                boolean next = resultSet.next();
                 if (next) {
                   if (total[0] == 0) {
                     logger.logOutcome("<==    Columns: " + columnLabels(resultSet));
@@ -115,8 +117,17 @@ public final class LoggingPreparedStatement implements InvocationHandler {
               if ("close".equals(name)) {
                 logger.logResult("Total", total[0]);
               }
-              return method.invoke(resultSet, args);
+              return invokeTarget(method, resultSet, args);
             });
+  }
+
+  private static @Nullable Object invokeTarget(Method method, Object target, @Nullable Object @Nullable [] args) throws Throwable {
+    try {
+      return method.invoke(target, args);
+    }
+    catch (InvocationTargetException ex) {
+      throw ex.getTargetException();
+    }
   }
 
   private static String columnLabels(ResultSet resultSet) throws Exception {

@@ -67,7 +67,7 @@ final class OrderSpecEntityQueryFactory implements EntityQueryFactory {
     }
 
     @Override
-    protected void renderInternal(EntityMetadata metadata, SimpleSelect select) {
+    protected void renderInternal(RenderContext context, SimpleSelect select) {
       select.orderBy(spec);
     }
 

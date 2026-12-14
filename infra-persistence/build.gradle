@@ -25,5 +25,6 @@ dependencies {
 
   testRuntimeOnly("ch.qos.logback:logback-classic")
   testRuntimeOnly("com.mysql:mysql-connector-j")
+  testRuntimeOnly("org.postgresql:postgresql")
 
 }

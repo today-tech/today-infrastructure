@@ -31,13 +31,13 @@ import javax.sql.DataSource;
 import infra.jdbc.CannotGetJdbcConnectionException;
 import infra.jdbc.core.JdbcTemplate;
 import infra.jdbc.support.JdbcTransactionManager;
-import infra.util.Assert;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.transaction.TransactionDefinition;
 import infra.transaction.support.SynchronizationInfo;
 import infra.transaction.support.TransactionSynchronization;
 import infra.transaction.support.TransactionSynchronizationManager;
+import infra.util.Assert;
 import infra.util.ExceptionUtils;
 
 /**
@@ -332,6 +332,27 @@ public abstract class DataSourceUtils {
     }
     ConnectionHolder conHolder = TransactionSynchronizationManager.getResource(dataSource);
     return (conHolder != null && connectionEquals(conHolder, con));
+  }
+
+  /**
+   * Determine whether the given DataSource has an active JDBC-managed
+   * transaction bound to the current thread. A connection bound only for
+   * synchronization does not qualify.
+   *
+   * @param dataSource the DataSource used to acquire connections
+   * @return whether an active JDBC transaction exists for this DataSource
+   * @see DataSourceTransactionManager
+   */
+  public static boolean isJdbcTransactionActive(DataSource dataSource) {
+    if (dataSource instanceof TransactionAwareDataSourceProxy proxy) {
+      DataSource target = proxy.getTargetDataSource();
+      if (target == null) {
+        return false;
+      }
+      dataSource = target;
+    }
+    Object resource = TransactionSynchronizationManager.getResource(dataSource);
+    return resource instanceof ConnectionHolder holder && holder.isTransactionActive();
   }
 
   /**

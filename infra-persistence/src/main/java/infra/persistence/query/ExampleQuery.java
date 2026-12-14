@@ -130,11 +130,11 @@ final class ExampleQuery extends SimpleSelectQueryStatement
   }
 
   @Override
-  protected void renderInternal(EntityMetadata metadata, SimpleSelect select) {
+  protected void renderInternal(RenderContext context, SimpleSelect select) {
     for (Condition condition : where()) {
       select.addRestriction(condition);
     }
-    select.orderBy(resolveOrderByClause(metadata));
+    select.orderBy(resolveOrderByClause(context.metadata()));
   }
 
   @Override

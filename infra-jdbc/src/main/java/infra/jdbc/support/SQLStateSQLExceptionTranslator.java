@@ -120,6 +120,11 @@ public class SQLStateSQLExceptionTranslator extends AbstractFallbackSQLException
       sqlState = getSqlState(sqlEx);
     }
 
+    // PostgreSQL lock_not_available and MySQL ER_LOCK_NOWAIT.
+    if ("55P03".equals(sqlState) || ("HY000".equals(sqlState) && sqlEx.getErrorCode() == 3572)) {
+      return new CannotAcquireLockException(buildMessage(task, sql, sqlEx), ex);
+    }
+
     // The actual SQL state check...
     if (sqlState != null && sqlState.length() >= 2) {
       String classCode = sqlState.substring(0, 2);

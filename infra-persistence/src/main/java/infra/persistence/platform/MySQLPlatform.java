@@ -18,6 +18,7 @@ package infra.persistence.platform;
 
 import org.jspecify.annotations.Nullable;
 
+import infra.persistence.LockOptions;
 import infra.persistence.sql.LogicalOperator;
 
 /**
@@ -41,6 +42,33 @@ import infra.persistence.sql.LogicalOperator;
  * @since 1.0
  */
 public class MySQLPlatform extends Platform {
+
+  private final boolean lockingReadsSupported;
+
+  /**
+   * Create a MySQL platform. Locking reads require MySQL 8 or later with InnoDB tables.
+   */
+  public MySQLPlatform() {
+    this(true);
+  }
+
+  MySQLPlatform(boolean lockingReadsSupported) {
+    this.lockingReadsSupported = lockingReadsSupported;
+  }
+
+  /**
+   * {@inheritDoc}
+   *
+   * <p>Supports MySQL 8+ with InnoDB tables. MariaDB shares the general SQL
+   * rendering rules but is not supported by this locking interface.
+   */
+  @Override
+  public String getLockingReadClause(LockOptions options) {
+    if (!lockingReadsSupported) {
+      return super.getLockingReadClause(options);
+    }
+    return renderLockingReadClause(options);
+  }
 
   /**
    * {@inheritDoc}

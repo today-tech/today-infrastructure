@@ -1,0 +1,106 @@
+[[persistence-pessimistic-locking]]
+= 悲观锁
+
+悲观锁在读取时请求数据库加锁，适合先读后改、并发领取任务等场景。锁在持锁事务提交或回滚时释放；
+关闭结果集或 `EntityIterator` 不会释放事务锁。xref:data-access/persistence/version.adoc[乐观锁]则在更新时校验版本。
+
+== 锁强度与冲突策略
+
+内置方言支持 *MySQL 8.0 及以上（InnoDB）* 和 *PostgreSQL 9.5 及以上*。两者都支持
+`LockMode.UPDATE`（`FOR UPDATE`）和 `LockMode.SHARE`（`FOR SHARE`），可与下列任一 `LockWait` 组合：
+
+[%header,cols="1,3"]
+|===
+|冲突策略 |遇到冲突的行锁时
+
+|`DEFAULT`
+|使用数据库默认行为，包括数据库配置的锁等待超时。`LockOptions.FOR_UPDATE` 使用此策略。
+
+|`NOWAIT`
+|立即报错。默认 JDBC 异常翻译器将这两个方言的锁冲突翻译为 `CannotAcquireLockException`。
+
+|`SKIP_LOCKED`
+|跳过无法立即加锁的行。适合并发领取任务；查询为空也可能只是候选行暂时都被锁住。
+|===
+
+`NOWAIT` 和 `SKIP_LOCKED` 只控制行锁冲突，获取表锁等其他资源仍可能等待。
+`LockOptions` 不支持指定等待时长或用 `OF` 指定锁目标。不支持锁定读的内置方言（包括 MariaDB）会抛出
+`UnsupportedOperationException`。
+
+== 在事务中读取并更新
+
+`find`、`findFirst`、`findUnique` 和 `iterate` 从实现了 `LockOptionsSource` 的示例对象或 `QueryStatement`
+取得选项。示例对象返回的非空选项优先，否则使用生成的查询提供的选项。如果选项存放在示例对象的映射属性中，
+用 `@Transient` 将其排除在筛选条件之外。`count`、`page`、`slice`、`scroll` 和写操作不使用这些选项。
+
+锁定读必须在同一数据源的活跃读写 JDBC 事务中执行，连接须关闭自动提交。事务不满足要求时，框架抛出
+`InvalidDataAccessApiUsageException`。读取和依赖该结果的写入应放在同一个事务内，使用 `iterate` 时也应在事务内消费并关闭迭代器。
+事务配置见 xref:data-access/transaction.adoc[事务管理]。
+
+`findById(Class, id)` 不接收锁选项。需要按主键加锁时，可以继承 `FindByIdQuery`，并用 `findFirst` 执行。
+例如，假设 `Job` 映射了 `long` 类型的主键 `id` 和字符串属性 `state`：
+
+[source,java]
+----
+final class FindJobForUpdate extends FindByIdQuery implements LockOptionsSource {
+
+  FindJobForUpdate(long id) {
+    super(id);
+  }
+
+  @Override
+  public LockOptions lockOptions() {
+    return LockOptions.FOR_UPDATE_NOWAIT;
+  }
+}
+----
+
+[source,java]
+----
+var transaction = new TransactionTemplate(repositoryManager.getTransactionManager());
+transaction.executeWithoutResult(status -> {
+  Job job = entityManager.findFirst(Job.class, new FindJobForUpdate(42L));
+  if (job != null && "READY".equals(job.state)) {
+    job.state = "RUNNING";
+    entityManager.updateById(job);
+  }
+});
+----
+
+`FindByIdQuery` 及其子类使用 `SKIP_LOCKED` 时会抛出 `IllegalArgumentException`，以免把暂时无法加锁的记录当作不存在。
+并发领取队列任务时，可以改用按照主键排序的示例查询：
+
+[source,java]
+----
+@EntityRef(Job.class)
+final class ReadyJobs implements LockOptionsSource, OrderSpecSource {
+
+  public final String state = "READY";
+
+  @Override
+  public LockOptions lockOptions() {
+    return new LockOptions(LockMode.UPDATE, LockWait.SKIP_LOCKED);
+  }
+
+  @Override
+  public OrderSpec orderSpec() {
+    return OrderSpec.asc("id");
+  }
+}
+----
+
+在上面的事务块中改用 `entityManager.findFirst(Job.class, new ReadyJobs())` 即可领取当前能锁定的首条待处理任务。
+加锁的 `findFirst` 将 SQL 返回行数上限收紧为一行，保留已有的零行上限和偏移量；实际锁范围仍由数据库决定，可能包括被偏移量跳过的行或扫描的索引范围。
+
+== 等待超时与重试
+
+设置事务超时时，框架将剩余时间传给 JDBC 语句的 `setQueryTimeout`，用于限制语句执行时间。
+数据库侧的锁等待可通过 PostgreSQL 的 `lock_timeout` 或 MySQL 的 `innodb_lock_wait_timeout` 单独限制。
+这两类超时都不用于设置已取得的锁的持有时长。
+
+应用应在事务边界处理锁冲突和超时；如需重试，先结束失败的事务，再在新事务中重新执行读改写。JDBC 语句超时通常译为
+`QueryTimeoutException`。在 MySQL 8.4.10、Connector/J 26.10.0 和 HikariCP 5.1.0 的实测组合中，
+JDBC 语句超时会触发连接淘汰；随后回滚失败时，调用方收到 `TransactionSystemException`，原始
+`QueryTimeoutException` 可从 `getApplicationException()` 取得。让 InnoDB 锁等待超时先触发时，该组合返回 `CannotAcquireLockException`。
+
+自定义 `QueryStatement` 如何应用锁选项，见 xref:data-access/persistence/sql.adoc#persistence-query-rendering[查询渲染与参数绑定]。

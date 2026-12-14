@@ -29,6 +29,7 @@ import infra.persistence.annotation.OR;
 import infra.persistence.annotation.Trim;
 import infra.persistence.annotation.Where;
 import infra.persistence.platform.GenericPlatform;
+import infra.persistence.query.QueryStatement.RenderContext;
 import infra.persistence.sql.Restriction;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,7 +57,7 @@ class WhereAnnotationTests {
     StringBuilder sqlBuffer = new StringBuilder();
     exampleQuery.appendWhereClause(new GenericPlatform(), userModelMetadata, sqlBuffer);
 
-    String statementString = exampleQuery.render(userModelMetadata)
+    String statementString = exampleQuery.render(new RenderContext(userModelMetadata))
             .toStatementString(new GenericPlatform());
 
     System.out.println(sqlBuffer);

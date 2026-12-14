@@ -21,6 +21,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import infra.persistence.LockMode;
+import infra.persistence.LockOptions;
+import infra.persistence.LockWait;
 import infra.persistence.Order;
 import infra.persistence.Pageable;
 import infra.persistence.platform.Platform;
@@ -85,6 +88,21 @@ class SimpleSelectTests {
             .isEqualTo("SELECT id FROM t_user order by id ASC LIMIT 10 OFFSET 20 for update");
     assertThat(select.setForUpdate(false).toStatementString(mysql))
             .isEqualTo("SELECT id FROM t_user order by id ASC LIMIT 10 OFFSET 20");
+  }
+
+  @Test
+  void lockOptionsReplaceForUpdateAndCanBeCleared() {
+    Platform mysql = Platform.mysql();
+    SimpleSelect select = new SimpleSelect("t_user").addColumn("id").limit(1).setForUpdate(true);
+    LockOptions options = new LockOptions(LockMode.SHARE, LockWait.NOWAIT);
+
+    select.setLockOptions(options);
+    assertThat(select.toStatementString(mysql)).isEqualTo("SELECT id FROM t_user LIMIT 1 for share nowait");
+    assertThat(select.setLockOptions(null).toStatementString(mysql)).isEqualTo("SELECT id FROM t_user LIMIT 1");
+    assertThat(select.setLockOptions(options).setForUpdate(true).toStatementString(platform))
+            .isEqualTo("SELECT id FROM t_user FETCH FIRST 1 ROWS ONLY for update");
+    assertThat(select.setLockOptions(options).setForUpdate(false).toStatementString(mysql))
+            .isEqualTo("SELECT id FROM t_user LIMIT 1");
   }
 
   @Test

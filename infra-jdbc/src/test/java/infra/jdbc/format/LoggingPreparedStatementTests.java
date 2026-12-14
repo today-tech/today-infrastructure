@@ -21,11 +21,13 @@ import org.junit.jupiter.api.Test;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
@@ -111,6 +113,33 @@ class LoggingPreparedStatementTests {
             "<==        Row: [1(Integer), TODAY(String)]",
             "<==        Row: [2(Integer), INFRA(String)]",
             "<== Total: 2");
+  }
+
+  @Test
+  void propagatesDriverExceptionFromStatementExecution() throws SQLException {
+    PreparedStatement delegate = mock(PreparedStatement.class);
+    var failure = new SQLException("Could not acquire row lock", "55P03");
+    given(delegate.executeQuery()).willThrow(failure);
+    PreparedStatement proxy = LoggingPreparedStatement.wrap(delegate, capturingLogger(new ArrayList<>(), new ArrayList<>()));
+
+    assertThatThrownBy(proxy::executeQuery).isSameAs(failure);
+  }
+
+  @Test
+  void propagatesDriverExceptionsFromResultSetIterationAndAccess() throws SQLException {
+    PreparedStatement delegate = mock(PreparedStatement.class);
+    ResultSet resultSet = mock(ResultSet.class);
+    var iterationFailure = new SQLException("Could not advance the result set");
+    var accessFailure = new SQLException("Could not read the column");
+    given(delegate.executeQuery()).willReturn(resultSet);
+    given(resultSet.next()).willThrow(iterationFailure);
+    given(resultSet.getInt(1)).willThrow(accessFailure);
+    PreparedStatement proxy = LoggingPreparedStatement.wrap(delegate, capturingLogger(new ArrayList<>(), new ArrayList<>()));
+
+    try (ResultSet result = proxy.executeQuery()) {
+      assertThatThrownBy(result::next).isSameAs(iterationFailure);
+      assertThatThrownBy(() -> result.getInt(1)).isSameAs(accessFailure);
+    }
   }
 
   @Test

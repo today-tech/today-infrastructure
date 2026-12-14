@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 
 import infra.persistence.Identifier;
+import infra.persistence.LockOptions;
 import infra.persistence.Order;
 import infra.persistence.Pageable;
 import infra.persistence.platform.Platform;
@@ -46,6 +47,8 @@ public class SimpleSelect implements StatementSequence {
   private @Nullable Integer offset;
 
   private boolean forUpdate;
+
+  private @Nullable LockOptions lockOptions;
 
   public SimpleSelect(String tableName) {
     this.tableName = Identifier.parse(tableName);
@@ -90,6 +93,17 @@ public class SimpleSelect implements StatementSequence {
     }
     this.limit = limit;
     return this;
+  }
+
+  /**
+   * Apply an upper bound to the row limit, preserving a lower limit and the offset.
+   *
+   * @param maxRows the non-negative upper bound
+   * @return this select
+   * @throws IllegalArgumentException if the upper bound is negative
+   */
+  public SimpleSelect capLimit(int maxRows) {
+    return limit(this.limit == null ? maxRows : Math.min(this.limit, maxRows));
   }
 
   /**
@@ -255,13 +269,28 @@ public class SimpleSelect implements StatementSequence {
   }
 
   /**
-   * Control whether to append the platform's {@code FOR UPDATE} clause.
+   * Replace any configured lock options with the platform's legacy
+   * {@code FOR UPDATE} behavior, or disable locking.
    *
    * @param forUpdate whether to lock the selected rows for update
    * @return this select
    */
   public SimpleSelect setForUpdate(boolean forUpdate) {
     this.forUpdate = forUpdate;
+    this.lockOptions = null;
+    return this;
+  }
+
+  /**
+   * Configure the lock for this select, replacing the legacy
+   * {@link #setForUpdate(boolean)} setting.
+   *
+   * @param lockOptions the requested lock, or {@code null} to disable locking
+   * @return this select
+   */
+  public SimpleSelect setLockOptions(@Nullable LockOptions lockOptions) {
+    this.lockOptions = lockOptions;
+    this.forUpdate = false;
     return this;
   }
 
@@ -285,7 +314,10 @@ public class SimpleSelect implements StatementSequence {
 
     platform.appendPagination(buf, limit, offset);
 
-    if (forUpdate) {
+    if (lockOptions != null) {
+      buf.append(platform.getLockingReadClause(lockOptions));
+    }
+    else if (forUpdate) {
       buf.append(platform.getForUpdateString());
     }
     return buf.toString();

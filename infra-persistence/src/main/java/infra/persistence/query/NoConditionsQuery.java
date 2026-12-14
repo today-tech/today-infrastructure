@@ -37,8 +37,8 @@ public final class NoConditionsQuery extends SimpleSelectQueryStatement implemen
   public static final NoConditionsQuery instance = new NoConditionsQuery();
 
   @Override
-  protected void renderInternal(EntityMetadata metadata, SimpleSelect select) {
-    select.orderBy(resolveOrderByClause(metadata));
+  protected void renderInternal(RenderContext context, SimpleSelect select) {
+    select.orderBy(resolveOrderByClause(context.metadata()));
   }
 
   @Override

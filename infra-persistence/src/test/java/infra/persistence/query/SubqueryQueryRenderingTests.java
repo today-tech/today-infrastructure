@@ -38,6 +38,7 @@ import infra.persistence.annotation.Table;
 import infra.persistence.annotation.Where;
 import infra.persistence.annotation.WhereIsNull;
 import infra.persistence.platform.Platform;
+import infra.persistence.query.QueryStatement.RenderContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -95,7 +96,7 @@ class SubqueryQueryRenderingTests {
   void innerOperatorRendersAndBinds() throws Exception {
     QueryStatement query = queryFactory.createQuery(new InnerOperatorQuery(42L));
 
-    assertThat(query.render(labelMetadata).toStatementString(generic))
+    assertThat(query.render(new RenderContext(labelMetadata)).toStatementString(generic))
             .contains("WHERE id IN (SELECT label_id FROM article_label WHERE article_id >= ?)");
 
     PreparedStatement statement = mock(PreparedStatement.class);
@@ -162,7 +163,7 @@ class SubqueryQueryRenderingTests {
   void mysqlQuotesRecursivelyQuotedIdentifiers() {
     QueryStatement query = queryFactory.createQuery(new QuotedQuery(42L));
 
-    assertThat(query.render(labelMetadata).toStatementString(Platform.mysql()))
+    assertThat(query.render(new RenderContext(labelMetadata)).toStatementString(Platform.mysql()))
             .contains("WHERE `code` IN (SELECT label_id FROM `article_label` WHERE `article_id` = ?)");
   }
 
@@ -181,7 +182,7 @@ class SubqueryQueryRenderingTests {
     String value = "42' OR '1'='1";
     QueryStatement query = queryFactory.createQuery(new StringValueQuery(value));
 
-    String sql = query.render(labelMetadata).toStatementString(generic);
+    String sql = query.render(new RenderContext(labelMetadata)).toStatementString(generic);
 
     assertThat(sql).contains("WHERE id IN (SELECT label_id FROM article_label WHERE article_id = ?)");
     assertThat(sql).doesNotContain(value);
@@ -252,7 +253,7 @@ class SubqueryQueryRenderingTests {
 
   private String render(Object example) {
     QueryStatement query = queryFactory.createQuery(example);
-    String statement = query.render(labelMetadata).toStatementString(generic);
+    String statement = query.render(new RenderContext(labelMetadata)).toStatementString(generic);
     int where = statement.indexOf("WHERE ");
     assertThat(where).as("no WHERE clause in: %s", statement).isGreaterThanOrEqualTo(0);
     return statement.substring(where);

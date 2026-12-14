@@ -25,8 +25,12 @@ import java.sql.SQLException;
 import javax.sql.DataSource;
 
 import infra.jdbc.config.DatabaseDriver;
+import infra.persistence.LockMode;
+import infra.persistence.LockOptions;
+import infra.persistence.LockWait;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 
@@ -44,7 +48,6 @@ class PlatformTests {
   @Test
   void fallsBackToGenericForUnsupportedProduct() {
     assertThat(Platform.forDatabaseProductName("H2")).isInstanceOf(GenericPlatform.class);
-    assertThat(Platform.forDatabaseProductName("PostgreSQL")).isInstanceOf(GenericPlatform.class);
     assertThat(Platform.forDatabaseProductName(null)).isInstanceOf(GenericPlatform.class);
   }
 
@@ -52,7 +55,7 @@ class PlatformTests {
   void resolvesByDriver() {
     assertThat(Platform.forDriver(DatabaseDriver.MYSQL)).isInstanceOf(MySQLPlatform.class);
     assertThat(Platform.forDriver(DatabaseDriver.MARIADB)).isInstanceOf(MySQLPlatform.class);
-    assertThat(Platform.forDriver(DatabaseDriver.POSTGRESQL)).isInstanceOf(GenericPlatform.class);
+    assertThat(Platform.forDriver(DatabaseDriver.POSTGRESQL)).isInstanceOf(PostgreSQLPlatform.class);
     assertThat(Platform.forDriver(DatabaseDriver.UNKNOWN)).isInstanceOf(GenericPlatform.class);
   }
 
@@ -80,6 +83,50 @@ class PlatformTests {
   @Test
   void handlesNullDataSource() {
     assertThat(Platform.forDataSource(null)).isInstanceOf(GenericPlatform.class);
+  }
+
+  @Test
+  void mysqlLockingReadUsesDatabaseProductAndVersion() throws SQLException {
+    DatabaseMetaData database = mock(DatabaseMetaData.class);
+    LockOptions options = new LockOptions(LockMode.SHARE, LockWait.SKIP_LOCKED);
+
+    given(database.getDatabaseProductName()).willReturn("MySQL");
+    given(database.getDatabaseMajorVersion()).willReturn(5);
+    given(database.getDatabaseProductVersion()).willReturn("5.7.44");
+    Platform legacy = Platform.forDatabaseMetaData(database);
+    assertThatExceptionOfType(UnsupportedOperationException.class)
+            .isThrownBy(() -> legacy.getLockingReadClause(options));
+
+    given(database.getDatabaseMajorVersion()).willReturn(8);
+    given(database.getDatabaseProductVersion()).willReturn("8.4.10");
+    Platform mysql = Platform.forDatabaseMetaData(database);
+    assertThat(mysql.getLockingReadClause(options)).isEqualTo(" for share skip locked");
+
+    given(database.getDatabaseProductVersion()).willReturn("10.11.6-MariaDB");
+    Platform mariaDbReportingMySql = Platform.forDatabaseMetaData(database);
+    assertThatExceptionOfType(UnsupportedOperationException.class)
+            .isThrownBy(() -> mariaDbReportingMySql.getLockingReadClause(options));
+    assertThatExceptionOfType(UnsupportedOperationException.class)
+            .isThrownBy(() -> Platform.forDriver(DatabaseDriver.MARIADB).getLockingReadClause(options));
+  }
+
+  @Test
+  void postgresLockingReadUsesDatabaseProductAndVersion() throws SQLException {
+    DatabaseMetaData database = mock(DatabaseMetaData.class);
+    LockOptions options = new LockOptions(LockMode.UPDATE, LockWait.NOWAIT);
+    given(database.getDatabaseProductName()).willReturn("PostgreSQL");
+    given(database.getDatabaseMajorVersion()).willReturn(9);
+    given(database.getDatabaseMinorVersion()).willReturn(4);
+    Platform platform = Platform.forDatabaseMetaData(database);
+
+    assertThat(platform).isInstanceOf(PostgreSQLPlatform.class);
+    assertThatExceptionOfType(UnsupportedOperationException.class)
+            .isThrownBy(() -> platform.getLockingReadClause(options));
+
+    given(database.getDatabaseMinorVersion()).willReturn(5);
+    assertThat(Platform.forDatabaseMetaData(database).getLockingReadClause(options)).isEqualTo(" for update nowait");
+    assertThatExceptionOfType(UnsupportedOperationException.class)
+            .isThrownBy(() -> Platform.generic().getLockingReadClause(options));
   }
 
 }

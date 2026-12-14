@@ -30,6 +30,7 @@ import infra.jdbc.support.MetaDataAccessException;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.persistence.Identifier;
+import infra.persistence.LockOptions;
 import infra.persistence.sql.ANSIJoinFragment;
 import infra.persistence.sql.JoinFragment;
 import infra.persistence.sql.LogicalOperator;
@@ -42,8 +43,9 @@ import infra.util.StringUtils;
  * <p>A {@code Platform} is consulted while an SQL statement is rendered to text,
  * most importantly to {@linkplain #toQuotedIdentifier(String) quote identifiers}
  * with the characters the target database expects. Concrete platforms live in
- * this package, for example {@link GenericPlatform} for ANSI SQL and
- * {@link MySQLPlatform} for MySQL and MariaDB.
+ * this package, for example {@link GenericPlatform} for ANSI SQL,
+ * {@link MySQLPlatform} for MySQL and MariaDB, and {@link PostgreSQLPlatform}
+ * for PostgreSQL.
  *
  * <p>Platforms carry no mutable state, so a single instance may be shared. The
  * static factory methods return ready-to-use instances: use
@@ -199,6 +201,34 @@ public abstract class Platform {
   }
 
   /**
+   * Resolve the suffix for a locking read supported by this platform.
+   * The default implementation rejects locking reads.
+   *
+   * @param options the requested lock strength and wait behavior
+   * @return the SQL locking clause with a leading space
+   * @throws UnsupportedOperationException if the requested lock cannot be rendered
+   */
+  public String getLockingReadClause(LockOptions options) {
+    throw new UnsupportedOperationException("Locking read %s is not supported by %s"
+            .formatted(options, getClass().getSimpleName()));
+  }
+
+  /**
+   * Render the locking suffix shared by PostgreSQL and MySQL after checking support.
+   */
+  protected String renderLockingReadClause(LockOptions options) {
+    String clause = switch (options.mode()) {
+      case UPDATE -> getForUpdateString();
+      case SHARE -> " for share";
+    };
+    return switch (options.waitPolicy()) {
+      case DEFAULT -> clause;
+      case NOWAIT -> clause + " nowait";
+      case SKIP_LOCKED -> clause + " skip locked";
+    };
+  }
+
+  /**
    * Return the fragment used by an insert statement that specifies no columns.
    *
    * <p>The default is {@code "VALUES ( )"}. Databases requiring a different form
@@ -301,7 +331,9 @@ public abstract class Platform {
   }
 
   /**
-   * Return the MySQL platform, also used for MariaDB.
+   * Return the MySQL platform. For locking reads, this factory assumes
+   * MySQL 8 or later with InnoDB tables. Use {@link #forDataSource(DataSource)}
+   * to detect locking support from a live database.
    *
    * @return a new {@link MySQLPlatform}
    * @see MySQLPlatform
@@ -314,8 +346,8 @@ public abstract class Platform {
    * Select the platform for the database behind the given data source.
    *
    * <p>Reads the {@linkplain DatabaseMetaData#getDatabaseProductName() database
-   * product name} from the data source's JDBC metadata and resolves it through
-   * {@link #forDatabaseProductName(String)}. A {@code null} data source, or one
+   * product name} and, where needed, the server version from the data source's
+   * JDBC metadata. A {@code null} data source, or one
    * whose metadata cannot be obtained, yields the {@linkplain #generic() generic
    * platform} instead of failing.
    *
@@ -338,18 +370,28 @@ public abstract class Platform {
   }
 
   /**
-   * Select the platform matching the database described by the given JDBC
-   * metadata.
+   * Select the platform matching the given JDBC metadata. The returned platform
+   * retains any detected capabilities without retaining the metadata object.
    *
-   * @param metaData the database metadata to inspect
+   * @param metadata the database metadata to inspect
    * @return the matching platform; {@link GenericPlatform} when the product name
    * has no dedicated implementation
-   * @throws SQLException if the database product name cannot be read from the
-   * metadata
+   * @throws SQLException if the database product or version cannot be read
    * @see #forDatabaseProductName(String)
    */
-  public static Platform forDatabaseMetaData(DatabaseMetaData metaData) throws SQLException {
-    return forDatabaseProductName(metaData.getDatabaseProductName());
+  public static Platform forDatabaseMetaData(DatabaseMetaData metadata) throws SQLException {
+    DatabaseDriver driver = DatabaseDriver.fromProductName(metadata.getDatabaseProductName());
+    return switch (driver) {
+      case MYSQL -> {
+        String version = metadata.getDatabaseProductVersion();
+        yield new MySQLPlatform(metadata.getDatabaseMajorVersion() >= 8 && version != null && !version.contains("MariaDB"));
+      }
+      case POSTGRESQL -> {
+        int major = metadata.getDatabaseMajorVersion();
+        yield new PostgreSQLPlatform(major > 9 || (major == 9 && metadata.getDatabaseMinorVersion() >= 5));
+      }
+      default -> forDriver(driver);
+    };
   }
 
   /**
@@ -369,6 +411,8 @@ public abstract class Platform {
 
   /**
    * Select the platform matching the given database driver.
+   * MySQL and PostgreSQL are assumed to meet the minimum versions required
+   * for locking reads when only the driver is known.
    *
    * @param driver the database driver, never {@code null}
    * @return the matching platform, never {@code null}
@@ -377,7 +421,9 @@ public abstract class Platform {
    */
   public static Platform forDriver(DatabaseDriver driver) {
     return switch (driver) {
-      case MYSQL, MARIADB -> mysql();
+      case MYSQL -> mysql();
+      case MARIADB -> new MySQLPlatform(false);
+      case POSTGRESQL -> new PostgreSQLPlatform();
       default -> generic();
     };
   }

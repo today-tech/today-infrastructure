@@ -62,8 +62,8 @@ final class MapEntityQueryFactory implements EntityQueryFactory {
     }
 
     @Override
-    protected void renderInternal(EntityMetadata metadata, SimpleSelect select) {
-      collectRestrictions(metadata, select.restrictions);
+    protected void renderInternal(RenderContext context, SimpleSelect select) {
+      collectRestrictions(context.metadata(), select.restrictions);
     }
 
     @Override

@@ -55,7 +55,7 @@ public class QueryBuilder extends SimpleSelectQueryStatement implements QueryCon
   }
 
   @Override
-  protected void renderInternal(EntityMetadata metadata, SimpleSelect select) {
+  protected void renderInternal(RenderContext context, SimpleSelect select) {
     select.restrictions.addAll(restrictions);
   }
 

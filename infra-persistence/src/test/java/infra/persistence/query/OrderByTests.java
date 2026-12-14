@@ -33,6 +33,7 @@ import infra.persistence.annotation.OrderBy;
 import infra.persistence.annotation.OrderByClause;
 import infra.persistence.annotation.Table;
 import infra.persistence.platform.Platform;
+import infra.persistence.query.QueryStatement.RenderContext;
 import infra.persistence.sql.OrderSpec;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -57,7 +58,7 @@ class OrderByTests {
     example.name = "n";
 
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadataFactory.getEntityMetadata(OrderByModel.class));
+    query.render(new RenderContext(metadataFactory.getEntityMetadata(OrderByModel.class)));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadataFactory.getEntityMetadata(OrderByModel.class));
     assertThat(orderSpec).isNotNull();
@@ -72,7 +73,7 @@ class OrderByTests {
 
     EntityMetadata metadata = metadataFactory.getEntityMetadata(DescOrderByModel.class);
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadata);
+    query.render(new RenderContext(metadata));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadata);
     assertThat(orderSpec).isNotNull();
@@ -86,7 +87,7 @@ class OrderByTests {
     example.age = 10;
 
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    String sql = query.render(metadataFactory.getEntityMetadata(DescOrderByModel.class))
+    String sql = query.render(new RenderContext(metadataFactory.getEntityMetadata(DescOrderByModel.class)))
             .toStatementString(Platform.generic());
 
     assertThat(sql).containsIgnoringCase("order by age DESC");
@@ -99,7 +100,7 @@ class OrderByTests {
 
     EntityMetadata metadata = metadataFactory.getEntityMetadata(NoOrderByModel.class);
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadata);
+    query.render(new RenderContext(metadata));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadata);
     assertThat(orderSpec).isNotNull();
@@ -113,7 +114,7 @@ class OrderByTests {
 
     EntityMetadata metadata = metadataFactory.getEntityMetadata(PrecedenceModel.class);
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadata);
+    query.render(new RenderContext(metadata));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadata);
     assertThat(orderSpec).isNotNull();
@@ -128,7 +129,7 @@ class OrderByTests {
 
     EntityMetadata metadata = metadataFactory.getEntityMetadata(MetaOrderByModel.class);
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadata);
+    query.render(new RenderContext(metadata));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadata);
     assertThat(orderSpec).isNotNull();
@@ -144,7 +145,7 @@ class OrderByTests {
 
     EntityMetadata metadata = metadataFactory.getEntityMetadata(OrderedModel.class);
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadata);
+    query.render(new RenderContext(metadata));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadata);
     assertThat(orderSpec).isNotNull();
@@ -159,7 +160,7 @@ class OrderByTests {
 
     EntityMetadata metadata = metadataFactory.getEntityMetadata(IdOrderByModel.class);
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadata);
+    query.render(new RenderContext(metadata));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadata);
     assertThat(orderSpec).isNotNull();
@@ -231,7 +232,7 @@ class OrderByTests {
 
     EntityMetadata metadata = metadataFactory.getEntityMetadata(GetterOrderByModel.class);
     ExampleQuery query = new ExampleQuery(metadataFactory, example, strategies);
-    query.render(metadata);
+    query.render(new RenderContext(metadata));
 
     OrderSpec orderSpec = query.resolveOrderByClause(metadata);
     assertThat(orderSpec).isNotNull();

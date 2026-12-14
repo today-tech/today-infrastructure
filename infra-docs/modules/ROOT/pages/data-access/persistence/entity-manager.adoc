@@ -112,6 +112,9 @@ entityManager.truncate(User.class);     // 清空整张表，保留表结构
 `scroll` 可直接接收 `QueryCondition`。两组方法也可通过各自的 `Object example` 重载转换示例对象，详见
 xref:data-access/persistence/query-by-example.adoc[查询条件与示例查询]。
 
+在读写事务中，可通过 `LockOptionsSource` 为 `find`、`findFirst`、`findUnique` 和 `iterate` 请求
+xref:data-access/persistence/pessimistic-locking.adoc[悲观锁]。
+
 [source,java,indent=0,subs="verbatim,quotes"]
 ----
 // 按主键查询

@@ -123,6 +123,17 @@ class SQLStateSQLExceptionTranslatorTests {
   }
 
   @Test
+  void translatePostgresLockNotAvailable() {
+    assertTranslation("55P03", CannotAcquireLockException.class);
+  }
+
+  @Test
+  void translateMySqlLockNowait() {
+    assertTranslation("HY000", 3572, CannotAcquireLockException.class);
+    assertTranslation("HY000", 0, null);
+  }
+
+  @Test
   void translateQueryTimeout() {
     assertTranslation("57014", QueryTimeoutException.class);
   }
