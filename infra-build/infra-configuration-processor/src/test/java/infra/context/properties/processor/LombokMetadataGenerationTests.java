@@ -47,6 +47,7 @@ class LombokMetadataGenerationTests extends AbstractMetadataGenerationTests {
   void lombokDataProperties() {
     ConfigurationMetadata metadata = compile(LombokSimpleDataProperties.class);
     assertSimpleLombokProperties(metadata, LombokSimpleDataProperties.class, "data");
+    assertThat(metadata).doesNotHave(Metadata.withProperty("data.defaults"));
   }
 
   @Test
