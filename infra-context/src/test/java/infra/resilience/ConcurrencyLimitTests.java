@@ -225,16 +225,29 @@ class ConcurrencyLimitTests {
   @Test
   void withPostProcessorForClassWithRejection() throws Exception {
     AnnotatedClassBeanWithRejection proxy = createProxy(AnnotatedClassBeanWithRejection.class);
-    try (RunningInvocation invocation = new RunningInvocation(proxy::concurrentOperation)) {
-      invocation.awaitEntry();
+    AnnotatedClassBeanWithRejection target = (AnnotatedClassBeanWithRejection) AopProxyUtils.getSingletonTarget(proxy);
+    ArrayList<CompletableFuture<?>> overrides = new ArrayList<>(4);
+    try (RunningInvocation first = new RunningInvocation(proxy::concurrentOperation);
+         RunningInvocation second = new RunningInvocation(proxy::otherOperation)) {
+      first.awaitEntry();
+      second.awaitEntry();
       assertThatExceptionOfType(InvocationRejectedException.class)
-              .isThrownBy(proxy::otherOperation)
-              .withMessageContaining("Concurrency limit reached: 1", AnnotatedClassBeanWithRejection.class.getName())
+              .isThrownBy(() -> proxy.concurrentOperation(() -> { }))
+              .withMessageContaining("Concurrency limit reached: 2", AnnotatedClassBeanWithRejection.class.getName())
               .extracting(InvocationRejectedException::getTarget).isSameAs(proxy);
-      assertThat(proxy.overrideOperation()).isEqualTo("override");
+      assertThatExceptionOfType(InvocationRejectedException.class)
+              .isThrownBy(() -> proxy.otherOperation(() -> { }))
+              .withMessageContaining("Concurrency limit reached: 2", AnnotatedClassBeanWithRejection.class.getName())
+              .extracting(InvocationRejectedException::getTarget).isSameAs(proxy);
+
+      for (int i = 0; i < 4; i++) {
+        overrides.add(CompletableFuture.runAsync(() -> assertThat(proxy.overrideOperation()).isEqualTo("override")));
+      }
     }
 
-    assertThat(proxy.otherOperation()).isEqualTo("completed");
+    CompletableFuture.allOf(overrides.toArray(new CompletableFuture<?>[0])).get(5, TimeUnit.SECONDS);
+    assertThat(target.current).hasValue(0);
+    assertThat(proxy.otherOperation(() -> { })).isEqualTo("completed");
   }
 
   @Test
@@ -575,20 +588,48 @@ class ConcurrencyLimitTests {
     }
   }
 
-  @ConcurrencyLimit(limit = 1, policy = REJECT)
+  @ConcurrencyLimit(limit = 2, policy = REJECT)
   static class AnnotatedClassBeanWithRejection {
 
+    final AtomicInteger current = new AtomicInteger();
+
+    final AtomicInteger currentOverride = new AtomicInteger();
+
     public void concurrentOperation(Runnable action) {
-      action.run();
+      invoke(action);
     }
 
-    public String otherOperation() {
+    public String otherOperation(Runnable action) {
+      invoke(action);
       return "completed";
     }
 
-    @ConcurrencyLimit(limit = 1, policy = REJECT)
+    private void invoke(Runnable action) {
+      int running = current.incrementAndGet();
+      try {
+        assertThat(running).isLessThanOrEqualTo(2);
+        action.run();
+      }
+      finally {
+        current.decrementAndGet();
+      }
+    }
+
+    @ConcurrencyLimit(1)
     public String overrideOperation() {
-      return "override";
+      int running = currentOverride.incrementAndGet();
+      try {
+        assertThat(running).isEqualTo(1);
+        Thread.sleep(100);
+        return "override";
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException(ex);
+      }
+      finally {
+        currentOverride.decrementAndGet();
+      }
     }
   }
 
