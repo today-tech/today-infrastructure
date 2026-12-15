@@ -210,7 +210,7 @@ public interface JdbcClient {
      *
      * @param jdbcIndex the JDBC-style index (starting with 1)
      * @param value the parameter value to bind
-     * @param sqlType the associated SQL type
+     * @param sqlType the associated SQL type as a {@link SQLType} instance
      * @return this statement specification (for chaining)
      * @see java.sql.PreparedStatement#setObject(int, Object, SQLType)
      */
@@ -245,7 +245,7 @@ public interface JdbcClient {
      *
      * @param name the parameter name
      * @param value the parameter value to bind
-     * @param sqlType the associated SQL type
+     * @param sqlType the associated SQL type as a {@link SQLType} instance
      * @return this statement specification (for chaining)
      * @see infra.jdbc.core.namedparam.MapSqlParameterSource#addValue(String, Object, SQLType)
      */
@@ -620,7 +620,7 @@ public interface JdbcClient {
      *
      * @param jdbcIndex the JDBC-style index (starting with 1)
      * @param value the parameter value to bind
-     * @param sqlType the associated SQL type
+     * @param sqlType the associated SQL type as a {@link SQLType} instance
      * @return this batch entry (for chaining)
      * @see StatementSpec#param(int, Object, SQLType)
      */
@@ -655,7 +655,7 @@ public interface JdbcClient {
      *
      * @param name the parameter name
      * @param value the parameter value to bind
-     * @param sqlType the associated SQL type
+     * @param sqlType the associated SQL type as a {@link SQLType} instance
      * @return this batch entry (for chaining)
      * @see StatementSpec#param(String, Object, SQLType)
      */

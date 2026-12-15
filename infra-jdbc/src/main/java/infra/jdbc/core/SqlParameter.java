@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import infra.util.Assert;
+import infra.jdbc.support.JdbcUtils;
 
 /**
  * Object to represent an SQL parameter definition.
@@ -71,7 +72,7 @@ public class SqlParameter {
    * @param sqlType the SQL type from an enum such as {@link java.sql.JDBCType}
    */
   public SqlParameter(SQLType sqlType) {
-    this(sqlType.getVendorTypeNumber());
+    this(JdbcUtils.asTypeNumber(sqlType));
   }
 
   /**
@@ -115,7 +116,7 @@ public class SqlParameter {
    * @param sqlType the SQL type from an enum such as {@link java.sql.JDBCType}
    */
   public SqlParameter(String name, SQLType sqlType) {
-    this(name, sqlType.getVendorTypeNumber());
+    this(name, JdbcUtils.asTypeNumber(sqlType));
   }
 
   /**

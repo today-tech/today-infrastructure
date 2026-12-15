@@ -75,6 +75,16 @@ import static org.mockito.Mockito.verify;
 public class JdbcUtilsTests {
 
   @Test
+  void convertsSqlTypeAndRejectsMissingVendorNumber() {
+    assertThat(JdbcUtils.asTypeNumber(java.sql.JDBCType.VARCHAR)).isEqualTo(java.sql.Types.VARCHAR);
+    java.sql.SQLType type = mock(java.sql.SQLType.class);
+    given(type.getVendorTypeNumber()).willReturn(null);
+    org.assertj.core.api.Assertions.assertThatIllegalArgumentException()
+            .isThrownBy(() -> JdbcUtils.asTypeNumber(type))
+            .withMessage("SQL type vendor number is required");
+  }
+
+  @Test
   public void commonDatabaseName() {
     assertThat(JdbcUtils.commonDatabaseName("Oracle")).isEqualTo("Oracle");
     assertThat(JdbcUtils.commonDatabaseName("DB2-for-Spring")).isEqualTo("DB2");
