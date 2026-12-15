@@ -1120,6 +1120,9 @@ public abstract class StringUtils {
    * Extract the filename extension from the given Java resource path, e.g.
    * "mypath/myfile.txt" -> "txt".
    *
+   * A leading dot in the final path segment also starts the extension:
+   * {@code my/path/.hidden} has the extension {@code hidden}.
+   *
    * @param path the file path (may be {@code null})
    * @return the extracted filename extension, or {@code null} if none
    */
@@ -1146,6 +1149,8 @@ public abstract class StringUtils {
   /**
    * Strip the filename extension from the given Java resource path,
    * e.g. "mypath/myfile.txt" -> "mypath/myfile".
+   * A leading dot in the final path segment also starts the extension, so
+   * {@code mypath/.hidden} becomes {@code mypath/}.
    *
    * @param path the file path
    * @return the path with stripped filename extension
