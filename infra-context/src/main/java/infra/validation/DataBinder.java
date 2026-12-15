@@ -323,6 +323,8 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    * binding through {@link #bind(PropertyValues)}. Constructor binding uses
    * the separate limit configured by {@link #setMaxNestedConstructorDepth(int)}.
    * <p>Default is {@link ConfigurablePropertyAccessor#DEFAULT_MAX_NESTED_PATH_DEPTH}.
+   * Subclasses may apply a lower default for specific purposes, for example
+   * {@code WebDataBinder} for web data binding.
    * The accessor backing {@link #getBindingResult()} uses the greater of the
    * configured limit and the accessor's default so validators can still
    * reference nested fields that were not supplied for binding.
