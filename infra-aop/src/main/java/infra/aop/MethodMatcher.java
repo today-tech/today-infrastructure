@@ -552,21 +552,3 @@ public interface MethodMatcher {
   }
 
 }
-
-/**
- * Extended interface for pre-filtering of union/intersection arrangements.
- *
- * @since 1.0
- */
-interface FilterableMethodMatcher extends MethodMatcher {
-
-  /**
-   * Return a filtered variant of this MethodMatcher for the
-   * given target class, if applicable.
-   *
-   * @param targetClass the target class to filter for
-   * @return a filtered MethodMatcher (can be this MethodMatcher as-is),
-   * or {@code null} if no applicable MethodMatcher remains
-   */
-  @Nullable MethodMatcher forTargetClass(Class<?> targetClass);
-}
