@@ -27,12 +27,10 @@ import org.reactivestreams.Publisher;
 import java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentMap;
 
 import infra.core.ResolvableType;
-import infra.core.codec.Decoder;
+import infra.core.codec.AbstractDecoder;
 import infra.core.codec.DecodingException;
 import infra.core.io.buffer.DataBuffer;
 import infra.core.io.buffer.DataBufferLimitException;
@@ -68,39 +66,55 @@ import reactor.core.publisher.Mono;
  * @see ProtobufJsonEncoder
  * @since 1.0
  */
-public class ProtobufJsonDecoder implements Decoder<Message> {
+public class ProtobufJsonDecoder extends AbstractDecoder<Message> {
 
-  /** The default max size for aggregating messages. */
-  protected static final int DEFAULT_MESSAGE_MAX_SIZE = 256 * 1024;
+  private static final MimeType[] DEFAULT_JSON_MIME_TYPES = {
+          MediaType.APPLICATION_JSON, new MediaType("application", "*+json") };
 
-  private static final List<MimeType> defaultMimeTypes = List.of(MediaType.APPLICATION_JSON,
-          new MediaType("application", "*+json"));
-
-  private static final ConcurrentMap<Class<?>, Method> methodCache = new ConcurrentReferenceHashMap<>();
+  private static final ConcurrentReferenceHashMap<Class<?>, Method> methodCache = new ConcurrentReferenceHashMap<>();
 
   private final JsonFormat.Parser parser;
 
-  private int maxMessageSize = DEFAULT_MESSAGE_MAX_SIZE;
+  private int maxMessageSize = 256 * 1024;
 
   /**
-   * Construct a new {@link ProtobufJsonDecoder} using a default {@link JsonFormat.Parser} instance.
+   * Construct a new {@link ProtobufJsonDecoder} using a default {@link JsonFormat.Parser}.
    */
   public ProtobufJsonDecoder() {
-    this(JsonFormat.parser());
+    this(JsonFormat.parser(), DEFAULT_JSON_MIME_TYPES);
   }
 
   /**
-   * Construct a new {@link ProtobufJsonDecoder} using the given {@link JsonFormat.Parser} instance.
+   * Construct a new {@link ProtobufJsonDecoder} using the given {@link JsonFormat.Parser}.
+   *
+   * @param parser the {@link JsonFormat.Parser} to use
    */
   public ProtobufJsonDecoder(JsonFormat.Parser parser) {
-    this.parser = parser;
+    this(parser, DEFAULT_JSON_MIME_TYPES);
   }
 
   /**
-   * Return the {@link #setMaxMessageSize configured} message size limit.
+   * Construct a new {@link ProtobufJsonDecoder} using a default {@link JsonFormat.Parser}
+   * and custom MIME types.
+   *
+   * @param supportedMimeTypes the custom MIME types to use
+   * @since 1.0
    */
-  public int getMaxMessageSize() {
-    return this.maxMessageSize;
+  public ProtobufJsonDecoder(MimeType... supportedMimeTypes) {
+    this(JsonFormat.parser(), supportedMimeTypes);
+  }
+
+  /**
+   * Construct a new {@link ProtobufJsonDecoder} using the given {@link JsonFormat.Parser}
+   * and custom MIME types.
+   *
+   * @param parser the {@link JsonFormat.Parser} to use
+   * @param supportedMimeTypes the custom MIME types to use
+   * @since 1.0
+   */
+  public ProtobufJsonDecoder(JsonFormat.Parser parser, MimeType... supportedMimeTypes) {
+    super(supportedMimeTypes.clone());
+    this.parser = parser;
   }
 
   /**
@@ -113,26 +127,16 @@ public class ProtobufJsonDecoder implements Decoder<Message> {
     this.maxMessageSize = maxMessageSize;
   }
 
+  /**
+   * Return the {@link #setMaxMessageSize configured} message size limit.
+   */
+  public int getMaxMessageSize() {
+    return this.maxMessageSize;
+  }
+
   @Override
   public boolean canDecode(ResolvableType elementType, @Nullable MimeType mimeType) {
-    return Message.class.isAssignableFrom(elementType.toClass()) && supportsMimeType(mimeType);
-  }
-
-  private static boolean supportsMimeType(@Nullable MimeType mimeType) {
-    if (mimeType == null) {
-      return false;
-    }
-    for (MimeType m : defaultMimeTypes) {
-      if (m.isCompatibleWith(mimeType)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  @Override
-  public List<MimeType> getDecodableMimeTypes() {
-    return defaultMimeTypes;
+    return Message.class.isAssignableFrom(elementType.toClass()) && super.canDecode(elementType, mimeType);
   }
 
   @Override
@@ -157,9 +161,17 @@ public class ProtobufJsonDecoder implements Decoder<Message> {
     }
   }
 
+  @Override
+  public Mono<Message> decodeToMono(Publisher<DataBuffer> inputStream, ResolvableType elementType,
+          @Nullable MimeType mimeType, @Nullable Map<String, Object> hints) {
+    return DataBufferUtils.join(inputStream, this.maxMessageSize)
+            .map(dataBuffer -> decode(dataBuffer, elementType, mimeType, hints))
+            .onErrorMap(DataBufferLimitException.class, exc -> new DecodingException("Could not decode JSON as Protobuf message", exc));
+  }
+
   /**
    * Create a new {@code Message.Builder} instance for the given class.
-   * <p>This method uses a ConcurrentHashMap for caching method lookups.
+   * <p>This method uses a {@link ConcurrentReferenceHashMap} for caching method lookups.
    */
   protected static Message.Builder getMessageBuilder(Class<?> clazz) throws Exception {
     Method method = methodCache.get(clazz);
@@ -168,14 +180,6 @@ public class ProtobufJsonDecoder implements Decoder<Message> {
       methodCache.put(clazz, method);
     }
     return (Message.Builder) method.invoke(clazz);
-  }
-
-  @Override
-  public Mono<Message> decodeToMono(Publisher<DataBuffer> inputStream, ResolvableType elementType,
-          @Nullable MimeType mimeType, @Nullable Map<String, Object> hints) {
-    return DataBufferUtils.join(inputStream, this.maxMessageSize)
-            .map(dataBuffer -> decode(dataBuffer, elementType, mimeType, hints))
-            .onErrorMap(DataBufferLimitException.class, exc -> new DecodingException("Could not decode JSON as Protobuf message", exc));
   }
 
 }
