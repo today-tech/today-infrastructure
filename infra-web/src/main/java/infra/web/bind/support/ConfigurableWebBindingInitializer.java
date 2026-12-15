@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 import infra.beans.PropertyEditorRegistrar;
 import infra.core.conversion.ConversionService;
+import infra.util.Assert;
 import infra.validation.BindingErrorProcessor;
 import infra.validation.DataBinder;
 import infra.validation.MessageCodesResolver;
@@ -46,6 +47,8 @@ import infra.web.bind.WebDataBinder;
 public class ConfigurableWebBindingInitializer implements WebBindingInitializer {
 
   private boolean autoGrowNestedPaths = true;
+
+  private @Nullable Integer maxNestedPathDepth;
 
   private boolean directFieldAccess = false;
 
@@ -86,6 +89,29 @@ public class ConfigurableWebBindingInitializer implements WebBindingInitializer 
    */
   public boolean isAutoGrowNestedPaths() {
     return this.autoGrowNestedPaths;
+  }
+
+  /**
+   * Configure the maximum depth of property paths supplied for web binding.
+   * By default, the binder retains its own limit, typically
+   * {@link WebDataBinder#DEFAULT_MAX_NESTED_PATH_DEPTH}.
+   *
+   * @param maxNestedPathDepth the non-negative maximum depth
+   * @see DataBinder#setMaxNestedPathDepth(int)
+   * @since 1.0
+   */
+  public void setMaxNestedPathDepth(int maxNestedPathDepth) {
+    Assert.isTrue(maxNestedPathDepth >= 0, "'maxNestedPathDepth' must not be negative");
+    this.maxNestedPathDepth = maxNestedPathDepth;
+  }
+
+  /**
+   * Return the configured property path depth or the default for web data binding.
+   *
+   * @since 1.0
+   */
+  public int getMaxNestedPathDepth() {
+    return this.maxNestedPathDepth != null ? this.maxNestedPathDepth : WebDataBinder.DEFAULT_MAX_NESTED_PATH_DEPTH;
   }
 
   /**
@@ -218,6 +244,9 @@ public class ConfigurableWebBindingInitializer implements WebBindingInitializer 
   @Override
   public void initBinder(WebDataBinder binder) {
     binder.setAutoGrowNestedPaths(autoGrowNestedPaths);
+    if (this.maxNestedPathDepth != null) {
+      binder.setMaxNestedPathDepth(this.maxNestedPathDepth);
+    }
     if (directFieldAccess) {
       binder.initDirectFieldAccess();
     }

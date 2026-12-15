@@ -35,6 +35,33 @@ import static org.mockito.Mockito.mock;
 class ConfigurableWebBindingInitializerTests {
 
   @Test
+  void defaultMaxNestedPathDepth() {
+    var initializer = new ConfigurableWebBindingInitializer();
+    var binder = new infra.web.bind.WebDataBinder(null);
+    assertThat(initializer.getMaxNestedPathDepth()).isEqualTo(infra.web.bind.WebDataBinder.DEFAULT_MAX_NESTED_PATH_DEPTH);
+    initializer.initBinder(binder);
+    assertThat(binder.getMaxNestedPathDepth()).isEqualTo(infra.web.bind.WebDataBinder.DEFAULT_MAX_NESTED_PATH_DEPTH);
+  }
+
+  @Test
+  void customMaxNestedPathDepth() {
+    var initializer = new ConfigurableWebBindingInitializer();
+    var binder = new infra.web.bind.WebDataBinder(null);
+    initializer.setMaxNestedPathDepth(42);
+    assertThat(initializer.getMaxNestedPathDepth()).isEqualTo(42);
+    initializer.initBinder(binder);
+    assertThat(binder.getMaxNestedPathDepth()).isEqualTo(42);
+  }
+
+  @Test
+  void negativeMaxNestedPathDepthIsRejected() {
+    var initializer = new ConfigurableWebBindingInitializer();
+    org.assertj.core.api.Assertions.assertThatIllegalArgumentException()
+            .isThrownBy(() -> initializer.setMaxNestedPathDepth(-1))
+            .withMessage("'maxNestedPathDepth' must not be negative");
+  }
+
+  @Test
   void defaultConstructorInitializesWithDefaultValues() {
     infra.web.bind.support.ConfigurableWebBindingInitializer initializer = new ConfigurableWebBindingInitializer();
 
