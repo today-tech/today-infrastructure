@@ -384,6 +384,44 @@ class ResponseEntityExceptionHandlerTests {
   }
 
   @Test
+  void nestingDepthExceededForModelAttributeWithinDispatcherHandler() throws Exception {
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerSingleton("controller", NestingDepthController.class);
+      context.registerSingleton("exceptionHandler", ProblemDetailExceptionHandler.class);
+      context.registerSingleton("exceptionHandlerAnnotationExceptionHandler", ExceptionHandlerAnnotationExceptionHandler.class);
+      context.registerBean("parameterResolvingRegistry", ParameterResolvingRegistry.class,
+              () -> ParameterResolvingRegistryFactory.create(context));
+      context.registerSingleton("returnValueHandlerManager", ReturnValueHandlerManager.class);
+      context.refresh();
+      ReturnValueHandlerManager manager = context.getBean(ReturnValueHandlerManager.class);
+      manager.setMessageConverters(List.of(new infra.http.converter.json.JacksonJsonHttpMessageConverter()));
+      manager.registerDefaultHandlers();
+
+      this.mockRequest.addHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+      this.mockRequest.addParameter("spouse.spouse.spouse.spouse.spouse.spouse.name", "test");
+      MockDispatcherHandler handler = new MockDispatcherHandler(context);
+      handler.start();
+      handler.service(this.mockRequest, this.mockResponse);
+
+      assertThat(this.mockResponse.getStatus()).isEqualTo(400);
+      assertThat(this.mockResponse.getContentType()).startsWith(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+      assertThat(this.mockResponse.getContentAsString()).contains("\"status\":400")
+              .contains("\"detail\":\"Nesting depth of request parameter exceeds the maximum\"");
+    }
+  }
+
+  @Controller
+  private static class NestingDepthController {
+    @RequestMapping("/")
+    public void handleRequest(infra.beans.testfixture.beans.TestBean bean) {
+    }
+  }
+
+  @ControllerAdvice
+  private static class ProblemDetailExceptionHandler extends ResponseEntityExceptionHandler {
+  }
+
+  @Test
   void controllerAdviceWithNestedExceptionWithinDispatcherHandler() throws Exception {
     AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
     ctx.registerSingleton("controller", NestedExceptionThrowingController.class);

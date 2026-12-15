@@ -65,6 +65,48 @@ import static org.mockito.Mockito.verify;
  */
 class ModelAttributeMethodProcessorTests {
 
+  @Test
+  void resolveArgumentWithNestingDepthExceededForPropertyBinding() {
+    MockRequest mockRequest = new MockRequest();
+    mockRequest.addParameter("spouse.spouse.spouse.spouse.spouse.spouse.name", "test");
+    MockServerHttpExchange exchange = new MockServerHttpExchange(mockRequest);
+    BindingContext.set(exchange, new BindingContext());
+
+    assertThatExceptionOfType(infra.web.bind.RequestBindingException.class)
+            .isThrownBy(() -> this.processor.resolveArgument(exchange, this.paramModelAttr))
+            .withMessage("Nesting depth of request parameter exceeds the maximum")
+            .withCauseExactlyInstanceOf(infra.beans.PropertyPathDepthExceededException.class)
+            .satisfies(ex -> {
+              assertThat(ex.getStatusCode()).isEqualTo(infra.http.HttpStatus.BAD_REQUEST);
+              assertThat(ex.getBody().getDetail()).isEqualTo("Nesting depth of request parameter exceeds the maximum");
+            });
+  }
+
+  @Test
+  void resolveArgumentWithNestingDepthExceededForConstructorBinding() throws Exception {
+    Method method = getClass().getDeclaredMethod("depthNode", DepthNode.class);
+    var parameter = new HandlerParameter(new SynthesizingMethodParameter(method, 0));
+    MockRequest mockRequest = new MockRequest();
+    mockRequest.addParameter("next.value", "test");
+    MockServerHttpExchange exchange = new MockServerHttpExchange(mockRequest);
+    BindingContext.set(exchange, new BindingContext(binder -> binder.setMaxNestedConstructorDepth(0)));
+
+    assertThatExceptionOfType(infra.web.bind.RequestBindingException.class)
+            .isThrownBy(() -> new ModelAttributeMethodProcessor(true).resolveArgument(exchange, parameter))
+            .withMessage("Nesting depth of request parameter exceeds the maximum")
+            .withCauseExactlyInstanceOf(infra.beans.BeanInstantiationException.class)
+            .satisfies(ex -> {
+              assertThat(ex.getStatusCode()).isEqualTo(infra.http.HttpStatus.BAD_REQUEST);
+              assertThat(ex.getBody().getDetail()).isEqualTo("Nesting depth of request parameter exceeds the maximum");
+            });
+  }
+
+  void depthNode(DepthNode node) {
+  }
+
+  record DepthNode(@Nullable DepthNode next, @Nullable String value) {
+  }
+
   private MockServerHttpExchange request;
 
   private BindingContext container;
