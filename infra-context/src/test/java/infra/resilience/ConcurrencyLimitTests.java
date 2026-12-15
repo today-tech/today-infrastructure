@@ -120,7 +120,8 @@ class ConcurrencyLimitTests {
       futures.add(CompletableFuture.runAsync(proxy::unboundedConcurrency));
     }
     CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-    assertThat(target.current).hasValue(10);
+    assertThat(target.current).hasValue(0);
+    assertThat(target.completedInvocations).hasValue(10);
   }
 
   @Test
@@ -152,14 +153,21 @@ class ConcurrencyLimitTests {
   @Test
   void withPostProcessorForMethodWithRejection() throws Exception {
     AnnotatedMethodBean proxy = createProxy(AnnotatedMethodBean.class);
-    try (RunningInvocation invocation = new RunningInvocation(proxy::rejectingOperation)) {
-      invocation.awaitEntry();
-      assertThatExceptionOfType(InvocationRejectedException.class)
-              .isThrownBy(() -> proxy.rejectingOperation(() -> { }))
-              .withMessageContaining("Concurrency limit reached: 1", AnnotatedMethodBean.class.getName() + ".rejectingOperation")
-              .extracting(InvocationRejectedException::getTarget).isSameAs(proxy);
+    AnnotatedMethodBean target = (AnnotatedMethodBean) AopProxyUtils.getSingletonTarget(proxy);
+    try (RunningInvocation first = new RunningInvocation(proxy::rejectingOperation);
+         RunningInvocation second = new RunningInvocation(proxy::rejectingOperation)) {
+      first.awaitEntry();
+      second.awaitEntry();
+      for (int i = 0; i < 2; i++) {
+        assertThatExceptionOfType(InvocationRejectedException.class)
+                .isThrownBy(() -> proxy.rejectingOperation(() -> { }))
+                .withMessageContaining("Concurrency limit reached: 2", AnnotatedMethodBean.class.getName() + ".rejectingOperation")
+                .extracting(InvocationRejectedException::getTarget).isSameAs(proxy);
+      }
     }
 
+    assertThat(target.current).hasValue(0);
+    assertThat(target.completedInvocations).hasValue(2);
     assertThat(proxy.rejectingOperation(() -> { })).isEqualTo("completed");
   }
 
@@ -393,6 +401,8 @@ class ConcurrencyLimitTests {
 
     final AtomicInteger timeoutInvocations = new AtomicInteger();
 
+    final AtomicInteger completedInvocations = new AtomicInteger();
+
     @ConcurrencyLimit(limit = 2, accessTimeout = "10ms")
     public String shortAccessTimeoutOperation(Runnable action) {
       current.incrementAndGet();
@@ -447,12 +457,23 @@ class ConcurrencyLimitTests {
       catch (InterruptedException ex) {
         throw new IllegalStateException(ex);
       }
+      finally {
+        current.decrementAndGet();
+        completedInvocations.incrementAndGet();
+      }
     }
 
-    @ConcurrencyLimit(limit = 1, policy = REJECT)
+    @ConcurrencyLimit(limit = 2, policy = REJECT)
     public String rejectingOperation(Runnable action) {
-      action.run();
-      return "completed";
+      current.incrementAndGet();
+      try {
+        action.run();
+        return "completed";
+      }
+      finally {
+        current.decrementAndGet();
+        completedInvocations.incrementAndGet();
+      }
     }
   }
 

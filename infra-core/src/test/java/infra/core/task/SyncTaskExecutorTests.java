@@ -19,8 +19,6 @@
 package infra.core.task;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -99,32 +97,21 @@ class SyncTaskExecutorTests {
   }
 
   @Test
-  @DisabledOnOs(OS.MAC)
   void taskRejectedWhenConcurrencyLimitReached() throws Exception {
     SyncTaskExecutor executor = new SyncTaskExecutor();
-    executor.setConcurrencyLimit(2);
     executor.setRejectTasksWhenLimitReached(true);
-
-    ConcurrentClass target = new ConcurrentClass();
-    List<CompletableFuture<?>> futures = new ArrayList<>(10);
-    for (int i = 0; i < 2; i++) {
-      futures.add(CompletableFuture.runAsync(() -> executor.execute(target::concurrentOperation)));
-    }
-    Thread.sleep(10);
-    for (int i = 2; i < 10; i++) {
-      futures.add(CompletableFuture.runAsync(() ->
-              assertThatExceptionOfType(TaskRejectedException.class).isThrownBy(() -> executor.execute(target::concurrentOperation))));
-    }
-    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-    assertThat(target.current).hasValue(0);
-    assertThat(target.counter).hasValue(2);
+    assertRejectsWhenConcurrencyLimitReached(executor, "Concurrency limit reached: 2");
   }
 
   @Test
   void accessTimeoutWhenConcurrencyLimitReached() throws Exception {
     SyncTaskExecutor executor = new SyncTaskExecutor();
-    executor.setConcurrencyLimit(2);
     executor.setConcurrencyAccessTimeout(10);
+    assertRejectsWhenConcurrencyLimitReached(executor, "Timeout reached");
+  }
+
+  private void assertRejectsWhenConcurrencyLimitReached(SyncTaskExecutor executor, String message) throws Exception {
+    executor.setConcurrencyLimit(2);
     CountDownLatch started = new CountDownLatch(2);
     CountDownLatch release = new CountDownLatch(1);
     ConcurrentClass target = new ConcurrentClass();
@@ -148,7 +135,7 @@ class SyncTaskExecutorTests {
       for (int i = 0; i < 2; i++) {
         assertThatExceptionOfType(TaskRejectedException.class)
                 .isThrownBy(() -> executor.execute(target::concurrentOperation))
-                .withMessageContaining("Timeout reached");
+                .withMessageContaining(message);
       }
     }
     finally {
