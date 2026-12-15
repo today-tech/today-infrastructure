@@ -106,12 +106,12 @@ public abstract class DurationFormatterUtils {
   }
 
   /**
-   * Detect the style then parse the value to return a duration.
+   * Detect the style then parse the value to return a duration,
+   * assuming milliseconds if the value doesn't specify a duration unit.
    *
    * @param value the value to parse
    * @return the parsed duration
-   * @throws IllegalArgumentException if the value is not a known style or cannot be
-   * parsed
+   * @throws IllegalArgumentException if the value is not a known style or cannot be parsed
    */
   public static Duration detectAndParse(String value) {
     return detectAndParse(value, null);
