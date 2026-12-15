@@ -45,6 +45,25 @@ import java.nio.file.Path;
  */
 public abstract class MavenExec extends JavaExec {
 
+  private static final String CENTRAL_MIRROR_SETTINGS = """
+          <settings>
+            <mirrors>
+              <mirror>
+                <id>maven-central-mirror</id>
+                <mirrorOf>central</mirrorOf>
+                <url>${env.MAVEN_CENTRAL_MIRROR_URL}</url>
+              </mirror>
+            </mirrors>
+            <servers>
+              <server>
+                <id>maven-central-mirror</id>
+                <username>${env.MAVEN_CENTRAL_MIRROR_USERNAME}</username>
+                <password>${env.MAVEN_CENTRAL_MIRROR_PASSWORD}</password>
+              </server>
+            </servers>
+          </settings>
+          """;
+
   private final Logger log = LoggerFactory.getLogger(MavenExec.class);
 
   private File projectDir;
@@ -71,6 +90,12 @@ public abstract class MavenExec extends JavaExec {
       jvmArgs("--sun-misc-unsafe-memory-access=allow");
     }
     try {
+      String mirrorUrl = System.getenv("MAVEN_CENTRAL_MIRROR_URL");
+      if (mirrorUrl != null && !mirrorUrl.isBlank()) {
+        Path settings = getTemporaryDir().toPath().resolve("central-mirror-settings.xml");
+        Files.writeString(settings, CENTRAL_MIRROR_SETTINGS);
+        args("--global-settings", settings.toFile());
+      }
       Path logFile = Files.createTempFile(getName(), ".log");
       try {
         args("--log-file", logFile.toFile().getAbsolutePath());
