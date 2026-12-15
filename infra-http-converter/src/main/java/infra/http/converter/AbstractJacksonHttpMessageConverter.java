@@ -266,9 +266,9 @@ public abstract class AbstractJacksonHttpMessageConverter<T extends ObjectMapper
     if (!canWrite(mediaType)) {
       return false;
     }
-    if (mediaType != null && mediaType.getCharset() != null) {
+    if (mediaType != null) {
       Charset charset = mediaType.getCharset();
-      if (!ENCODINGS.containsKey(charset.name())) {
+      if (charset != null && !ENCODINGS.containsKey(charset.name())) {
         return false;
       }
     }
@@ -500,11 +500,13 @@ public abstract class AbstractJacksonHttpMessageConverter<T extends ObjectMapper
    * @return the JSON encoding to use (never {@code null})
    */
   protected JsonEncoding getJsonEncoding(@Nullable MediaType contentType) {
-    if (contentType != null && contentType.getCharset() != null) {
+    if (contentType != null) {
       Charset charset = contentType.getCharset();
-      JsonEncoding encoding = ENCODINGS.get(charset.name());
-      if (encoding != null) {
-        return encoding;
+      if (charset != null) {
+        JsonEncoding encoding = ENCODINGS.get(charset.name());
+        if (encoding != null) {
+          return encoding;
+        }
       }
     }
     return JsonEncoding.UTF8;

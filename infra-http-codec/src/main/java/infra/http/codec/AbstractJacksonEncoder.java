@@ -23,8 +23,6 @@ import org.reactivestreams.Publisher;
 
 import java.lang.annotation.Annotation;
 import java.nio.charset.Charset;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -84,7 +82,7 @@ public abstract class AbstractJacksonEncoder<T extends ObjectMapper> extends Jac
     ENCODINGS.put("US-ASCII", JsonEncoding.UTF8);
   }
 
-  private final List<MediaType> streamingMediaTypes = new ArrayList<>(1);
+  private List<MediaType> streamingMediaTypes = List.of();
 
   /**
    * Construct a new instance with the provided {@link MapperBuilder builder}
@@ -107,8 +105,7 @@ public abstract class AbstractJacksonEncoder<T extends ObjectMapper> extends Jac
    * automatically vs at the end of the stream.
    */
   public void setStreamingMediaTypes(List<MediaType> mediaTypes) {
-    this.streamingMediaTypes.clear();
-    this.streamingMediaTypes.addAll(mediaTypes);
+    this.streamingMediaTypes = List.copyOf(mediaTypes);
   }
 
   @Override
@@ -116,9 +113,9 @@ public abstract class AbstractJacksonEncoder<T extends ObjectMapper> extends Jac
     if (!supportsMimeType(mimeType)) {
       return false;
     }
-    if (mimeType != null && mimeType.getCharset() != null) {
+    if (mimeType != null) {
       Charset charset = mimeType.getCharset();
-      if (!ENCODINGS.containsKey(charset.name())) {
+      if (charset != null && !ENCODINGS.containsKey(charset.name())) {
         return false;
       }
     }
@@ -369,11 +366,13 @@ public abstract class AbstractJacksonEncoder<T extends ObjectMapper> extends Jac
    * @return the JSON encoding to use (never {@code null})
    */
   protected JsonEncoding getJsonEncoding(@Nullable MimeType mimeType) {
-    if (mimeType != null && mimeType.getCharset() != null) {
+    if (mimeType != null) {
       Charset charset = mimeType.getCharset();
-      JsonEncoding result = ENCODINGS.get(charset.name());
-      if (result != null) {
-        return result;
+      if (charset != null) {
+        JsonEncoding encoding = ENCODINGS.get(charset.name());
+        if (encoding != null) {
+          return encoding;
+        }
       }
     }
     return JsonEncoding.UTF8;
@@ -393,7 +392,7 @@ public abstract class AbstractJacksonEncoder<T extends ObjectMapper> extends Jac
 
   @Override
   public List<MediaType> getStreamingMediaTypes() {
-    return Collections.unmodifiableList(this.streamingMediaTypes);
+    return this.streamingMediaTypes;
   }
 
   @Override
