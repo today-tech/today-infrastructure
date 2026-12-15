@@ -19,6 +19,7 @@
 package infra.aop;
 
 import org.aopalliance.intercept.MethodInvocation;
+import org.jspecify.annotations.Nullable;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -189,9 +190,23 @@ public interface MethodMatcher {
   }
 
   /**
+   * Specialize the given {@link MethodMatcher} for a fixed {@code targetClass}
+   * by evaluating any embedded {@link ClassFilter} instances once up front.
+   *
+   * @param mm the MethodMatcher to specialize
+   * @param targetClass the target class
+   * @return a specialized MethodMatcher, {@link MethodMatcher#TRUE} if every
+   * method on the target class matches, or {@code null} if no method can match
+   * @since 1.0
+   */
+  static @Nullable MethodMatcher forTargetClass(MethodMatcher mm, Class<?> targetClass) {
+    return mm instanceof FilterableMethodMatcher filterable ? filterable.forTargetClass(targetClass) : mm;
+  }
+
+  /**
    * MethodMatcher implementation for a union of two given MethodMatcher.
    */
-  class UnionMethodMatcher implements MethodMatcher, Serializable {
+  class UnionMethodMatcher implements FilterableMethodMatcher, Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -228,6 +243,29 @@ public interface MethodMatcher {
     @Override
     public boolean matches(MethodInvocation invocation) {
       return this.mm1.matches(invocation) || this.mm2.matches(invocation);
+    }
+
+    @Override
+    public @Nullable MethodMatcher forTargetClass(Class<?> targetClass) {
+      MethodMatcher mm1 = matchesClass1(targetClass) ? MethodMatcher.forTargetClass(this.mm1, targetClass) : null;
+      if (mm1 == TRUE) {
+        return TRUE;
+      }
+      MethodMatcher mm2 = matchesClass2(targetClass) ? MethodMatcher.forTargetClass(this.mm2, targetClass) : null;
+      if (mm2 == TRUE) {
+        return TRUE;
+      }
+      if (mm1 == null) {
+        return mm2;
+      }
+      if (mm2 == null) {
+        return mm1;
+      }
+      return mm1 == this.mm1 && mm2 == this.mm2 ? filtered() : union(mm1, mm2);
+    }
+
+    protected MethodMatcher filtered() {
+      return this;
     }
 
     @Override
@@ -300,6 +338,11 @@ public interface MethodMatcher {
     }
 
     @Override
+    protected MethodMatcher filtered() {
+      return union(this.mm1, this.mm2);
+    }
+
+    @Override
     public boolean equals(Object other) {
       if (this == other) {
         return true;
@@ -354,7 +397,7 @@ public interface MethodMatcher {
   /**
    * MethodMatcher implementation for an intersection of two given MethodMatcher.
    */
-  class IntersectionMethodMatcher implements MethodMatcher, Serializable {
+  class IntersectionMethodMatcher implements FilterableMethodMatcher, Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -387,6 +430,25 @@ public interface MethodMatcher {
       boolean aMatches = (this.mm1.isRuntime() ? this.mm1.matches(invocation) : this.mm1.matches(method, targetClass));
       boolean bMatches = (this.mm2.isRuntime() ? this.mm2.matches(invocation) : this.mm2.matches(method, targetClass));
       return aMatches && bMatches;
+    }
+
+    @Override
+    public @Nullable MethodMatcher forTargetClass(Class<?> targetClass) {
+      MethodMatcher mm1 = MethodMatcher.forTargetClass(this.mm1, targetClass);
+      if (mm1 == null) {
+        return null;
+      }
+      MethodMatcher mm2 = MethodMatcher.forTargetClass(this.mm2, targetClass);
+      if (mm2 == null) {
+        return null;
+      }
+      if (mm1 == TRUE) {
+        return mm2;
+      }
+      if (mm2 == TRUE) {
+        return mm1;
+      }
+      return mm1 == this.mm1 && mm2 == this.mm2 ? this : intersection(mm1, mm2);
     }
 
     @Override
@@ -433,7 +495,7 @@ public interface MethodMatcher {
 
   }
 
-  final class NegateMethodMatcher implements MethodMatcher, Serializable {
+  final class NegateMethodMatcher implements FilterableMethodMatcher, Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -460,6 +522,18 @@ public interface MethodMatcher {
     }
 
     @Override
+    public @Nullable MethodMatcher forTargetClass(Class<?> targetClass) {
+      MethodMatcher mm = MethodMatcher.forTargetClass(this.original, targetClass);
+      if (mm == null) {
+        return TRUE;
+      }
+      if (mm == TRUE) {
+        return null;
+      }
+      return mm == this.original ? this : negate(mm);
+    }
+
+    @Override
     public boolean equals(Object other) {
       return (this == other || (other instanceof NegateMethodMatcher that
               && this.original.equals(that.original)));
@@ -477,4 +551,22 @@ public interface MethodMatcher {
 
   }
 
+}
+
+/**
+ * Extended interface for pre-filtering of union/intersection arrangements.
+ *
+ * @since 1.0
+ */
+interface FilterableMethodMatcher extends MethodMatcher {
+
+  /**
+   * Return a filtered variant of this MethodMatcher for the
+   * given target class, if applicable.
+   *
+   * @param targetClass the target class to filter for
+   * @return a filtered MethodMatcher (can be this MethodMatcher as-is),
+   * or {@code null} if no applicable MethodMatcher remains
+   */
+  @Nullable MethodMatcher forTargetClass(Class<?> targetClass);
 }
