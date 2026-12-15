@@ -77,6 +77,10 @@ import infra.validation.annotation.ValidationAnnotationUtils;
  * Binder that allows for setting property values on a target object, including
  * support for validation and binding result analysis.
  *
+ * <p>Property values are applied via JavaBeans setters by default. As an
+ * alternative, property values can be applied directly to the fields of the
+ * target object through {@link #initDirectFieldAccess()}.
+ *
  * <p>The binding process can be customized by specifying allowed field patterns,
  * required fields, custom editors, etc.
  *
@@ -127,6 +131,7 @@ import infra.validation.annotation.ValidationAnnotationUtils;
  * @see #registerCustomEditor
  * @see #setMessageCodesResolver
  * @see #setBindingErrorProcessor
+ * @see #initDirectFieldAccess()
  * @see #bind
  * @see #getBindingResult
  * @see DefaultMessageCodesResolver
@@ -270,12 +275,13 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    * <p>If "true", a null path location will be populated with a default object value and traversed
    * instead of resulting in an exception. This flag also enables auto-growth of collection elements
    * when accessing an out-of-bounds index.
-   * <p>Default is "true" on a standard DataBinder. this feature is supported
+   * <p>Default is "true" on a standard DataBinder. This feature is supported
    * for bean property access (DataBinder's default mode) and field access.
    * <p>Used for setter/field injection via {@link #bind(PropertyValues)}, and not
    * applicable to constructor binding via {@link #construct(ValueResolver)}.
    *
    * @see #initBeanPropertyAccess()
+   * @see #initDirectFieldAccess()
    * @see BeanWrapper#setAutoGrowNestedPaths
    */
   public void setAutoGrowNestedPaths(boolean autoGrowNestedPaths) {
@@ -301,6 +307,7 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    * {@link #construct(ValueResolver)}; not applicable to map properties.
    *
    * @see #initBeanPropertyAccess()
+   * @see #initDirectFieldAccess()
    * @see BeanWrapper#setAutoGrowCollectionLimit
    */
   public void setAutoGrowCollectionLimit(int autoGrowCollectionLimit) {
@@ -409,11 +416,29 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
   /**
    * Initialize direct field access for this DataBinder,
    * as alternative to the default bean property access.
+   * <p>With direct field access, {@link #bind(PropertyValues)} applies values
+   * to fields of the target object and nested objects. Names are matched against
+   * fields regardless of visibility, including fields declared in superclasses.
+   * Getters and setters are bypassed, including any logic they perform.
+   * The {@linkplain #getBindingResult() binding result} also reads values directly
+   * from fields.
+   * <p>Direct field access does not affect constructor binding via
+   * {@link #construct(ValueResolver)}. Type conversion, {@linkplain #setAllowedFields
+   * allowed fields}, {@linkplain #setRequiredFields required fields},
+   * {@linkplain #setAutoGrowNestedPaths auto-growing of nested paths}, and the
+   * {@linkplain #setMaxNestedPathDepth maximum nesting depth} apply in the same
+   * manner as with bean property access.
+   * <p>Call this method before initializing this binder, for example before
+   * registering custom editors, accessing the binding result, or binding.
+   * It throws {@link IllegalStateException} if the binder is already initialized.
+   * <p>Direct field access is unsuitable for proxies, since state is
+   * typically held in the fields of the proxied object.
    * <p><b>NOTE: This is an advanced option for trusted scenarios.</b>
    * Do not use direct field access for data binding from untrusted sources.
    *
    * @see #initBeanPropertyAccess()
    * @see #createDirectFieldBindingResult()
+   * @see infra.beans.DirectFieldAccessor
    */
   public void initDirectFieldAccess() {
     Assert.state(this.bindingResult == null,

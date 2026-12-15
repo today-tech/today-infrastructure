@@ -6,6 +6,8 @@
 鉴于这些考虑，框架提供了一个既基础又极具可用性的 `Validator` 合约，可在应用的每个层次中使用。
 
 数据绑定对于让用户输入动态地绑定到应用的领域模型（或任何用于处理用户输入的对象）非常有用。
+
+属性绑定默认调用 JavaBeans setter，也可以通过 <<data-binding-direct-field-access,直接字段访问>> 写入目标字段。
 框架提供了恰当命名的 `DataBinder` 来做到这一点。`Validator` 和 `DataBinder`
 构成了主要用于但不限于 Web 层的 `validation` 包。
 
@@ -36,3 +38,34 @@
 xref:core/validation/beanvalidation.adoc[Java Bean Validation] 所述，并且专门用于所有验证需求。在Web层，应用程序还可以根据
 xref:core/validation/beanvalidation.adoc#validation-binder[配置一个 `DataBinder`] 的方式，为每个 `DataBinder`
 注册控制器本地的 `Validator` 实例，这对于插入自定义验证逻辑非常有用。
+
+[[data-binding-direct-field-access]]
+== 直接字段访问
+
+`DataBinder` 默认通过 `BeanWrapper` 调用 JavaBeans setter。对于不提供 setter 的目标类，可以调用
+`initDirectFieldAccess()`，让 `DataBinder` 通过 `DirectFieldAccessor` 直接绑定字段。
+
+[source,java]
+----
+DataBinder binder = new DataBinder(target);
+binder.initDirectFieldAccess();
+binder.bind(propertyValues);
+----
+
+* 输入键按字段名匹配，嵌套对象、数组、集合和映射仍使用相同的属性路径语法。
+* 字段匹配不受可见性限制，也包括父类声明的字段。
+* 绑定过程和读取绑定结果时均绕过 getter 与 setter，包括写在这些方法里的验证或规范化逻辑。
+* 类型转换、`allowedFields`、`requiredFields`、路径嵌套上限及自动增长规则与 setter 绑定一致。
+* 构造器绑定保持独立。
+
+在注册自定义编辑器、读取绑定结果或执行绑定前调用 `initDirectFieldAccess()`。
+Web MVC 可以在 `@InitBinder` 方法中启用这一模式，也可以通过
+`ConfigurableWebBindingInitializer` 的 `directFieldAccess` 标志统一配置。
+代理对象通常把状态存放在被代理的对象中，因此代理本身不适合作为直接字段绑定的目标。
+
+[WARNING]
+====
+直接字段访问会绕过目标类的公开 API，并能触及 setter 未暴露的字段。仅在输入可信时使用该模式，
+避免对 Web 请求等不可信输入启用直接字段绑定。参见
+xref:web/webmvc/mvc-controller/ann-initbinder.adoc#mvc-ann-initbinder-model-design[安全的模型对象设计]。
+====
