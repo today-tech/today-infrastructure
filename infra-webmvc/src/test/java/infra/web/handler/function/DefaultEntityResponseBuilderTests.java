@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import infra.core.ParameterizedTypeReference;
@@ -37,6 +38,8 @@ import infra.http.ResponseCookie;
 import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
+import infra.web.view.ModelAndView;
+import reactor.core.publisher.Sinks;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
 
@@ -48,6 +51,64 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DefaultEntityResponseBuilderTests {
 
   static final ServerResponse.Context EMPTY_CONTEXT = Collections::emptyList;
+
+  @Test
+  void publisherErrorRendersFallbackViewOnDispatch() throws Exception {
+    Sinks.One<String> body = Sinks.one();
+    HandlerFunction<ServerResponse> handler = HandlerFilterFunction.ofErrorHandler(
+            IllegalArgumentException.class::isInstance,
+            (error, request) -> ServerResponse.badRequest().render("error", Map.of("reason", error.getMessage())))
+            .apply(request -> ServerResponse.ok().body(body.asMono()));
+
+    MockServerHttpExchange exchange = startPublisherResponse(handler);
+    body.emitError(new IllegalArgumentException("invalid input"), Sinks.EmitFailureHandler.FAIL_FAST);
+    assertThat(exchange.asyncManager().hasConcurrentResult()).isTrue();
+
+    ServerResponse fallback = (ServerResponse) exchange.asyncManager().getConcurrentResult();
+    ModelAndView result = (ModelAndView) fallback.writeTo(exchange, EMPTY_CONTEXT);
+    assertThat(result.getViewName()).isEqualTo("error");
+    assertThat(result.getModel()).containsEntry("reason", "invalid input");
+    assertThat(exchange.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+  }
+
+  @Test
+  void publisherErrorDispatchesErrorHandlerFailure() throws Exception {
+    Sinks.One<String> body = Sinks.one();
+    IllegalStateException failure = new IllegalStateException("error handler failed");
+    HandlerFunction<ServerResponse> handler = HandlerFilterFunction.<ServerResponse>ofErrorHandler(
+            IllegalArgumentException.class::isInstance, (error, request) -> {
+              throw failure;
+            })
+            .apply(request -> ServerResponse.ok().body(body.asMono()));
+
+    MockServerHttpExchange exchange = startPublisherResponse(handler);
+    body.emitError(new IllegalArgumentException(), Sinks.EmitFailureHandler.FAIL_FAST);
+    assertThat(exchange.asyncManager().getConcurrentResult()).isSameAs(failure);
+  }
+
+  @Test
+  void publisherErrorDispatchesOriginalErrorWhenNoErrorHandlerMatches() throws Exception {
+    Sinks.One<String> body = Sinks.one();
+    IllegalArgumentException error = new IllegalArgumentException("invalid input");
+    HandlerFunction<ServerResponse> handler = HandlerFilterFunction.ofErrorHandler(
+            IllegalStateException.class::isInstance, (ex, request) -> ServerResponse.badRequest().build())
+            .apply(request -> ServerResponse.ok().body(body.asMono()));
+
+    MockServerHttpExchange exchange = startPublisherResponse(handler);
+    body.emitError(error, Sinks.EmitFailureHandler.FAIL_FAST);
+    assertThat(exchange.asyncManager().getConcurrentResult()).isSameAs(error);
+  }
+
+  private MockServerHttpExchange startPublisherResponse(HandlerFunction<ServerResponse> handler) throws Exception {
+    MockRequest request = new MockRequest(HttpMethod.GET.name(), "/");
+    request.setAsyncSupported(true);
+    MockServerHttpExchange exchange = new MockServerHttpExchange(request);
+    ServerRequest serverRequest = ServerRequest.create(exchange, List.of());
+    exchange.setAttribute(RouterFunctions.REQUEST_ATTRIBUTE, serverRequest);
+    handler.handle(serverRequest).writeTo(exchange, EMPTY_CONTEXT);
+    assertThat(exchange.asyncManager().hasConcurrentResult()).isFalse();
+    return exchange;
+  }
 
   @Test
   void fromObject() {
