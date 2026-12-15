@@ -59,15 +59,17 @@ class DataBinderFieldAccessTests {
 
     PropertyValues tooDeep = new PropertyValues();
     tooDeep.add("spouse.spouse.spouse.name", "Joe");
-    binder.bind(tooDeep);
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(tooDeep))
+            .withMessage("Invalid property path 'spouse.spouse.spouse': nesting depth exceeds the maximum of 2");
     assertThat(kerry.getName()).isEqualTo("kerry");
     assertThat(binder.getBindingResult().hasErrors()).isFalse();
     binder.setIgnoreUnknownFields(false);
     PropertyValues tooDeepAgain = new PropertyValues();
     tooDeepAgain.add("spouse.spouse.spouse.name", "Joe");
-    assertThatExceptionOfType(NotWritablePropertyException.class)
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
             .isThrownBy(() -> binder.bind(tooDeepAgain))
-            .withCauseInstanceOf(infra.beans.InvalidPropertyPathException.class);
+            .withMessage("Invalid property path 'spouse.spouse.spouse': nesting depth exceeds the maximum of 2");
     assertThat(kerry.getName()).isEqualTo("kerry");
   }
 

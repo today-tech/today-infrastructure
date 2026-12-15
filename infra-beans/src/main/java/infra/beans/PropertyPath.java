@@ -377,8 +377,7 @@ public final class PropertyPath {
     private void endSegment() {
       // The nesting depth of the segment being ended is the number of segments preceding it.
       if (this.segments.size() > this.maxNestedPathDepth) {
-        throw new InvalidPropertyPathException(this.path,
-                "nesting depth exceeds the maximum of " + this.maxNestedPathDepth);
+        throw new PropertyPathDepthExceededException(this.canonicalName.toString(), this.maxNestedPathDepth);
       }
       String name = this.path.substring(this.segmentStart, this.segmentNameEnd);
       List<String> keys = this.keys != null ? this.keys : List.of();

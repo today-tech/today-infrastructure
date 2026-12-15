@@ -55,6 +55,7 @@ import infra.web.testfixture.MockMultipartFile;
 
 import static infra.web.bind.WebDataBinder.DEFAULT_FIELD_DEFAULT_PREFIX;
 import static infra.web.bind.WebDataBinder.DEFAULT_FIELD_MARKER_PREFIX;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -63,6 +64,36 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @since 1.0
  */
 class ServerHttpExchangeDataBinderTests {
+
+  @ParameterizedTest
+  @ValueSource(strings = { "spouse.spouse.spouse.name", "_spouse.spouse.spouse.name",
+          "!spouse.spouse.spouse.name", "spouse.spouse.spouse.stringArray[]" })
+  void nestedPathDepthExceededIsRejected(String parameterName) {
+    TestBean target = new TestBean();
+    HttpExchangeDataBinder binder = new HttpExchangeDataBinder(target);
+    binder.setMaxNestedPathDepth(2);
+    MockRequest request = new MockRequest();
+    request.addParameter(parameterName, "value");
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new MockServerHttpExchange(request)))
+            .withMessage("Invalid property path 'spouse.spouse.spouse': nesting depth exceeds the maximum of 2");
+    assertThat(target.getSpouse()).isNull();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "bogus.spouse.spouse.name", "_bogus.spouse.spouse.name",
+          "!bogus.spouse.spouse.name", "bogus.spouse.spouse.stringArray[]" })
+  void nestedPathDepthExceededForUnknownPropertyIsIgnored(String parameterName) {
+    TestBean target = new TestBean();
+    HttpExchangeDataBinder binder = new HttpExchangeDataBinder(target);
+    binder.setMaxNestedPathDepth(2);
+    MockRequest request = new MockRequest();
+    request.addParameter(parameterName, "value");
+    request.addParameter("name", "test");
+    binder.bind(new MockServerHttpExchange(request));
+    assertThat(binder.getBindingResult().hasErrors()).isFalse();
+    assertThat(target.getName()).isEqualTo("test");
+  }
 
   MockRequest request = new MockRequest();
 

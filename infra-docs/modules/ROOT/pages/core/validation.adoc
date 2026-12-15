@@ -10,6 +10,8 @@
 构成了主要用于但不限于 Web 层的 `validation` 包。
 
 `DataBinder` 的 `maxNestedPathDepth` 限制属性绑定，通过 `construct` 进行的构造器绑定则有独立的深度上限。
+如果待绑定路径以目标对象的属性开头且超过属性绑定的上限，框架会抛出 `PropertyPathDepthExceededException`；Web 请求将得到 HTTP 400。
+绑定结果使用的属性访问器仍可访问其默认深度内的字段，以便校验器报告错误。已用于构造器绑定的深层参数不会在后续属性绑定中重新应用。
 构造器参数本身为对象时，绑定器会沿嵌套属性路径递归构造，默认最多嵌套 100 层，可用 `setMaxNestedConstructorDepth(...)` 调整。
 将上限设为 `0` 仍可构造根对象，但不可递归构造嵌套参数。超过构造器绑定的最大深度时，
 抛出包含出错属性路径的 `BeanInstantiationException`。深度限制可改善常见情况下的错误诊断，

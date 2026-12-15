@@ -73,7 +73,8 @@ class DataBinderConstructTests {
     assertThatExceptionOfType(BeanInstantiationException.class)
             .isThrownBy(() -> tooDeep.construct(new MapValueResolver(Map.of("next.next.next.value", "enigma"))))
             .withMessage("Failed to instantiate [%s]: Nesting depth of property path '%s' exceeds the maximum of %d",
-                    NodeRecord.class.getName(), "next.next.next", 2);
+                    NodeRecord.class.getName(), "next.next.next", 2)
+            .withCauseExactlyInstanceOf(infra.beans.PropertyPathDepthExceededException.class);
   }
 
   @Test
@@ -111,7 +112,8 @@ class DataBinderConstructTests {
     assertThatExceptionOfType(BeanInstantiationException.class)
             .isThrownBy(() -> binder.construct(new MapValueResolver(Map.of(propertyPath, "enigma"))))
             .withMessage("Failed to instantiate [%s]: Nesting depth of property path '%s' exceeds the maximum of %d",
-                    NodeRecord.class.getName(), tooDeepPath, maxDepth);
+                    NodeRecord.class.getName(), tooDeepPath, maxDepth)
+            .withCauseExactlyInstanceOf(infra.beans.PropertyPathDepthExceededException.class);
   }
 
   @Test
@@ -124,6 +126,66 @@ class DataBinderConstructTests {
     assertThat(dataClass.param1()).isEqualTo("value1");
     assertThat(dataClass.param2()).isEqualTo(true);
     assertThat(dataClass.param3()).isEqualTo(0);
+  }
+
+  @Test
+  void propertyBindingAfterConstructionIgnoresDepthForConstructorArguments() {
+    Map<String, Object> values = Map.of("next.next.next.value", "enigma");
+    for (Class<?> targetType : List.of(NodeRecord.class, NodeClass.class)) {
+      DataBinder binder = initDataBinder(targetType);
+      binder.setMaxNestedPathDepth(1);
+      binder.construct(new MapValueResolver(values));
+      Object target = getTarget(binder);
+
+      binder.bind(new infra.beans.PropertyValues().add(values));
+      assertThat(binder.getBindingResult().hasErrors()).isFalse();
+      assertThat(binder.getTarget()).isSameAs(target);
+      assertThat(target).extracting("next.next.next.value").isEqualTo("enigma");
+      assertThat(target).extracting("next.next.next.next").isNull();
+    }
+  }
+
+  @Test
+  void propertyBindingAfterConstructionRejectsDepthForOtherProperties() {
+    DataBinder binder = initDataBinder(NodeClass.class);
+    binder.setMaxNestedPathDepth(1);
+    binder.construct(new MapValueResolver(Map.of("value", "enigma")));
+    NodeClass target = getTarget(binder);
+
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new infra.beans.PropertyValues().add("sibling.sibling.sibling.value", "x")))
+            .withMessage("Invalid property path 'sibling.sibling': nesting depth exceeds the maximum of 1");
+    assertThat(binder.getTarget()).isSameAs(target);
+    assertThat(target.getValue()).isEqualTo("enigma");
+    assertThat(target.getNext()).isNull();
+    assertThat(target.getSibling()).isNull();
+  }
+
+  static class NodeClass {
+    private final @Nullable NodeClass next;
+    private final @Nullable String value;
+    private @Nullable NodeClass sibling;
+
+    NodeClass(@Nullable NodeClass next, @Nullable String value) {
+      this.next = next;
+      this.value = value;
+    }
+
+    public @Nullable NodeClass getNext() {
+      return this.next;
+    }
+
+    public @Nullable String getValue() {
+      return this.value;
+    }
+
+    public @Nullable NodeClass getSibling() {
+      return this.sibling;
+    }
+
+    public void setSibling(@Nullable NodeClass sibling) {
+      this.sibling = sibling;
+    }
   }
 
   @Test

@@ -2092,6 +2092,63 @@ class MockAnnotationControllerHandlerMethodTests extends AbstractMockHandlerMeth
   }
 
   @Test
+  void propertyBindingWithNestingDepthExceeded() throws Exception {
+    initDispatcher(NestingDepthController.class);
+    MockRequest request = new MockRequest("GET", "/property");
+    request.addParameter("spouse.spouse.name", "value1");
+    MockResponse response = new MockResponse();
+    getMockHandler().service(request, response);
+    assertThat(response.getStatus()).isEqualTo(400);
+
+    request = new MockRequest("GET", "/property");
+    request.addParameter("bogus.spouse.name", "value1");
+    request.addParameter("name", "value2");
+    response = new MockResponse();
+    getMockHandler().service(request, response);
+    assertThat(response.getStatus()).isEqualTo(200);
+    assertThat(response.getContentAsString()).isEqualTo("value2");
+  }
+
+  @Test
+  void constructorBindingWithNestingDepthExceeded() throws Exception {
+    initDispatcher(NestingDepthController.class);
+    MockRequest request = new MockRequest("GET", "/constructor");
+    request.addParameter("next.next.value", "value1");
+    MockResponse response = new MockResponse();
+    getMockHandler().service(request, response);
+    assertThat(response.getStatus()).isEqualTo(400);
+
+    request = new MockRequest("GET", "/constructor");
+    request.addParameter("next.value", "value1");
+    response = new MockResponse();
+    getMockHandler().service(request, response);
+    assertThat(response.getStatus()).isEqualTo(200);
+    assertThat(response.getContentAsString()).isEqualTo("value1");
+  }
+
+  record NestingDepthNode(@Nullable NestingDepthNode next, @Nullable String value) {
+  }
+
+  @RestController
+  static class NestingDepthController {
+    @InitBinder
+    void initBinder(WebDataBinder binder) {
+      binder.setMaxNestedPathDepth(1);
+      binder.setMaxNestedConstructorDepth(1);
+    }
+
+    @RequestMapping("/property")
+    String property(TestBean bean) {
+      return bean.getName();
+    }
+
+    @RequestMapping("/constructor")
+    @Nullable String constructor(NestingDepthNode node) {
+      return java.util.Objects.requireNonNull(node.next()).value();
+    }
+  }
+
+  @Test
   void nestedDataClassBinding() throws Exception {
     initDispatcher(NestedDataClassController.class);
 

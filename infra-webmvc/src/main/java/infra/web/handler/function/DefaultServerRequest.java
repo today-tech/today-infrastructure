@@ -18,6 +18,10 @@
 
 package infra.web.handler.function;
 
+import infra.beans.BeanInstantiationException;
+import infra.beans.PropertyPathDepthExceededException;
+import infra.web.bind.RequestBindingException;
+
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -240,8 +244,19 @@ class DefaultServerRequest implements ServerRequest {
     dataBinderCustomizer.accept(dataBinder);
 
     ServerHttpExchange context = exchange();
-    dataBinder.construct(context);
-    dataBinder.bind(context);
+    try {
+      dataBinder.construct(context);
+      dataBinder.bind(context);
+    }
+    catch (PropertyPathDepthExceededException | BeanInstantiationException ex) {
+      if (ex instanceof BeanInstantiationException && !(ex.getCause() instanceof PropertyPathDepthExceededException)) {
+        throw ex;
+      }
+      String message = "Nesting depth of request parameter exceeds the maximum";
+      RequestBindingException exception = new RequestBindingException(message, ex);
+      exception.getBody().setDetail(message);
+      throw exception;
+    }
 
     BindingResult bindingResult = dataBinder.getBindingResult();
     if (bindingResult.hasErrors()) {

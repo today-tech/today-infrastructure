@@ -225,7 +225,7 @@ public abstract class AbstractNestablePropertyAccessor extends AbstractPropertyA
       // A malformed path is a syntax error, distinct from a syntactically
       // valid path whose intermediate segment genuinely does not exist
       // (caught below and reported as "not writable" instead).
-      throw new InvalidPropertyPathException(getRootInstance(), this.nestedPath + propertyName, value, ex);
+      throw invalidPropertyPath(propertyName, value, ex);
     }
     catch (NotReadablePropertyException ex) {
       throw new NotWritablePropertyException(getRootClass(), this.nestedPath + propertyName,
@@ -246,7 +246,7 @@ public abstract class AbstractNestablePropertyAccessor extends AbstractPropertyA
         resolved = resolvePropertyPath(propertyName);
       }
       catch (InvalidPropertyPathException ex) {
-        throw new InvalidPropertyPathException(getRootInstance(), this.nestedPath + propertyName, pv.getValue(), ex);
+        throw invalidPropertyPath(propertyName, pv.getValue(), ex);
       }
       catch (NotReadablePropertyException ex) {
         throw new NotWritablePropertyException(getRootClass(), this.nestedPath + propertyName,
@@ -257,6 +257,14 @@ public abstract class AbstractNestablePropertyAccessor extends AbstractPropertyA
       }
       resolved.accessor.setPropertyValue(resolved.segment, pv);
     }
+  }
+
+  private InvalidPropertyPathException invalidPropertyPath(String propertyName, @Nullable Object value,
+          InvalidPropertyPathException cause) {
+    PropertyChangeEvent event = new PropertyChangeEvent(getRootInstance(), this.nestedPath + propertyName, null, value);
+    return cause instanceof PropertyPathDepthExceededException depthExceeded
+            ? new PropertyPathDepthExceededException(event, depthExceeded)
+            : new InvalidPropertyPathException(event, cause);
   }
 
   protected void setPropertyValue(PropertyPath.Segment segment, PropertyValue pv) throws BeansException {

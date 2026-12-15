@@ -2167,15 +2167,17 @@ class DataBinderTests {
 
     PropertyValues tooDeep = new PropertyValues();
     tooDeep.add("spouse.spouse.spouse.name", "Joe");
-    binder.bind(tooDeep);
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(tooDeep))
+            .withMessage("Invalid property path 'spouse.spouse.spouse': nesting depth exceeds the maximum of 2");
     assertThat(kerry.getName()).isEqualTo("kerry");
     assertThat(binder.getBindingResult().hasErrors()).isFalse();
     binder.setIgnoreUnknownFields(false);
     PropertyValues tooDeepAgain = new PropertyValues();
     tooDeepAgain.add("spouse.spouse.spouse.name", "Joe");
-    assertThatExceptionOfType(NotWritablePropertyException.class)
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
             .isThrownBy(() -> binder.bind(tooDeepAgain))
-            .withCauseInstanceOf(infra.beans.InvalidPropertyPathException.class);
+            .withMessage("Invalid property path 'spouse.spouse.spouse': nesting depth exceeds the maximum of 2");
     assertThat(kerry.getName()).isEqualTo("kerry");
   }
 
@@ -2185,6 +2187,99 @@ class DataBinderTests {
     binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
     assertThatIllegalStateException().isThrownBy(() -> binder.setMaxNestedPathDepth(2))
             .withMessageContaining("DataBinder is already initialized - call setMaxNestedPathDepth before other configuration methods");
+  }
+
+  @Test
+  void maxNestedPathDepthBelowDefaultDoesNotRestrictBindingResult() {
+    TestBean rod = new TestBean("rod", 31);
+    TestBean kerry = new TestBean("kerry", 35);
+    rod.setSpouse(kerry);
+    kerry.setSpouse(rod);
+    DataBinder binder = new DataBinder(rod, "rod");
+    binder.setMaxNestedPathDepth(2);
+    String field = "spouse.spouse.spouse.name";
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new PropertyValues().add(field, "Joe")));
+    BindingResult result = binder.getBindingResult();
+    result.rejectValue(field, "invalid");
+    assertThat(result.getRawFieldValue(field)).isEqualTo("kerry");
+    assertThat(result.getFieldValue(field)).isEqualTo("kerry");
+    assertThat(result.getFieldType(field)).isEqualTo(String.class);
+    assertThat(result.getFieldError(field)).isNotNull();
+  }
+
+  @Test
+  void maxNestedPathDepthAboveDefaultIsAppliedToPropertyAccessor() {
+    DataBinder binder = new DataBinder(new TestBean());
+    int depth = infra.beans.ConfigurablePropertyAccessor.DEFAULT_MAX_NESTED_PATH_DEPTH + 10;
+    binder.setMaxNestedPathDepth(depth);
+    assertThat(binder.getInternalBindingResult().getPropertyAccessor().getMaxNestedPathDepth()).isEqualTo(depth);
+  }
+
+  @Test
+  void nestedPathDepthExceededForUnknownPropertyIsTreatedAsUnknownField() {
+    TestBean target = new TestBean();
+    DataBinder binder = new DataBinder(target);
+    binder.setMaxNestedPathDepth(2);
+    binder.bind(new PropertyValues().add("bogus.spouse.spouse.name", "Joe")
+            .add("[0].spouse.spouse.name", "Joe").add("name", "Rod"));
+    assertThat(target.getName()).isEqualTo("Rod");
+    assertThat(binder.getBindingResult().hasErrors()).isFalse();
+
+    binder.setIgnoreUnknownFields(false);
+    assertThatExceptionOfType(NotWritablePropertyException.class)
+            .isThrownBy(() -> binder.bind(new PropertyValues().add("bogus.spouse.spouse.name", "Joe")))
+            .withCauseInstanceOf(infra.beans.PropertyPathDepthExceededException.class);
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = { false, true })
+  void nestedPathDepthExceededDoesNotAutoGrowNestedPath(boolean directFieldAccess) {
+    TestBean target = new TestBean();
+    DataBinder binder = new DataBinder(target);
+    binder.setMaxNestedPathDepth(2);
+    if (directFieldAccess) {
+      binder.initDirectFieldAccess();
+    }
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new PropertyValues().add("spouse.spouse.spouse.name", "Joe")));
+    assertThat(target.getSpouse()).isNull();
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new PropertyValues().add("friends[5].spouse.spouse.spouse.name", "Joe")));
+    assertThat(target.getFriends()).isEmpty();
+  }
+
+  @org.junit.jupiter.params.ParameterizedTest
+  @org.junit.jupiter.params.provider.ValueSource(booleans = { false, true })
+  void nestedPathDepthExceededIsRejectedRegardlessOfFieldPatterns(boolean allowedFields) {
+    TestBean target = new TestBean();
+    DataBinder binder = new DataBinder(target);
+    binder.setMaxNestedPathDepth(2);
+    if (allowedFields) {
+      binder.setAllowedFields("name");
+    }
+    else {
+      binder.setDisallowedFields("spouse.*");
+    }
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new PropertyValues().add("spouse.spouse.spouse.name", "Joe")));
+    assertThat(binder.getBindingResult().getSuppressedFields()).isEmpty();
+    assertThat(target.getSpouse()).isNull();
+  }
+
+  @Test
+  void checkNestedPathDepth() {
+    DataBinder binder = new DataBinder(new TestBean());
+    binder.setMaxNestedPathDepth(2);
+    for (String name : List.of("name", "spouse.spouse.name", "someMap[a.b.c.d]",
+            "spouse.someMap[a.b.c.d]", "spouse..spouse..spouse..name")) {
+      assertThat(binder.checkNestedPathDepth(name)).isTrue();
+    }
+    assertThat(binder.checkNestedPathDepth("bogus.spouse.spouse.name")).isFalse();
+    for (String name : List.of("spouse.spouse.spouse.name", "spouse.spouse.spouse.someMap[a.b.c.d]")) {
+      assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+              .isThrownBy(() -> binder.checkNestedPathDepth(name));
+    }
   }
 
   @Test

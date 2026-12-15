@@ -254,7 +254,7 @@ public class WebDataBinder extends DataBinder {
       for (PropertyValue pv : values.toArray()) {
         if (pv.getName().startsWith(fieldDefaultPrefix)) {
           String field = pv.getName().substring(fieldDefaultPrefix.length());
-          if (isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
+          if (checkNestedPathDepth(field) && isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
             values.add(field, pv.getValue());
           }
           values.remove(pv);
@@ -283,7 +283,7 @@ public class WebDataBinder extends DataBinder {
       for (PropertyValue pv : values.toArray()) {
         if (pv.getName().startsWith(fieldMarkerPrefix)) {
           String field = pv.getName().substring(fieldMarkerPrefix.length());
-          if (isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
+          if (checkNestedPathDepth(field) && isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
             Class<?> fieldType = propertyAccessor.getPropertyType(field);
             values.add(field, getEmptyValue(field, fieldType));
           }
@@ -310,7 +310,7 @@ public class WebDataBinder extends DataBinder {
       String name = pv.getName();
       if (name.endsWith("[]")) {
         String field = name.substring(0, name.length() - 2);
-        if (isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
+        if (checkNestedPathDepth(field) && isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
           values.add(field, pv.getValue());
         }
         values.remove(pv);
