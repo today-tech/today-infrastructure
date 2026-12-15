@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.scheduling.concurrent.SimpleAsyncTaskScheduler;
 
@@ -71,7 +72,7 @@ class ScheduledTaskTests {
   void unscheduledTaskShouldNotHaveNextExecution() {
     ScheduledTask scheduledTask = new ScheduledTask(new Task(countingRunnable));
     assertThat(scheduledTask.nextExecution()).isNull();
-    assertThat(countingRunnable.executionCount).isZero();
+    assertThat(countingRunnable.executionCount).hasValue(0);
   }
 
   @Test
@@ -91,18 +92,18 @@ class ScheduledTaskTests {
 
   @Test
   void singleExecutionShouldNotHaveNextExecution() {
-    ScheduledTask scheduledTask = taskRegistrar.scheduleOneTimeTask(new OneTimeTask(countingRunnable, Duration.ofSeconds(0)));
-    Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> countingRunnable.executionCount > 0);
+    ScheduledTask scheduledTask = taskRegistrar.scheduleOneTimeTask(new OneTimeTask(countingRunnable, Duration.ZERO));
+    Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> countingRunnable.executionCount.get() > 0);
     assertThat(scheduledTask.nextExecution()).isNull();
   }
 
   static class CountingRunnable implements Runnable {
 
-    int executionCount;
+    final AtomicInteger executionCount = new AtomicInteger();
 
     @Override
     public void run() {
-      executionCount++;
+      executionCount.incrementAndGet();
     }
   }
 
