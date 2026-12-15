@@ -18,10 +18,7 @@
 
 package infra.validation.beanvalidation;
 
-import org.hibernate.validator.HibernateValidatorConfiguration;
-import org.hibernate.validator.bean.BeanHolder;
 import org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator;
-import org.hibernate.validator.spi.bean.BeanProvider;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
@@ -33,7 +30,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Properties;
 import java.util.function.Consumer;
 
@@ -480,41 +476,6 @@ public class LocalValidatorFactoryBean extends InfraValidatorAdapter
 
     public static MessageInterpolator buildMessageInterpolator(MessageSource messageSource) {
       return new ResourceBundleMessageInterpolator(new MessageSourceResourceBundleLocator(messageSource));
-    }
-  }
-
-  /**
-   * Inner class to avoid a hard-coded Hibernate Validator 9.2 dependency.
-   */
-  private static final class HibernateValidator92Delegate {
-
-    public static boolean adaptClassLoaderAndBeanProvider(Configuration<?> configuration,
-            ApplicationContext context) {
-      if (!(configuration instanceof HibernateValidatorConfiguration hvc)) {
-        return false;
-      }
-
-      // Non-reflective method call since we adapt to Hibernate Validator anyway
-      hvc.externalClassLoader(context.getClassLoader());
-
-      // Hibernate Validator 9.2 specific
-      hvc.beanProvider(new BeanProvider() {
-        @Override
-        public <T> BeanHolder<T> forType(Class<T> typeReference) {
-          return BeanHolder.of(Objects.requireNonNull(context).getBean(typeReference));
-        }
-
-        @Override
-        public <T> BeanHolder<T> forTypeAndName(Class<T> typeReference, String nameReference) {
-          return BeanHolder.of(Objects.requireNonNull(context).getBean(nameReference, typeReference));
-        }
-
-        @Override
-        public void close() {
-        }
-      });
-
-      return true;
     }
   }
 
