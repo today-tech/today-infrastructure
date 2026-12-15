@@ -159,7 +159,7 @@ public class ProcessTestAotMojo extends AbstractAotMojo {
   }
 
   protected URL[] getClassPath(boolean includeJUnitPlatformLauncher) throws Exception {
-    File[] directories = new File[] { this.testClassesDirectory, this.generatedTestClasses, this.classesDirectory,
+    File[] directories = { this.testClassesDirectory, this.generatedTestClasses, this.classesDirectory,
             this.generatedClasses };
     URL[] classPath = getClassPath(directories);
     if (!includeJUnitPlatformLauncher || this.project.getArtifactMap()

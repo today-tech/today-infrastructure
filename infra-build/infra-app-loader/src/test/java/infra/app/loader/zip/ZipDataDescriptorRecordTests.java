@@ -72,7 +72,7 @@ class ZipDataDescriptorRecordTests {
 
   @Test
   void asByteArrayWhenIncludeSignatureReturnsByteArray() throws Exception {
-    byte[] bytes = new byte[] { //
+    byte[] bytes = { //
             0x50, 0x4b, 0x07, 0x08, //
             0x01, 0x00, 0x00, 0x00, //
             0x02, 0x00, 0x00, 0x00, //
@@ -83,7 +83,7 @@ class ZipDataDescriptorRecordTests {
 
   @Test
   void asByteArrayWhenNotIncludeSignatureReturnsByteArray() throws Exception {
-    byte[] bytes = new byte[] { //
+    byte[] bytes = { //
             0x01, 0x00, 0x00, 0x00, //
             0x02, 0x00, 0x00, 0x00, //
             0x03, 0x00, 0x00, 0x00 }; //

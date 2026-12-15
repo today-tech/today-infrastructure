@@ -37,12 +37,12 @@ import infra.util.StringUtils;
  */
 class PostgresEnvironment {
 
-  private static final String[] USERNAME_KEYS = new String[] { "POSTGRES_USER", "POSTGRESQL_USER",
+  private static final String[] USERNAME_KEYS = { "POSTGRES_USER", "POSTGRESQL_USER",
           "POSTGRESQL_USERNAME" };
 
   private static final String DEFAULT_USERNAME = "postgres";
 
-  private static final String[] DATABASE_KEYS = new String[] { "POSTGRES_DB", "POSTGRESQL_DB",
+  private static final String[] DATABASE_KEYS = { "POSTGRES_DB", "POSTGRESQL_DB",
           "POSTGRESQL_DATABASE" };
 
   private final String username;

@@ -36,7 +36,7 @@ public class Compression {
 
   private boolean enabled = false;
 
-  private String[] mimeTypes = new String[] {
+  private String[] mimeTypes = {
           "text/html", "text/xml", "text/plain", "text/css", "text/javascript",
           "application/javascript", "application/json", "application/xml"
   };

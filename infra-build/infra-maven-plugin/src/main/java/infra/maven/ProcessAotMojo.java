@@ -118,7 +118,7 @@ public class ProcessAotMojo extends AbstractAotMojo {
   }
 
   private URL[] getClassPath() throws Exception {
-    File[] directories = new File[] { this.classesDirectory, this.generatedClasses };
+    File[] directories = { this.classesDirectory, this.generatedClasses };
     return getClassPath(directories, new ExcludeTestScopeArtifactFilter());
   }
 
