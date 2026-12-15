@@ -839,6 +839,82 @@ class ServerHttpExchangeDataBinderTests {
     binder.closeNoCatch();
   }
 
+  @Test
+  void dataClassWithFieldMarker() {
+    MockRequest request = new MockRequest();
+    request.addParameter("_newsletter", "visible");
+    request.addParameter("newsletter", "on");
+    assertThat(constructDataClass(BooleanDataClass.class, request).newsletter()).isTrue();
+
+    request.removeParameter("newsletter");
+    assertThat(constructDataClass(BooleanDataClass.class, request).newsletter()).isFalse();
+  }
+
+  @Test
+  void dataClassWithFieldDefault() {
+    MockRequest request = new MockRequest();
+    request.addParameter("!name", "anonymous");
+    request.addParameter("name", "Scott");
+    assertThat(constructDataClass(MarkerDataClass.class, request).name()).isEqualTo("Scott");
+
+    request.removeParameter("name");
+    assertThat(constructDataClass(MarkerDataClass.class, request).name()).isEqualTo("anonymous");
+  }
+
+  @Test
+  void dataClassWithFieldDefaultPreemptsFieldMarker() {
+    MockRequest request = new MockRequest();
+    request.addParameter("!newsletter", "on");
+    request.addParameter("_newsletter", "visible");
+    assertThat(constructDataClass(MarkerDataClass.class, request).newsletter()).isTrue();
+
+    request.removeParameter("!newsletter");
+    assertThat(constructDataClass(MarkerDataClass.class, request).newsletter()).isFalse();
+
+    request.removeParameter("_newsletter");
+    assertThat(constructDataClass(MarkerDataClass.class, request).newsletter()).isNull();
+  }
+
+  @Test
+  void dataClassWithFieldMarkerPreemptsIndexedKeys() {
+    MockRequest request = new MockRequest();
+    request.addParameter("tags[0]", "a");
+    assertThat(constructDataClass(MarkerDataClass.class, request).tags()).containsExactly("a");
+
+    request.addParameter("_tags", "visible");
+    assertThat(constructDataClass(MarkerDataClass.class, request).tags()).isEmpty();
+  }
+
+  @Test
+  void dataClassWithCustomFieldMarkerPrefix() {
+    MockRequest request = new MockRequest();
+    request.addParameter("__tags", "visible");
+    request.addParameter("_newsletter", "visible");
+    HttpExchangeDataBinder binder = new HttpExchangeDataBinder(null);
+    binder.setFieldMarkerPrefix("__");
+
+    MarkerDataClass result = constructDataClass(binder, MarkerDataClass.class, request);
+    assertThat(result.tags()).isEmpty();
+    assertThat(result.newsletter()).isNull();
+  }
+
+  private <T> T constructDataClass(Class<T> type, MockRequest request) {
+    return constructDataClass(new HttpExchangeDataBinder(null), type, request);
+  }
+
+  private <T> T constructDataClass(HttpExchangeDataBinder binder, Class<T> type, MockRequest request) {
+    binder.setTargetType(ResolvableType.forClass(type));
+    binder.construct(new MockServerHttpExchange(request));
+    assertThat(binder.getBindingResult().getAllErrors()).isEmpty();
+    return type.cast(binder.getTarget());
+  }
+
+  private record BooleanDataClass(boolean newsletter) {
+  }
+
+  private record MarkerDataClass(@Nullable String name, @Nullable Boolean newsletter, @Nullable List<String> tags) {
+  }
+
   @ParameterizedClass
   @ValueSource(strings = { DEFAULT_FIELD_DEFAULT_PREFIX, DEFAULT_FIELD_MARKER_PREFIX })
   @Nested
