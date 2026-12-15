@@ -179,7 +179,7 @@ public abstract class AbstractHandshakeHandler implements HandshakeHandler {
     }
     catch (IOException ex) {
       throw new HandshakeFailureException(
-              "Response update failed during upgrade to WebSocket: " + context.getURI(), ex);
+              "Response update failed during upgrade to WebSocket: " + context.getURI().getRawPath(), ex);
     }
 
     String subProtocol = selectProtocol(headers.getSecWebSocketProtocol(), wsHandler);

@@ -31,6 +31,7 @@ import infra.web.socket.WebSocketHandler;
 import infra.web.socket.WebSocketHttpHeaders;
 import infra.web.socket.WebSocketSession;
 import infra.web.socket.handler.LoggingWebSocketHandler;
+import infra.web.util.UriUtils;
 
 /**
  * A WebSocket connection manager that is given a URI, a {@link WebSocketClient}, and a
@@ -146,7 +147,7 @@ public class WebSocketConnectionManager extends ConnectionManagerSupport impleme
 
   @Override
   protected void openConnection() {
-    logger.info("Connecting to WebSocket at {}", getUri());
+    logger.info("Connecting to WebSocket at {}", UriUtils.formatUri(getUri()));
     client.connect(getUri(), this.headers, webSocketHandler)
             .onCompleted(this);
   }
