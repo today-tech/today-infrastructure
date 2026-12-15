@@ -31,6 +31,26 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 class ForwardedHeaderUtilsTests {
 
+  @Test
+  void parseForwardedHeaderIgnoresEmptyValues() {
+    var headers = HttpHeaders.forWritable();
+    headers.add("Forwarded", "for=\"\";by=;proto=https;host=");
+    var info = ForwardedHeaderUtils.parseStandardHeader(URI.create("http://example.com:8080/path"), headers, null, null);
+    assertThat(info.forAddress()).isNull();
+    assertThat(info.byAddress()).isNull();
+    assertThat(info.uri()).isEqualTo(URI.create("https://example.com/path"));
+  }
+
+  @Test
+  void parseForwardedHeaderSkipsLeadingEmptyElements() {
+    var headers = HttpHeaders.forWritable();
+    headers.add("Forwarded", ", ,for=192.0.2.60;proto=https;host=a.example.org, for=192.0.2.61");
+    var info = ForwardedHeaderUtils.parseStandardHeader(URI.create("http://example.com:8080/path"), headers, null, null);
+    assertThat(info.forAddress()).isNotNull();
+    assertThat(info.forAddress().getHostString()).isEqualTo("192.0.2.60");
+    assertThat(info.uri()).isEqualTo(URI.create("https://a.example.org/path"));
+  }
+
   private static final URI REQUEST = URI.create("http://backend.test:8080/api?name=one%20two");
 
   @Test
@@ -142,11 +162,12 @@ class ForwardedHeaderUtilsTests {
   }
 
   @Test
-  void ignoresOtherElementsWhenTheFirstForwardingElementIsEmpty() {
+  void skipsFirstForwardingElementWhenItIsEmpty() {
     var headers = HttpHeaders.forWritable();
     headers.add("Forwarded", " \t,proto=https;host=edge.test");
 
-    assertThat(ForwardedHeaderUtils.parseStandardHeader(REQUEST, headers, null, null).uri()).isEqualTo(REQUEST);
+    assertThat(ForwardedHeaderUtils.parseStandardHeader(REQUEST, headers, null, null).uri())
+            .hasToString("https://edge.test/api?name=one%20two");
   }
 
   @Test

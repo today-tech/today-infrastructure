@@ -121,8 +121,11 @@ public abstract class ForwardedHeaderUtils {
    */
   private static Map<String, String> parseFirstElement(String header) {
     Map<String, String> pairs = new LinkedHashMap<>(4);
-    int index = 0;
     int length = header.length();
+    int index = skipWhiteSpaces(header, 0);
+    while (index < length && header.charAt(index) == ',') {
+      index = skipWhiteSpaces(header, index + 1);
+    }
     while (index < length) {
       index = skipWhiteSpaces(header, index);
       if (index == length || header.charAt(index) == ',') {
@@ -166,7 +169,9 @@ public abstract class ForwardedHeaderUtils {
           index = skipToDelimiter(header, index);
           value = header.substring(valueStart, index);
         }
-        pairs.putIfAbsent(name.toLowerCase(Locale.ROOT), value.trim());
+        if (StringUtils.hasText(value)) {
+          pairs.putIfAbsent(name.toLowerCase(Locale.ROOT), value.trim());
+        }
       }
       index = skipToDelimiter(header, index);
       if (index < length && header.charAt(index) == ',') {
