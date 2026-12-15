@@ -433,6 +433,9 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    * It throws {@link IllegalStateException} if the binder is already initialized.
    * <p>Direct field access is unsuitable for proxies, since state is
    * typically held in the fields of the proxied object.
+   * <p>Direct field binding treats {@code final} fields as read-only.
+   * Use {@linkplain #construct(ValueResolver) constructor binding} for
+   * immutable objects.
    * <p><b>NOTE: This is an advanced option for trusted scenarios.</b>
    * Do not use direct field access for data binding from untrusted sources.
    *

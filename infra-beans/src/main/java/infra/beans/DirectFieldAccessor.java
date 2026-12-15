@@ -41,6 +41,8 @@ import infra.util.ReflectionUtils;
  * <p>A DirectFieldAccessor's default for the "extractOldValueForEditor" setting
  * is "true", since a field can always be read without side effects.
  *
+ * <p>{@code final} fields are read-only through this accessor.
+ *
  * @author Juergen Hoeller
  * @author Stephane Nicoll
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
