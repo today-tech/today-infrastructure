@@ -79,6 +79,8 @@ Logback 可以使用类路径的 `logback.xml`，需要 infra 扩展时推荐使
 字符集使用 `logging.charset.console` 和 `logging.charset.file`，输出阈值使用 `logging.threshold.console` 和 `logging.threshold.file`。
 默认配置会把这些设置转换为 `CONSOLE_LOG_PATTERN`、`FILE_LOG_PATTERN`、`LOG_LEVEL_PATTERN`、`LOG_DATEFORMAT_PATTERN` 等系统属性供日志配置消费。
 文件名和目录对应 `LOG_FILE`、`LOG_PATH`。
+`logging.logback.rollingpolicy.file-name-pattern` 对应系统属性 `LOGBACK_ROLLINGPOLICY_FILE_NAME_PATTERN`。
+Logback 的 `file-appender.xml` 和 `structured-file-appender.xml` 都使用这个系统属性设置归档文件名。
 
 `app.name` 和 `app.group` 可以参与应用名称和组名输出，分别由 `logging.include-application-name` 和 `logging.include-application-group` 控制是否包含。
 日志模式中的 MDC 内容可以通过 `%X` 等底层格式语法加入。
