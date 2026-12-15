@@ -134,6 +134,8 @@ public class StandardBeanFactory extends AbstractAutowireCapableBeanFactory
   @Serial
   private static final long serialVersionUID = 1L;
 
+  private static final NamedBeanHolder<Object> NON_UNIQUE_MARKER = new NamedBeanHolder<>("", new Object());
+
   /**
    * System property that instructs Infra to enforce strict locking during bean creation,
    * Setting this flag to "true" restores locking in the entire pre-instantiation phase.
@@ -989,7 +991,7 @@ public class StandardBeanFactory extends AbstractAutowireCapableBeanFactory
   private <T> T resolveBean(ResolvableType requiredType, @Nullable Object @Nullable [] args, boolean nonUniqueAsNull) {
     NamedBeanHolder<T> namedBean = resolveNamedBean(requiredType, args, nonUniqueAsNull);
     if (namedBean != null) {
-      return namedBean.getBeanInstance();
+      return namedBean == NON_UNIQUE_MARKER ? null : namedBean.getBeanInstance();
     }
 
     BeanFactory parent = getParentBeanFactory();
@@ -1010,7 +1012,8 @@ public class StandardBeanFactory extends AbstractAutowireCapableBeanFactory
 
   @Nullable
   @SuppressWarnings("unchecked")
-  private <T> NamedBeanHolder<T> resolveNamedBean(ResolvableType requiredType, @Nullable Object @Nullable [] args, boolean nonUniqueAsNull) throws BeansException {
+  private <T> NamedBeanHolder<T> resolveNamedBean(ResolvableType requiredType,
+          @Nullable Object @Nullable [] args, boolean nonUniqueAsMarker) throws BeansException {
     Assert.notNull(requiredType, "Required type is required");
     var candidateNames = getBeanNamesForType(requiredType);
 
@@ -1059,9 +1062,10 @@ public class StandardBeanFactory extends AbstractAutowireCapableBeanFactory
         }
         return new NamedBeanHolder<>(candidateName, (T) beanInstance);
       }
-      if (!nonUniqueAsNull) {
-        throw new NoUniqueBeanDefinitionException(requiredType, candidates.keySet());
+      if (nonUniqueAsMarker) {
+        return (NamedBeanHolder<T>) NON_UNIQUE_MARKER;
       }
+      throw new NoUniqueBeanDefinitionException(requiredType, candidates.keySet());
     }
 
     return null;
