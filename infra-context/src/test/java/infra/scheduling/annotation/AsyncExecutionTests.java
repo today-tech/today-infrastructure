@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.aop.framework.ProxyFactory;
 import infra.aop.framework.autoproxy.DefaultAdvisorAutoProxyCreator;
@@ -59,7 +60,7 @@ public class AsyncExecutionTests {
 
   private static String originalThreadName;
 
-  private static int listenerCalled = 0;
+  private static final AtomicInteger listenerCalled = new AtomicInteger();
 
   private static int listenerConstructed = 0;
 
@@ -342,7 +343,7 @@ public class AsyncExecutionTests {
   public void asyncMethodListener() throws Exception {
     // Arrange
     originalThreadName = Thread.currentThread().getName();
-    listenerCalled = 0;
+    listenerCalled.set(0);
     GenericApplicationContext context = new GenericApplicationContext();
     context.registerBeanDefinition("asyncTest", new RootBeanDefinition(AsyncMethodListener.class));
     context.registerBeanDefinition("autoProxyCreator", new RootBeanDefinition(DefaultAdvisorAutoProxyCreator.class));
@@ -351,9 +352,9 @@ public class AsyncExecutionTests {
     context.refresh();
     // Assert
     Awaitility.await()
-            .atMost(1, TimeUnit.SECONDS)
+            .atMost(5, TimeUnit.SECONDS)
             .pollInterval(10, TimeUnit.MILLISECONDS)
-            .until(() -> listenerCalled == 1);
+            .until(() -> listenerCalled.get() == 1);
     context.close();
   }
 
@@ -361,7 +362,7 @@ public class AsyncExecutionTests {
   public void asyncClassListener() throws Exception {
     // Arrange
     originalThreadName = Thread.currentThread().getName();
-    listenerCalled = 0;
+    listenerCalled.set(0);
     listenerConstructed = 0;
     GenericApplicationContext context = new GenericApplicationContext();
     context.registerBeanDefinition("asyncTest", new RootBeanDefinition(AsyncClassListener.class));
@@ -372,9 +373,9 @@ public class AsyncExecutionTests {
     context.close();
     // Assert
     Awaitility.await()
-            .atMost(1, TimeUnit.SECONDS)
+            .atMost(5, TimeUnit.SECONDS)
             .pollInterval(10, TimeUnit.MILLISECONDS)
-            .until(() -> listenerCalled == 2);
+            .until(() -> listenerCalled.get() == 2);
     assertThat(listenerConstructed).isEqualTo(1);
   }
 
@@ -382,7 +383,7 @@ public class AsyncExecutionTests {
   public void asyncPrototypeClassListener() throws Exception {
     // Arrange
     originalThreadName = Thread.currentThread().getName();
-    listenerCalled = 0;
+    listenerCalled.set(0);
     listenerConstructed = 0;
     GenericApplicationContext context = new GenericApplicationContext();
     RootBeanDefinition listenerDef = new RootBeanDefinition(AsyncClassListener.class);
@@ -395,9 +396,9 @@ public class AsyncExecutionTests {
     context.close();
     // Assert
     Awaitility.await()
-            .atMost(1, TimeUnit.SECONDS)
+            .atMost(5, TimeUnit.SECONDS)
             .pollInterval(10, TimeUnit.MILLISECONDS)
-            .until(() -> listenerCalled == 2);
+            .until(() -> listenerCalled.get() == 2);
     assertThat(listenerConstructed).isEqualTo(2);
   }
 
@@ -704,7 +705,7 @@ public class AsyncExecutionTests {
     @Override
     @Async
     public void onApplicationEvent(ApplicationEvent event) {
-      listenerCalled++;
+      listenerCalled.incrementAndGet();
       boolean condition = !Thread.currentThread().getName().equals(originalThreadName);
       assertThat(condition).isTrue();
     }
@@ -719,7 +720,7 @@ public class AsyncExecutionTests {
 
     @Override
     public void onApplicationEvent(ApplicationEvent event) {
-      listenerCalled++;
+      listenerCalled.incrementAndGet();
       boolean condition = !Thread.currentThread().getName().equals(originalThreadName);
       assertThat(condition).isTrue();
     }
