@@ -83,6 +83,17 @@ class SimpleAsyncTaskExecutorTests {
   }
 
   @Test
+  void accessTimeoutWhenConcurrencyLimitReached() {
+    try (SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor()) {
+      executor.setConcurrencyLimit(1);
+      executor.setConcurrencyAccessTimeout(100);
+      assertThat(executor.isThrottleActive()).isTrue();
+      executor.execute(new NoOpRunnable());
+      assertThatExceptionOfType(TaskRejectedException.class).isThrownBy(() -> executor.execute(new NoOpRunnable()));
+    }
+  }
+
+  @Test
   void taskRejectedWhenConcurrencyLimitReached() {
     try (SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor()) {
       executor.setConcurrencyLimit(1);

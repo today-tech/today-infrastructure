@@ -26,6 +26,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -114,6 +116,45 @@ class SyncTaskExecutorTests {
               assertThatExceptionOfType(TaskRejectedException.class).isThrownBy(() -> executor.execute(target::concurrentOperation))));
     }
     CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+    assertThat(target.current).hasValue(0);
+    assertThat(target.counter).hasValue(2);
+  }
+
+  @Test
+  void accessTimeoutWhenConcurrencyLimitReached() throws Exception {
+    SyncTaskExecutor executor = new SyncTaskExecutor();
+    executor.setConcurrencyLimit(2);
+    executor.setConcurrencyAccessTimeout(10);
+    CountDownLatch started = new CountDownLatch(2);
+    CountDownLatch release = new CountDownLatch(1);
+    ConcurrentClass target = new ConcurrentClass();
+    Runnable task = () -> {
+      started.countDown();
+      try {
+        if (!release.await(5, TimeUnit.SECONDS)) {
+          throw new IllegalStateException("Timed out waiting for release");
+        }
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException(ex);
+      }
+      target.concurrentOperation();
+    };
+    CompletableFuture<Void> first = CompletableFuture.runAsync(() -> executor.execute(task));
+    CompletableFuture<Void> second = CompletableFuture.runAsync(() -> executor.execute(task));
+    try {
+      assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+      for (int i = 0; i < 2; i++) {
+        assertThatExceptionOfType(TaskRejectedException.class)
+                .isThrownBy(() -> executor.execute(target::concurrentOperation))
+                .withMessageContaining("Timeout reached");
+      }
+    }
+    finally {
+      release.countDown();
+    }
+    CompletableFuture.allOf(first, second).get(5, TimeUnit.SECONDS);
     assertThat(target.current).hasValue(0);
     assertThat(target.counter).hasValue(2);
   }

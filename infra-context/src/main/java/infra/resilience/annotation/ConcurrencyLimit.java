@@ -101,6 +101,19 @@ public @interface ConcurrencyLimit {
   String limitString() default "";
 
   /**
+   * Timeout for waiting for access once the concurrency limit is reached.
+   * Accepts milliseconds as an integer, an ISO-8601 duration, or a simple
+   * duration such as {@code "10ms"}. Property placeholders and expressions
+   * are resolved by the configured embedded value resolver.
+   * <p>Only applies to {@link ThrottlePolicy#BLOCK}. An empty value waits
+   * indefinitely; zero is equivalent to {@link ThrottlePolicy#REJECT}.
+   *
+   * @since 1.0
+   * @see #policy()
+   */
+  String accessTimeout() default "";
+
+  /**
    * The policy for throttling method invocations when the limit has been reached.
    * <p>The default behavior is to block further concurrent invocations once the
    * specified limit has been reached: {@link ThrottlePolicy#BLOCK}.

@@ -23,6 +23,7 @@ import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -38,6 +39,7 @@ import infra.aop.support.DefaultPointcutAdvisor;
 import infra.aop.support.annotation.AnnotationMatchingPointcut;
 import infra.context.expression.EmbeddedValueResolverAware;
 import infra.core.StringValueResolver;
+import infra.format.datetime.standard.DurationFormatterUtils;
 import infra.core.annotation.AnnotatedElementUtils;
 import infra.util.Assert;
 import infra.resilience.InvocationRejectedException;
@@ -116,9 +118,20 @@ public class ConcurrencyLimitBeanPostProcessor extends AbstractBeanFactoryAwareA
                 throw new IllegalStateException(annotation + " must be configured with a valid limit");
               }
               String name = (perMethod ? ClassUtils.getQualifiedMethodName(method) : targetClass.getName());
-              interceptor = (annotation.policy() == ConcurrencyLimit.ThrottlePolicy.REJECT ?
-                      new RejectingConcurrencyThrottleInterceptor(concurrencyLimit, name, instance) :
-                      new ResilienceConcurrencyThrottleInterceptor(concurrencyLimit, name, instance));
+              var throttle = new ResilienceConcurrencyThrottleInterceptor(concurrencyLimit, name, instance);
+              if (annotation.policy() == ConcurrencyLimit.ThrottlePolicy.REJECT) {
+                throttle.setConcurrencyAccessTimeout(0);
+              }
+              else {
+                Duration timeout = parseDuration(annotation.accessTimeout());
+                if (timeout != null) {
+                  if (timeout.isNegative()) {
+                    throw new IllegalStateException(annotation + " must be configured with a valid accessTimeout");
+                  }
+                  throttle.setConcurrencyAccessTimeout(timeout.isZero() ? 0 : Math.max(timeout.toMillis(), 1));
+                }
+              }
+              interceptor = throttle;
               if (!perMethod) {
                 holder.classInterceptor = interceptor;
               }
@@ -140,6 +153,18 @@ public class ConcurrencyLimitBeanPostProcessor extends AbstractBeanFactoryAwareA
         }
       }
       return value;
+    }
+
+    private @Nullable Duration parseDuration(@Nullable String value) {
+      if (StringUtils.hasText(value)) {
+        if (embeddedValueResolver != null) {
+          value = embeddedValueResolver.resolveStringValue(value);
+        }
+        if (StringUtils.hasText(value)) {
+          return DurationFormatterUtils.detectAndParse(value);
+        }
+      }
+      return null;
     }
   }
 
@@ -165,18 +190,6 @@ public class ConcurrencyLimitBeanPostProcessor extends AbstractBeanFactoryAwareA
     @Override
     protected void onAccessRejected(String msg) {
       throw new InvocationRejectedException(msg + " " + this.identifier, this.target);
-    }
-  }
-
-  private static class RejectingConcurrencyThrottleInterceptor extends ResilienceConcurrencyThrottleInterceptor {
-
-    public RejectingConcurrencyThrottleInterceptor(int concurrencyLimit, String identifier, Object target) {
-      super(concurrencyLimit, identifier, target);
-    }
-
-    @Override
-    protected void onLimitReached() {
-      onAccessRejected("Concurrency limit reached: " + getConcurrencyLimit() + " - not allowed to enter");
     }
   }
 

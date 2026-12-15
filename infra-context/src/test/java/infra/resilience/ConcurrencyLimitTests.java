@@ -164,6 +164,38 @@ class ConcurrencyLimitTests {
   }
 
   @Test
+  void withPostProcessorForMethodWithShortAccessTimeout() throws Exception {
+    AnnotatedMethodBean proxy = createProxy(AnnotatedMethodBean.class);
+    AnnotatedMethodBean target = (AnnotatedMethodBean) AopProxyUtils.getSingletonTarget(proxy);
+    try (RunningInvocation first = new RunningInvocation(proxy::shortAccessTimeoutOperation);
+         RunningInvocation second = new RunningInvocation(proxy::shortAccessTimeoutOperation)) {
+      first.awaitEntry();
+      second.awaitEntry();
+      for (int i = 0; i < 2; i++) {
+        assertThatExceptionOfType(InvocationRejectedException.class)
+                .isThrownBy(() -> proxy.shortAccessTimeoutOperation(() -> { }))
+                .withMessageContaining("Timeout reached", AnnotatedMethodBean.class.getName() + ".shortAccessTimeoutOperation")
+                .extracting(InvocationRejectedException::getTarget).isSameAs(proxy);
+      }
+    }
+    assertThat(target.current).hasValue(0);
+    assertThat(target.timeoutInvocations).hasValue(2);
+  }
+
+  @Test
+  void withPostProcessorForMethodWithLongAccessTimeout() {
+    AnnotatedMethodBean proxy = createProxy(AnnotatedMethodBean.class);
+    AnnotatedMethodBean target = (AnnotatedMethodBean) AopProxyUtils.getSingletonTarget(proxy);
+    ArrayList<CompletableFuture<?>> futures = new ArrayList<>(4);
+    for (int i = 0; i < 4; i++) {
+      futures.add(CompletableFuture.runAsync(proxy::longAccessTimeoutOperation));
+    }
+    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+    assertThat(target.current).hasValue(0);
+    assertThat(target.timeoutInvocations).hasValue(4);
+  }
+
+  @Test
   void withPostProcessorForClass() {
     AnnotatedClassBean proxy = createProxy(AnnotatedClassBean.class);
     AnnotatedClassBean target = (AnnotatedClassBean) AopProxyUtils.getSingletonTarget(proxy);
@@ -358,6 +390,39 @@ class ConcurrencyLimitTests {
   static class AnnotatedMethodBean {
 
     final AtomicInteger current = new AtomicInteger();
+
+    final AtomicInteger timeoutInvocations = new AtomicInteger();
+
+    @ConcurrencyLimit(limit = 2, accessTimeout = "10ms")
+    public String shortAccessTimeoutOperation(Runnable action) {
+      current.incrementAndGet();
+      try {
+        action.run();
+        return "completed";
+      }
+      finally {
+        current.decrementAndGet();
+        timeoutInvocations.incrementAndGet();
+      }
+    }
+
+    @ConcurrencyLimit(limit = 2, accessTimeout = "1s")
+    public void longAccessTimeoutOperation() {
+      if (current.incrementAndGet() > 2) {
+        throw new IllegalStateException();
+      }
+      try {
+        Thread.sleep(100);
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException(ex);
+      }
+      finally {
+        current.decrementAndGet();
+        timeoutInvocations.incrementAndGet();
+      }
+    }
 
     @ConcurrencyLimit(2)
     public void concurrentOperation() {
