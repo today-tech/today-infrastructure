@@ -40,6 +40,17 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
  */
 class StompDecoderTests {
 
+  @Test
+  void decodedFrameWithNewlinesHasSingleLineLogMessage() {
+    Message<byte[]> frame = decode("SEND\ndestination:/queue/a\\nsegment\n"
+            + "content-type:text/plain\n\npayload\nline\0");
+    StompHeaderAccessor headers = StompHeaderAccessor.wrap(frame);
+    assertThat(headers.getDestination()).isEqualTo("/queue/a\nsegment");
+    assertThat(headers.getShortLogMessage(frame.getPayload()))
+            .isEqualTo("SEND /queue/a<EOL>segment session=null text/plain payload=payload<EOL>line");
+    assertThat(headers.getDetailedLogMessage(frame.getPayload())).doesNotContain("\n", "\r");
+  }
+
   private final StompDecoder decoder = new StompDecoder();
 
   @Test

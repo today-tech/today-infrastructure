@@ -33,6 +33,7 @@ import infra.messaging.Message;
 import infra.messaging.MessageChannel;
 import infra.messaging.MessageHeaders;
 import infra.util.Assert;
+import infra.util.LogFormatUtils;
 import infra.util.MimeType;
 import infra.util.ObjectUtils;
 import infra.util.PatternMatchUtils;
@@ -481,7 +482,7 @@ public class MessageHeaderAccessor {
    * @return the message
    */
   public String getShortLogMessage(Object payload) {
-    return "headers=" + this.headers + getShortPayloadLogMessage(payload);
+    return LogFormatUtils.sanitizeValue("headers=" + this.headers + getShortPayloadLogMessage(payload));
   }
 
   /**
@@ -491,7 +492,7 @@ public class MessageHeaderAccessor {
    * @return the message
    */
   public String getDetailedLogMessage(@Nullable Object payload) {
-    return "headers=" + this.headers + getDetailedPayloadLogMessage(payload);
+    return LogFormatUtils.sanitizeValue("headers=" + this.headers + getDetailedPayloadLogMessage(payload));
   }
 
   protected String getShortPayloadLogMessage(Object payload) {

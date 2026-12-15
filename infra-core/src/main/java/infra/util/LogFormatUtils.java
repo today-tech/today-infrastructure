@@ -76,13 +76,25 @@ public abstract class LogFormatUtils {
       result = StringUtils.truncate(result, maxLength);
     }
     if (replaceNewlinesAndControlCharacters) {
-      result = NEWLINE_PATTERN.matcher(result).replaceAll("<EOL>");
-      result = CONTROL_CHARACTER_PATTERN.matcher(result).replaceAll("?");
+      result = sanitizeValue(result);
     }
     if (value instanceof CharSequence) {
       result = "\"" + result + "\"";
     }
     return result;
+  }
+
+  /**
+   * Replace newline characters with {@code "<EOL>"} and other control
+   * characters with {@code "?"}.
+   *
+   * @param value the value to sanitize
+   * @return the resulting value
+   * @since 1.0
+   */
+  public static String sanitizeValue(String value) {
+    String result = NEWLINE_PATTERN.matcher(value).replaceAll("<EOL>");
+    return CONTROL_CHARACTER_PATTERN.matcher(result).replaceAll("?");
   }
 
   /**

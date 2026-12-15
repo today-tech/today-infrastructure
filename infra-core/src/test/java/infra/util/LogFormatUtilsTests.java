@@ -34,6 +34,20 @@ import static org.mockito.Mockito.when;
 class LogFormatUtilsTests {
 
   @Test
+  void sanitizeValue() {
+    assertThat(LogFormatUtils.sanitizeValue("a\nb\r\nc\u0007d")).isEqualTo("a<EOL>b<EOL><EOL>c?d");
+    assertThat(LogFormatUtils.sanitizeValue("plain text")).isEqualTo("plain text");
+    assertThat(LogFormatUtils.sanitizeValue("")).isEmpty();
+  }
+
+  @Test
+  void formatValueWithLimitLength() {
+    String value = "a".repeat(100) + "\n";
+    assertThat(LogFormatUtils.formatValue(value, true)).isEqualTo("\"" + "a".repeat(100) + " (truncated)...\"");
+    assertThat(LogFormatUtils.formatValue(value, false)).isEqualTo("\"" + value + "\"");
+  }
+
+  @Test
   void formatValueWithNullReturnsEmptyString() {
     assertThat(LogFormatUtils.formatValue(null, true)).isEqualTo("");
     assertThat(LogFormatUtils.formatValue(null, false)).isEqualTo("");
