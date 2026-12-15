@@ -138,6 +138,30 @@ class WebServerSslBundleTests {
   }
 
   @Test
+  void whenJksKeyStorePasswordUsedForKeyManager() {
+    Ssl ssl = new Ssl();
+    ssl.keyStore = "classpath:test.p12";
+    ssl.keyStoreType = "PKCS12";
+    ssl.keyStorePassword = "secret";
+    SslBundle bundle = WebServerSslBundle.get(ssl);
+    assertThat(bundle.getManagers().getKeyManagerFactory().getKeyManagers()).isNotEmpty();
+    assertThat(bundle.getStores().getKeyStorePassword()).isEqualTo("secret");
+  }
+
+  @Test
+  void whenPemKeyStorePropertiesIgnoreJksKeyStorePassword() {
+    Ssl ssl = new Ssl();
+    ssl.certificate = "classpath:test-cert.pem";
+    ssl.certificatePrivateKey = "classpath:test-key.pem";
+    ssl.keyStore = "classpath:test.p12";
+    ssl.keyStoreType = "PKCS12";
+    ssl.keyStorePassword = "secret";
+    SslBundle bundle = WebServerSslBundle.get(ssl);
+    assertThat(bundle.getManagers().getKeyManagerFactory().getKeyManagers()).isNotEmpty();
+    assertThat(bundle.getStores().getKeyStorePassword()).isNull();
+  }
+
+  @Test
   void whenMissingPropertiesThrowsException() {
     Ssl ssl = new Ssl();
     assertThatIllegalStateException().isThrownBy(() -> WebServerSslBundle.get(ssl))
