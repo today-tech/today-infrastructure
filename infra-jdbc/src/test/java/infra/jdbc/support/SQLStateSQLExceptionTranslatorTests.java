@@ -29,6 +29,7 @@ import infra.dao.DataAccessException;
 import infra.dao.DataAccessResourceFailureException;
 import infra.dao.DataIntegrityViolationException;
 import infra.dao.DuplicateKeyException;
+import infra.dao.PermissionDeniedDataAccessException;
 import infra.dao.PessimisticLockingFailureException;
 import infra.dao.QueryTimeoutException;
 import infra.dao.TransientDataAccessResourceException;
@@ -54,6 +55,17 @@ class SQLStateSQLExceptionTranslatorTests {
   @Test
   void translateBadSqlGrammar() {
     assertTranslation("07", BadSqlGrammarException.class);
+  }
+
+  @Test
+  void translatePermissionDenied() {
+    assertTranslation("42501", PermissionDeniedDataAccessException.class);
+    assertTranslation("42501", -5501, BadSqlGrammarException.class);
+  }
+
+  @Test
+  void translateInvalidAuthorization() {
+    assertTranslation("28", PermissionDeniedDataAccessException.class);
   }
 
   @Test
