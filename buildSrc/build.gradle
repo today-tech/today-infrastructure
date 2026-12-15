@@ -20,7 +20,7 @@ dependencies {
 
   compileOnly 'org.jspecify:jspecify:1.0.1'
 
-  implementation 'cn.infra-tech:maven-central-publishing-gradle-plugin:0.0.1'
+  implementation 'cn.infra-tech:maven-central-publishing-gradle-plugin:0.0.2'
 }
 
 gradlePlugin {
