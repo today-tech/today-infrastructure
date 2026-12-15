@@ -90,13 +90,15 @@ public final class MessageSourceAutoConfiguration {
 
   protected static class ResourceBundleCondition extends InfraCondition {
 
+    private static final Bindable<List<String>> STRING_LIST = Bindable.listOf(String.class);
+
     @Override
     public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
       ClassLoader classLoader = context.getClassLoader();
       Environment environment = context.getEnvironment();
       String basename = environment instanceof ConfigurableEnvironment configurable
-              ? StringUtils.collectionToCommaDelimitedString(Binder.get(configurable)
-                      .bind("messages.basename", Bindable.listOf(String.class)).orElse(List.of("messages")))
+              ? Binder.get(configurable).bind("messages.basename", STRING_LIST)
+                      .map(StringUtils::collectionToCommaDelimitedString).orElse("messages")
               : environment.getProperty("messages.basename", "messages");
       return Cache.forClassLoader(classLoader)
               .computeIfAbsent(basename, () -> getMatchOutcomeForBasename(classLoader, basename));
