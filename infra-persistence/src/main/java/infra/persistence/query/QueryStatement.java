@@ -19,13 +19,13 @@ package infra.persistence.query;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.PreparedStatement;
-import java.util.Objects;
 
 import infra.persistence.DebugDescriptive;
 import infra.persistence.EntityManager;
 import infra.persistence.EntityMetadata;
 import infra.persistence.LockOptions;
 import infra.persistence.platform.Platform;
+import infra.util.Assert;
 
 /**
  * Renders the SQL of a query from an entity's {@link EntityMetadata} and binds
@@ -149,7 +149,7 @@ public interface QueryStatement extends ParameterSource {
      * @param limitToFirst whether the caller requests only the first row
      */
     public RenderContext {
-      Objects.requireNonNull(metadata, "Entity metadata is required");
+      Assert.notNull(metadata, "Entity metadata is required");
     }
 
   }
