@@ -32,6 +32,10 @@ import reactor.core.publisher.Mono;
  * <p>Multipart requests may also be used outside of a browser for data of any
  * content type (e.g. JSON, PDF, etc).
  *
+ * <p>Parts read through an {@link infra.http.codec.HttpMessageReader} are
+ * owned by the caller, which must release their storage, such as temporary
+ * files, via {@link #delete()} after use.
+ *
  * @author Sebastien Deleuze
  * @author Rossen Stoyanchev
  * @see <a href="https://tools.ietf.org/html/rfc7578">RFC 7578 (multipart/form-data)</a>
