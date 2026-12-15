@@ -104,7 +104,7 @@ public abstract class AbstractCacheInvoker {
         return valueLoader.applyWithException(key);
       }
       catch (Throwable ex2) {
-        throw new Cache.ValueRetrievalException(key, valueLoader, ex);
+        throw new Cache.ValueRetrievalException(key, valueLoader, ex2);
       }
     }
   }
