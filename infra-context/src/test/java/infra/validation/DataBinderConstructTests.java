@@ -29,7 +29,6 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.core.ResolvableType;
-import infra.beans.ConfigurablePropertyAccessor;
 import infra.beans.BeanInstantiationException;
 import infra.format.support.DefaultFormattingConversionService;
 import infra.util.Assert;
@@ -37,6 +36,7 @@ import jakarta.validation.constraints.NotNull;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /**
  * Unit tests for {@link DataBinder} with constructor binding.
@@ -47,15 +47,29 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 class DataBinderConstructTests {
 
   @Test
-  void maxNestedPathDepth() {
+  void defaultMaxNestedConstructorDepth() {
+    assertThat(initDataBinder(NodeRecord.class).getMaxNestedConstructorDepth())
+            .isEqualTo(DataBinder.DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH).isEqualTo(100);
+  }
+
+  @Test
+  void negativeMaxNestedConstructorDepthIsRejected() {
     DataBinder binder = initDataBinder(NodeRecord.class);
-    binder.setMaxNestedPathDepth(2);
+    assertThatIllegalArgumentException().isThrownBy(() -> binder.setMaxNestedConstructorDepth(-1))
+            .withMessage("'maxNestedConstructorDepth' must not be negative");
+  }
+
+  @Test
+  void maxNestedConstructorDepth() {
+    DataBinder binder = initDataBinder(NodeRecord.class);
+    binder.setMaxNestedConstructorDepth(2);
     binder.construct(new MapValueResolver(Map.of("next.next.value", "enigma")));
     NodeRecord target = getTarget(binder);
     assertThat(target.next().next().value()).isEqualTo("enigma");
+    assertThat(target.next().next().next()).isNull();
 
     DataBinder tooDeep = initDataBinder(NodeRecord.class);
-    tooDeep.setMaxNestedPathDepth(2);
+    tooDeep.setMaxNestedConstructorDepth(2);
     assertThatExceptionOfType(BeanInstantiationException.class)
             .isThrownBy(() -> tooDeep.construct(new MapValueResolver(Map.of("next.next.next.value", "enigma"))))
             .withMessage("Failed to instantiate [%s]: Nesting depth of property path '%s' exceeds the maximum of %d",
@@ -63,10 +77,36 @@ class DataBinderConstructTests {
   }
 
   @Test
-  void maxNestedPathDepthProtectsAgainstStackOverflow() {
+  void maxNestedConstructorDepthOfZeroDisablesNestedConstructorArguments() {
+    DataBinder binder = initDataBinder(NodeRecord.class);
+    binder.setMaxNestedConstructorDepth(0);
+    binder.construct(new MapValueResolver(Map.of("value", "enigma")));
+    NodeRecord target = getTarget(binder);
+    assertThat(target.value()).isEqualTo("enigma");
+    assertThat(target.next()).isNull();
+
+    DataBinder tooDeep = initDataBinder(NodeRecord.class);
+    tooDeep.setMaxNestedConstructorDepth(0);
+    assertThatExceptionOfType(BeanInstantiationException.class)
+            .isThrownBy(() -> tooDeep.construct(new MapValueResolver(Map.of("next.value", "enigma"))))
+            .withMessage("Failed to instantiate [%s]: Nesting depth of property path 'next' exceeds the maximum of 0",
+                    NodeRecord.class.getName());
+  }
+
+  @Test
+  void maxNestedPathDepthDoesNotApplyToConstructorBinding() {
+    DataBinder binder = initDataBinder(NodeRecord.class);
+    binder.setMaxNestedPathDepth(1);
+    binder.construct(new MapValueResolver(Map.of("next.next.next.value", "enigma")));
+    NodeRecord target = getTarget(binder);
+    assertThat(target.next().next().next().value()).isEqualTo("enigma");
+  }
+
+  @Test
+  void maxNestedConstructorDepthProtectsAgainstStackOverflow() {
     DataBinder binder = initDataBinder(NodeRecord.class);
     String propertyPath = "next.".repeat(100_000) + "value";
-    int maxDepth = ConfigurablePropertyAccessor.DEFAULT_MAX_NESTED_PATH_DEPTH;
+    int maxDepth = DataBinder.DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH;
     String tooDeepPath = "next.".repeat(maxDepth) + "next";
     assertThatExceptionOfType(BeanInstantiationException.class)
             .isThrownBy(() -> binder.construct(new MapValueResolver(Map.of(propertyPath, "enigma"))))

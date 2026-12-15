@@ -9,8 +9,9 @@
 框架提供了恰当命名的 `DataBinder` 来做到这一点。`Validator` 和 `DataBinder`
 构成了主要用于但不限于 Web 层的 `validation` 包。
 
-`DataBinder` 的 `maxNestedPathDepth` 同时限制属性绑定和通过 `construct` 进行的构造器绑定。
-构造器参数本身为对象时，绑定器会沿嵌套属性路径递归构造；路径超过配置的最大深度时，
+`DataBinder` 的 `maxNestedPathDepth` 限制属性绑定，通过 `construct` 进行的构造器绑定则有独立的深度上限。
+构造器参数本身为对象时，绑定器会沿嵌套属性路径递归构造，默认最多嵌套 100 层，可用 `setMaxNestedConstructorDepth(...)` 调整。
+将上限设为 `0` 仍可构造根对象，但不可递归构造嵌套参数。超过构造器绑定的最大深度时，
 抛出包含出错属性路径的 `BeanInstantiationException`。深度限制可改善常见情况下的错误诊断，
 但不能保证在所有 JVM 线程栈大小、JIT 编译状态和平台配置下都避免 `StackOverflowError`。
 

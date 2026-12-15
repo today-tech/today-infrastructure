@@ -144,6 +144,14 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
   public static final int DEFAULT_AUTO_GROW_COLLECTION_LIMIT = 256;
 
   /**
+   * Default maximum nesting depth for constructor binding: {@value}.
+   *
+   * @see #setMaxNestedConstructorDepth(int)
+   * @since 1.0
+   */
+  public static final int DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH = 100;
+
+  /**
    * We'll create a lot of DataBinder instances: Let's use a static logger.
    */
   protected static final Logger logger = LoggerFactory.getLogger(DataBinder.class);
@@ -174,6 +182,8 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
   private int autoGrowCollectionLimit = DEFAULT_AUTO_GROW_COLLECTION_LIMIT;
 
   private int maxNestedPathDepth = ConfigurablePropertyAccessor.DEFAULT_MAX_NESTED_PATH_DEPTH;
+
+  private int maxNestedConstructorDepth = DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH;
 
   private String @Nullable [] allowedFields;
 
@@ -306,8 +316,8 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
   /**
    * Set the maximum depth of a nested property path. For example,
    * {@code address.country.name} has depth 2. The limit applies to property
-   * binding through {@link #bind(PropertyValues)} and recursive constructor
-   * binding through {@link #construct(ValueResolver)}.
+   * binding through {@link #bind(PropertyValues)}. Constructor binding uses
+   * the separate limit configured by {@link #setMaxNestedConstructorDepth(int)}.
    * <p>Default is {@link ConfigurablePropertyAccessor#DEFAULT_MAX_NESTED_PATH_DEPTH}.
    *
    * @param maxNestedPathDepth the non-negative maximum depth
@@ -326,6 +336,34 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    */
   public int getMaxNestedPathDepth() {
     return this.maxNestedPathDepth;
+  }
+
+  /**
+   * Specify the maximum nesting depth permitted for {@linkplain #construct(ValueResolver) constructor binding}.
+   * A constructor argument that is itself an object is constructed recursively.
+   * The depth counts the nested constructors needed to resolve an argument:
+   * {@code address.country.name} has depth 2 because the {@code address} and
+   * {@code country} objects must both be constructed.
+   * <p>Default is {@value #DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH}. A limit of zero
+   * allows construction of the root object but disables nested construction.
+   * This limit does not apply to setter or field binding via {@link #bind(PropertyValues)}.
+   *
+   * @param maxNestedConstructorDepth the non-negative maximum depth
+   * @see #setMaxNestedPathDepth(int)
+   * @since 1.0
+   */
+  public void setMaxNestedConstructorDepth(int maxNestedConstructorDepth) {
+    Assert.isTrue(maxNestedConstructorDepth >= 0, "'maxNestedConstructorDepth' must not be negative");
+    this.maxNestedConstructorDepth = maxNestedConstructorDepth;
+  }
+
+  /**
+   * Return the maximum nesting depth permitted for constructor binding.
+   *
+   * @since 1.0
+   */
+  public int getMaxNestedConstructorDepth() {
+    return this.maxNestedConstructorDepth;
   }
 
   /**
@@ -920,7 +958,7 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    *
    * @param valueResolver to resolve constructor argument values with
    * @throws BeanInstantiationException in case of constructor failure, or if
-   * a property path exceeds the configured {@linkplain #setMaxNestedPathDepth
+   * a property path exceeds the configured {@linkplain #setMaxNestedConstructorDepth
    * maximum nesting depth} or {@linkplain #setAutoGrowCollectionLimit
    * auto-grow collection limit}
    */
@@ -947,11 +985,11 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
               "Insufficient type information to create instance of " + objectType);
     }
 
-    int maxNestedPathDepth = getMaxNestedPathDepth();
-    if (depth > maxNestedPathDepth) {
+    int maxNestedConstructorDepth = getMaxNestedConstructorDepth();
+    if (depth > maxNestedConstructorDepth) {
       String propertyPath = nestedPath.substring(0, nestedPath.length() - 1);
       throw new BeanInstantiationException(clazz, "Nesting depth of property path '" +
-              propertyPath + "' exceeds the maximum of " + maxNestedPathDepth);
+              propertyPath + "' exceeds the maximum of " + maxNestedConstructorDepth);
     }
 
     Object result = null;
