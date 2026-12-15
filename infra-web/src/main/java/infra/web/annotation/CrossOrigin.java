@@ -103,6 +103,7 @@ public @interface CrossOrigin {
    * Whether the browser should send credentials, such as cookies along with
    * cross domain requests, to the annotated endpoint. Please, see
    * {@link CorsConfiguration#setAllowCredentials(Boolean)} for details.
+   * <p>Acceptable values are {@code "true"} and {@code "false"}.
    * <p><strong>NOTE:</strong> Be aware that this option establishes a high
    * level of trust with the configured domains and also increases the surface
    * attack of the web application by exposing sensitive user-specific
