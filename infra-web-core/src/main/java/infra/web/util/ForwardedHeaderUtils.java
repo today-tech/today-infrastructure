@@ -29,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import infra.http.HttpHeaders;
+import infra.util.LogFormatUtils;
 import infra.util.StringUtils;
 
 /**
@@ -282,7 +283,9 @@ public abstract class ForwardedHeaderUtils {
         uriComponentsBuilder.port(Integer.parseInt(getLeftMostValue(portHeader)));
       }
       catch (NumberFormatException ex) {
-        throw new IllegalArgumentException("Failed to parse \"X-Forwarded-Port: " + portHeader + "\"");
+        throw new IllegalArgumentException("Failed to parse \"X-Forwarded-Port: " +
+                LogFormatUtils.sanitizeValue(portHeader) + "\". " +
+                "If not behind a trusted proxy, consider removing forwarded headers before processing the request.");
       }
     }
     uriComponentsBuilder.resetPortIfDefaultForScheme();

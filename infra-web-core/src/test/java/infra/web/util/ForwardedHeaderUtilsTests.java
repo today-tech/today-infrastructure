@@ -122,11 +122,14 @@ class ForwardedHeaderUtilsTests {
   @Test
   void reportsInvalidLegacyPort() {
     var headers = HttpHeaders.forWritable();
-    headers.add("X-Forwarded-Port", "not-a-port");
+    headers.add("X-Forwarded-Port", "invalid");
+    headers.add("Authorization", "Bearer example-token");
 
     assertThatIllegalArgumentException()
             .isThrownBy(() -> ForwardedHeaderUtils.parseXForwardedHeaders(REQUEST, headers, null, null))
-            .withMessageContaining("X-Forwarded-Port", "not-a-port");
+            .withMessageContaining("X-Forwarded-Port: invalid")
+            .withMessageNotContaining("Authorization")
+            .withMessageNotContaining("example-token");
   }
 
   @Test
