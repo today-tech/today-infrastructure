@@ -58,7 +58,7 @@ public enum HttpMethod {
   /**
    * Resolve the given method value to an {@code HttpMethod}.
    * <p>Lookup of predefined constants such as {@link HttpMethod#GET GET} is
-   * case-insensitive.
+   * case-insensitive for ASCII letters.
    *
    * @param method the method value as a String
    * @return the corresponding {@code HttpMethod}, or {@code null} if not found
@@ -68,7 +68,18 @@ public enum HttpMethod {
       return null;
     }
     HttpMethod resolved = mappings.get(method);
-    return resolved != null ? resolved : mappings.get(method.toUpperCase(Locale.ROOT));
+    if (resolved != null) {
+      return resolved;
+    }
+    // All predefined names use ASCII letters. Do not let Unicode case folding
+    // turn a non-HTTP method name into a predefined name.
+    for (int i = 0; i < method.length(); i++) {
+      char ch = method.charAt(i);
+      if (ch > 0x7f) {
+        return null;
+      }
+    }
+    return mappings.get(method.toUpperCase(Locale.ROOT));
   }
 
 }

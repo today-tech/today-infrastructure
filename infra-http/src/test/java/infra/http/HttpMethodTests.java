@@ -19,6 +19,8 @@
 package infra.http;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,5 +47,11 @@ class HttpMethodTests {
     assertThat(HttpMethod.resolve("Get")).isSameAs(HttpMethod.GET);
     assertThat(HttpMethod.resolve("get")).isSameAs(HttpMethod.GET);
     assertThat(HttpMethod.resolve("foo")).isNull();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "", " ", "GE T", "GET\n", "GET\r", "GET\t", "GE(T", "GET/", "GE\"T", "OPTIONſ" })
+  void resolveRejectsInvalidMethodNames(String value) {
+    assertThat(HttpMethod.resolve(value)).isNull();
   }
 }
