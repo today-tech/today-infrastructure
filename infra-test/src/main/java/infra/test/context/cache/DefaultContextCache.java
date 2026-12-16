@@ -258,7 +258,7 @@ public class DefaultContextCache implements ContextCache {
   @Override
   public void unregisterContextUsage(MergedContextConfiguration mergedConfig, Class<?> testClass) {
     ApplicationContext context = this.contextMap.get(mergedConfig);
-    Assert.state(context != null, "ApplicationContext must not be null for: " + mergedConfig);
+    Assert.state(context != null, "ApplicationContext is required for: " + mergedConfig);
 
     Set<Class<?>> activeTestClasses = getActiveTestClasses(mergedConfig);
     activeTestClasses.remove(testClass);

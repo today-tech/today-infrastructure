@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 import infra.beans.PropertyEditorRegistrar;
 import infra.core.conversion.ConversionService;
+import infra.util.Assert;
 import infra.validation.BindingErrorProcessor;
 import infra.validation.DataBinder;
 import infra.validation.MessageCodesResolver;
@@ -47,6 +48,8 @@ public class ConfigurableWebBindingInitializer implements WebBindingInitializer 
 
   private boolean autoGrowNestedPaths = true;
 
+  private @Nullable Integer maxNestedPathDepth;
+
   private boolean directFieldAccess = false;
 
   @Nullable
@@ -71,10 +74,11 @@ public class ConfigurableWebBindingInitializer implements WebBindingInitializer 
    * <p>If "true", a null path location will be populated with a default object value and traversed
    * instead of resulting in an exception. This flag also enables auto-growth of collection elements
    * when accessing an out-of-bounds index.
-   * <p>Default is "true" on a standard DataBinder. Note that this feature is only supported
-   * for bean property access (DataBinder's default mode), not for field access.
+   * <p>Default is "true" on a standard DataBinder. This feature is supported
+   * for bean property access (DataBinder's default mode) and field access.
    *
    * @see DataBinder#initBeanPropertyAccess()
+   * @see DataBinder#initDirectFieldAccess()
    * @see DataBinder#setAutoGrowNestedPaths
    */
   public void setAutoGrowNestedPaths(boolean autoGrowNestedPaths) {
@@ -89,9 +93,33 @@ public class ConfigurableWebBindingInitializer implements WebBindingInitializer 
   }
 
   /**
+   * Configure the maximum depth of property paths supplied for web binding.
+   * By default, the binder retains its own limit, typically
+   * {@link WebDataBinder#DEFAULT_MAX_NESTED_PATH_DEPTH}.
+   *
+   * @param maxNestedPathDepth the non-negative maximum depth
+   * @see DataBinder#setMaxNestedPathDepth(int)
+   * @since 1.0
+   */
+  public void setMaxNestedPathDepth(int maxNestedPathDepth) {
+    Assert.isTrue(maxNestedPathDepth >= 0, "'maxNestedPathDepth' must not be negative");
+    this.maxNestedPathDepth = maxNestedPathDepth;
+  }
+
+  /**
+   * Return the configured property path depth or the default for web data binding.
+   *
+   * @since 1.0
+   */
+  public int getMaxNestedPathDepth() {
+    return this.maxNestedPathDepth != null ? this.maxNestedPathDepth : WebDataBinder.DEFAULT_MAX_NESTED_PATH_DEPTH;
+  }
+
+  /**
    * Set whether to use direct field access instead of bean property access.
    * <p>Default is {@code false}, using bean property access.
-   * Switch this to {@code true} in order to enforce direct field access.
+   * Switch this to {@code true} to bind to fields regardless of their visibility
+   * and bypass setter methods.
    * <p><b>NOTE: This is an advanced option for trusted scenarios.</b>
    * Do not use direct field access for data binding from untrusted sources.
    *
@@ -218,6 +246,9 @@ public class ConfigurableWebBindingInitializer implements WebBindingInitializer 
   @Override
   public void initBinder(WebDataBinder binder) {
     binder.setAutoGrowNestedPaths(autoGrowNestedPaths);
+    if (this.maxNestedPathDepth != null) {
+      binder.setMaxNestedPathDepth(this.maxNestedPathDepth);
+    }
     if (directFieldAccess) {
       binder.initDirectFieldAccess();
     }

@@ -1,4 +1,4 @@
-# ADR-0003 TODAY Infrastructure 品牌、发布坐标与 1.0 版本体系
+# ADR-0003 TODAY INFRA 品牌、发布坐标与 1.0 版本体系
 
 - 状态：提议中
 - 日期：2026-11-27
@@ -8,17 +8,17 @@
 
 TODAY Infrastructure 经过长期研发，现使用 `cn.taketoday` 发布 Maven 工件，开发版本为 `5.0-Draft.10-SNAPSHOT`。项目希望以 `1.0` 作为首个正式稳定版本，建立长期维护的独立框架品牌以及明确的兼容性承诺。
 
-`taketoday.cn` 是维护者的个人网站，`today-tech.cn` 是 TODAY Tech 的组织域名。TODAY Tech 下设 Infra Tech 基础技术线，使用 `infra-tech.cn` 作为技术生态入口和 Maven 发布命名空间；`today-infra.cn` 作为 TODAY Infrastructure 的专属项目入口。框架及相关工具由 GitHub 组织 `today-tech` 维护。
+`taketoday.cn` 是维护者的个人网站，`today-tech.cn` 是 TODAY Tech 的组织域名。TODAY Tech 下设 Infra Tech 基础技术线，使用 `infra-tech.cn` 作为技术生态入口和 Maven 发布命名空间；`today-infra.cn` 作为 TODAY INFRA 的专属项目入口。框架及相关工具由 GitHub 组织 `today-tech` 维护。
 
 ## 目标方案
 
 | 项目                | 目标                                                 | 说明                                    |
 |---------------------|------------------------------------------------------|-----------------------------------------|
 | 组织品牌            | TODAY Tech                                           | 承载技术项目，与个人品牌分离            |
-| 框架名称            | TODAY Infrastructure                                 | 保留现有名称                            |
+| 框架名称            | TODAY INFRA                                 | 保留现有名称                            |
 | 组织官网            | `https://today-tech.cn`                              | 技术品牌入口，待建设                    |
 | 基础技术线入口      | `https://infra-tech.cn`                              | Infra Tech 生态入口                     |
-| 框架项目入口        | `https://today-infra.cn`                             | TODAY Infrastructure 专属入口           |
+| 框架项目入口        | `https://today-infra.cn`                             | TODAY INFRA 专属入口           |
 | 官方文档            | `https://today-infra.cn/docs`                       | 框架参考手册与版本化文档入口            |
 | GitHub 组织         | `https://github.com/today-tech`                      | 推荐作为主组织，仓库迁移待确认          |
 | GitHub 仓库         | `https://github.com/today-tech/today-infrastructure` | 目标地址                                |
@@ -50,9 +50,9 @@ github.com/today-tech
 - `today-infrastructure`：继续维护框架源码、Starter、构建插件及版本化参考文档，保留现有多模块结构。
 - `today-tech.github.io`：若采用 GitHub Pages 托管组织官网，则使用该仓库承载 `today-tech.cn`。
 - `infra-tech.cn`：承载 Infra Tech 技术生态、项目与工具介绍，链接到各项目的文档。
-- `today-infra.cn`：承载 TODAY Infrastructure 项目首页，`/docs/` 直接发布框架仓库构建的文档。Infra Tech 原项目路径 `/projects/today-infrastructure/` 跳转到该域名的首页。
+- `today-infra.cn`：承载 TODAY INFRA 项目首页，`/docs/` 直接发布框架仓库构建的文档。Infra Tech 原项目路径 `/projects/today-infrastructure/` 跳转到该域名的首页。
 - `infra-examples`：面向框架使用者的独立示例应用，验证已发布版本的实际使用体验。
-- `infra-initializr`：未来提供面向 TODAY Infrastructure 的项目生成与初始化服务。
+- `infra-initializr`：未来提供面向 TODAY INFRA 的项目生成与初始化服务。
 - `infra-benchmarks`：未来维护跨版本、可重复执行的性能基准测试。
 - `.github`：通过 `profile/README.md` 展示组织与项目生态，并维护共享社区配置。
 
@@ -87,7 +87,7 @@ dependencies {
 
 | 项目                                   | 归属                      | 发布标识                                                                                                   | Java 包名                |
 |----------------------------------------|---------------------------|------------------------------------------------------------------------------------------------------------|--------------------------|
-| TODAY Infrastructure                   | Infra Tech 核心框架       | `cn.infra-tech:infra-*`                                                                                    | `infra.*`                |
+| TODAY INFRA                   | Infra Tech 核心框架       | `cn.infra-tech:infra-*`                                                                                    | `infra.*`                |
 | Maven Central Publishing Gradle Plugin | Infra Tech 构建与发布工具 | `cn.infra-tech:maven-central-publishing-gradle-plugin`，Gradle ID `cn.infra-tech.maven-central-publishing` | `infra.publishing`       |
 | TODAY Infra Assistant                  | Infra Tech IDE 应用产品   | JetBrains ID `cn.today-tech.infra-assistant`，不以 Maven 库形式发布                                        | `cn.todaytech.assistant` |
 

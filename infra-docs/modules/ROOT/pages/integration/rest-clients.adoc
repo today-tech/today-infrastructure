@@ -369,6 +369,9 @@ parts.add("xmlPart", new HttpEntity<>(myBean, headers));
 * 同步和异步交互
 * 向上流式传输或从服务器向下流式传输
 
+使用响应式 multipart 消息读取器将响应解码为 `MultiValueMap<String, Part>` 时，应用负责清理返回的部件。
+使用完毕后，应将 `infra.http.codec.multipart.Part#delete()` 返回的 `Mono` 纳入响应式处理链，以删除可能存在的临时文件。
+
 [[reactive-server-resource-writing]]
 === 响应式服务端资源写入
 

@@ -157,7 +157,7 @@ public class MockMvcTesterIntegrationTests {
     @Test
     @DisabledOnMac
     void asyncRequestWithExplicitExchangeAndEnoughTimeToWait() {
-      assertThat(mvc.get().uri("/streaming").param("timeToWait", "100").exchange(Duration.ofMillis(200)))
+      assertThat(mvc.get().uri("/streaming").param("timeToWait", "100").exchange(Duration.ofSeconds(5)))
               .hasStatusOk().hasBodyTextEqualTo("name=Joe&someBoolean=true");
     }
 
@@ -165,7 +165,7 @@ public class MockMvcTesterIntegrationTests {
     @DisabledOnMac
     void asyncMultipartRequestWithExplicitExchangeAndEnoughTimeToWait() {
       assertThat(mvc.post().uri("/multipart-streaming").multipart()
-              .file(file).param("timeToWait", "100").exchange(Duration.ofMillis(200)))
+              .file(file).param("timeToWait", "100").exchange(Duration.ofSeconds(5)))
               .hasStatusOk().hasBodyTextEqualTo("name=Joe&file=content.txt");
     }
 

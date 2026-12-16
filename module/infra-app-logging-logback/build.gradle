@@ -1,0 +1,13 @@
+description = 'Logback integration for TODAY INFRA applications.'
+
+dependencies {
+  api 'ch.qos.logback:logback-classic'
+  implementation 'org.slf4j:jul-to-slf4j'
+
+  testImplementation testFixtures(project(':infra-app'))
+  testImplementation testFixtures(project(':infra-core'))
+  testImplementation project(':infra-core-test')
+  testImplementation 'tools.jackson.core:jackson-databind'
+  testImplementation 'org.codehaus.janino:janino'
+  testImplementation 'org.jboss.logging:jboss-logging:3.6.3.Final'
+}

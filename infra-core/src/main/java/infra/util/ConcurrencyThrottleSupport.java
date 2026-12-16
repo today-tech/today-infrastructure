@@ -22,6 +22,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -72,6 +73,8 @@ public abstract class ConcurrencyThrottleSupport implements Serializable {
 
   private int concurrencyLimit = UNBOUNDED_CONCURRENCY;
 
+  private long concurrencyAccessTimeout = -1;
+
   private int concurrencyCount = 0;
 
   /**
@@ -85,6 +88,18 @@ public abstract class ConcurrencyThrottleSupport implements Serializable {
    */
   public void setConcurrencyLimit(int concurrencyLimit) {
     this.concurrencyLimit = concurrencyLimit;
+  }
+
+  /**
+   * Specify how long to wait for access after reaching the concurrency limit.
+   * The default of {@code -1} waits indefinitely; {@code 0} rejects immediately.
+   *
+   * @param concurrencyAccessTimeout the timeout in milliseconds
+   * @see #setConcurrencyLimit(int)
+   * @since 1.0
+   */
+  public void setConcurrencyAccessTimeout(long concurrencyAccessTimeout) {
+    this.concurrencyAccessTimeout = concurrencyAccessTimeout;
   }
 
   /**
@@ -133,22 +148,39 @@ public abstract class ConcurrencyThrottleSupport implements Serializable {
 
   /**
    * Triggered by {@link #beforeAccess()} when the concurrency limit has been reached.
-   * The default implementation blocks until the concurrency count allows for entering.
+   * The default implementation waits for access or rejects it when the configured
+   * timeout expires.
    *
+   * @see #setConcurrencyAccessTimeout(long)
+   * @see #onAccessRejected(String)
    */
   protected void onLimitReached() {
+    long timeout = this.concurrencyAccessTimeout;
+    if (timeout == 0) {
+      onAccessRejected("Concurrency limit reached: " + getConcurrencyLimit());
+    }
+    long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeout);
     boolean interrupted = false;
     while (this.concurrencyCount >= this.concurrencyLimit) {
       if (interrupted) {
         onAccessRejected("Thread was interrupted while waiting for access " +
-                "but concurrency limit still does not allow for entering");
+                "but concurrency limit still does not allow for entering: " + getConcurrencyLimit());
       }
       if (logger.isDebugEnabled()) {
         logger.debug("Concurrency count " + this.concurrencyCount +
                 " has reached limit " + this.concurrencyLimit + " - blocking");
       }
       try {
-        this.concurrencyCondition.await();
+        if (timeout > 0) {
+          long waitTime = deadline - System.nanoTime();
+          if (this.concurrencyCondition.awaitNanos(waitTime) <= 0 && this.concurrencyCount >= this.concurrencyLimit) {
+            onAccessRejected("Timeout reached while waiting for access within concurrency limit: " + getConcurrencyLimit());
+            timeout = -1;
+          }
+        }
+        else {
+          this.concurrencyCondition.await();
+        }
       }
       catch (InterruptedException ex) {
         // Re-interrupt current thread, to allow other threads to react.

@@ -46,10 +46,12 @@ import infra.beans.ConfigurablePropertyAccessor;
 import infra.beans.InvalidPropertyPathException;
 import infra.beans.NotWritablePropertyException;
 import infra.beans.PropertyAccessException;
+import infra.beans.PropertyAccessor;
 import infra.beans.PropertyBatchUpdateException;
 import infra.beans.PropertyEditorRegistrar;
 import infra.beans.PropertyEditorRegistry;
 import infra.beans.PropertyPath;
+import infra.beans.PropertyPathDepthExceededException;
 import infra.beans.PropertyValue;
 import infra.beans.PropertyValues;
 import infra.beans.SimpleTypeConverter;
@@ -74,6 +76,10 @@ import infra.validation.annotation.ValidationAnnotationUtils;
 /**
  * Binder that allows for setting property values on a target object, including
  * support for validation and binding result analysis.
+ *
+ * <p>Property values are applied via JavaBeans setters by default. As an
+ * alternative, property values can be applied directly to the fields of the
+ * target object through {@link #initDirectFieldAccess()}.
  *
  * <p>The binding process can be customized by specifying allowed field patterns,
  * required fields, custom editors, etc.
@@ -125,6 +131,7 @@ import infra.validation.annotation.ValidationAnnotationUtils;
  * @see #registerCustomEditor
  * @see #setMessageCodesResolver
  * @see #setBindingErrorProcessor
+ * @see #initDirectFieldAccess()
  * @see #bind
  * @see #getBindingResult
  * @see DefaultMessageCodesResolver
@@ -142,6 +149,14 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    *
    */
   public static final int DEFAULT_AUTO_GROW_COLLECTION_LIMIT = 256;
+
+  /**
+   * Default maximum nesting depth for constructor binding: {@value}.
+   *
+   * @see #setMaxNestedConstructorDepth(int)
+   * @since 1.0
+   */
+  public static final int DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH = 100;
 
   /**
    * We'll create a lot of DataBinder instances: Let's use a static logger.
@@ -174,6 +189,10 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
   private int autoGrowCollectionLimit = DEFAULT_AUTO_GROW_COLLECTION_LIMIT;
 
   private int maxNestedPathDepth = ConfigurablePropertyAccessor.DEFAULT_MAX_NESTED_PATH_DEPTH;
+
+  private int maxNestedConstructorDepth = DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH;
+
+  private @Nullable HashSet<String> constructorArgumentNames;
 
   private String @Nullable [] allowedFields;
 
@@ -256,12 +275,13 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    * <p>If "true", a null path location will be populated with a default object value and traversed
    * instead of resulting in an exception. This flag also enables auto-growth of collection elements
    * when accessing an out-of-bounds index.
-   * <p>Default is "true" on a standard DataBinder. this feature is supported
+   * <p>Default is "true" on a standard DataBinder. This feature is supported
    * for bean property access (DataBinder's default mode) and field access.
    * <p>Used for setter/field injection via {@link #bind(PropertyValues)}, and not
    * applicable to constructor binding via {@link #construct(ValueResolver)}.
    *
    * @see #initBeanPropertyAccess()
+   * @see #initDirectFieldAccess()
    * @see BeanWrapper#setAutoGrowNestedPaths
    */
   public void setAutoGrowNestedPaths(boolean autoGrowNestedPaths) {
@@ -287,6 +307,7 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    * {@link #construct(ValueResolver)}; not applicable to map properties.
    *
    * @see #initBeanPropertyAccess()
+   * @see #initDirectFieldAccess()
    * @see BeanWrapper#setAutoGrowCollectionLimit
    */
   public void setAutoGrowCollectionLimit(int autoGrowCollectionLimit) {
@@ -306,9 +327,14 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
   /**
    * Set the maximum depth of a nested property path. For example,
    * {@code address.country.name} has depth 2. The limit applies to property
-   * binding through {@link #bind(PropertyValues)} and recursive constructor
-   * binding through {@link #construct(ValueResolver)}.
+   * binding through {@link #bind(PropertyValues)}. Constructor binding uses
+   * the separate limit configured by {@link #setMaxNestedConstructorDepth(int)}.
    * <p>Default is {@link ConfigurablePropertyAccessor#DEFAULT_MAX_NESTED_PATH_DEPTH}.
+   * Subclasses may apply a lower default for specific purposes, for example
+   * {@code WebDataBinder} for web data binding.
+   * The accessor backing {@link #getBindingResult()} uses the greater of the
+   * configured limit and the accessor's default so validators can still
+   * reference nested fields that were not supplied for binding.
    *
    * @param maxNestedPathDepth the non-negative maximum depth
    * @see ConfigurablePropertyAccessor#setMaxNestedPathDepth(int)
@@ -326,6 +352,34 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    */
   public int getMaxNestedPathDepth() {
     return this.maxNestedPathDepth;
+  }
+
+  /**
+   * Specify the maximum nesting depth permitted for {@linkplain #construct(ValueResolver) constructor binding}.
+   * A constructor argument that is itself an object is constructed recursively.
+   * The depth counts the nested constructors needed to resolve an argument:
+   * {@code address.country.name} has depth 2 because the {@code address} and
+   * {@code country} objects must both be constructed.
+   * <p>Default is {@value #DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH}. A limit of zero
+   * allows construction of the root object but disables nested construction.
+   * This limit does not apply to setter or field binding via {@link #bind(PropertyValues)}.
+   *
+   * @param maxNestedConstructorDepth the non-negative maximum depth
+   * @see #setMaxNestedPathDepth(int)
+   * @since 1.0
+   */
+  public void setMaxNestedConstructorDepth(int maxNestedConstructorDepth) {
+    Assert.isTrue(maxNestedConstructorDepth >= 0, "'maxNestedConstructorDepth' must not be negative");
+    this.maxNestedConstructorDepth = maxNestedConstructorDepth;
+  }
+
+  /**
+   * Return the maximum nesting depth permitted for constructor binding.
+   *
+   * @since 1.0
+   */
+  public int getMaxNestedConstructorDepth() {
+    return this.maxNestedConstructorDepth;
   }
 
   /**
@@ -347,7 +401,7 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    */
   protected AbstractPropertyBindingResult createBeanPropertyBindingResult() {
     BeanPropertyBindingResult result = new BeanPropertyBindingResult(getTarget(),
-            getObjectName(), isAutoGrowNestedPaths(), getAutoGrowCollectionLimit(), getMaxNestedPathDepth());
+            getObjectName(), isAutoGrowNestedPaths(), getAutoGrowCollectionLimit(), getPropertyAccessorMaxNestedPathDepth());
 
     if (this.conversionService != null) {
       result.initConversion(this.conversionService);
@@ -362,11 +416,32 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
   /**
    * Initialize direct field access for this DataBinder,
    * as alternative to the default bean property access.
+   * <p>With direct field access, {@link #bind(PropertyValues)} applies values
+   * to fields of the target object and nested objects. Names are matched against
+   * fields regardless of visibility, including fields declared in superclasses.
+   * Getters and setters are bypassed, including any logic they perform.
+   * The {@linkplain #getBindingResult() binding result} also reads values directly
+   * from fields.
+   * <p>Direct field access does not affect constructor binding via
+   * {@link #construct(ValueResolver)}. Type conversion, {@linkplain #setAllowedFields
+   * allowed fields}, {@linkplain #setRequiredFields required fields},
+   * {@linkplain #setAutoGrowNestedPaths auto-growing of nested paths}, and the
+   * {@linkplain #setMaxNestedPathDepth maximum nesting depth} apply in the same
+   * manner as with bean property access.
+   * <p>Call this method before initializing this binder, for example before
+   * registering custom editors, accessing the binding result, or binding.
+   * It throws {@link IllegalStateException} if the binder is already initialized.
+   * <p>Direct field access is unsuitable for proxies, since state is
+   * typically held in the fields of the proxied object.
+   * <p>Direct field binding treats {@code final} fields as read-only.
+   * Use {@linkplain #construct(ValueResolver) constructor binding} for
+   * immutable objects.
    * <p><b>NOTE: This is an advanced option for trusted scenarios.</b>
    * Do not use direct field access for data binding from untrusted sources.
    *
    * @see #initBeanPropertyAccess()
    * @see #createDirectFieldBindingResult()
+   * @see infra.beans.DirectFieldAccessor
    */
   public void initDirectFieldAccess() {
     Assert.state(this.bindingResult == null,
@@ -380,7 +455,7 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    */
   protected AbstractPropertyBindingResult createDirectFieldBindingResult() {
     DirectFieldBindingResult result = new DirectFieldBindingResult(getTarget(),
-            getObjectName(), isAutoGrowNestedPaths(), getAutoGrowCollectionLimit(), getMaxNestedPathDepth());
+            getObjectName(), isAutoGrowNestedPaths(), getAutoGrowCollectionLimit(), getPropertyAccessorMaxNestedPathDepth());
 
     if (this.conversionService != null) {
       result.initConversion(this.conversionService);
@@ -403,6 +478,10 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
       this.bindingResult = bindingResult;
     }
     return bindingResult;
+  }
+
+  private int getPropertyAccessorMaxNestedPathDepth() {
+    return Math.max(getMaxNestedPathDepth(), ConfigurablePropertyAccessor.DEFAULT_MAX_NESTED_PATH_DEPTH);
   }
 
   /**
@@ -920,8 +999,9 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
    *
    * @param valueResolver to resolve constructor argument values with
    * @throws BeanInstantiationException in case of constructor failure, or if
-   * a property path exceeds the configured {@linkplain #setMaxNestedPathDepth
-   * maximum nesting depth} or {@linkplain #setAutoGrowCollectionLimit
+   * a property path exceeds the configured {@linkplain #setMaxNestedConstructorDepth
+   * maximum nesting depth} (with a {@link PropertyPathDepthExceededException} as the cause)
+   * or {@linkplain #setAutoGrowCollectionLimit
    * auto-grow collection limit}
    */
   public void construct(ValueResolver valueResolver) {
@@ -947,11 +1027,12 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
               "Insufficient type information to create instance of " + objectType);
     }
 
-    int maxNestedPathDepth = getMaxNestedPathDepth();
-    if (depth > maxNestedPathDepth) {
+    int maxNestedConstructorDepth = getMaxNestedConstructorDepth();
+    if (depth > maxNestedConstructorDepth) {
       String propertyPath = nestedPath.substring(0, nestedPath.length() - 1);
       throw new BeanInstantiationException(clazz, "Nesting depth of property path '" +
-              propertyPath + "' exceeds the maximum of " + maxNestedPathDepth);
+              propertyPath + "' exceeds the maximum of " + maxNestedConstructorDepth,
+              new PropertyPathDepthExceededException(propertyPath, maxNestedConstructorDepth));
     }
 
     Object result = null;
@@ -976,6 +1057,12 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
         }
         if (lookupName == null) {
           lookupName = paramNames[i];
+        }
+        if (nestedPath.isEmpty()) {
+          if (this.constructorArgumentNames == null) {
+            this.constructorArgumentNames = new HashSet<>();
+          }
+          this.constructorArgumentNames.add(lookupName);
         }
 
         String paramPath = nestedPath + lookupName;
@@ -1323,6 +1410,9 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
         parsed = PropertyPath.parse(pv.getName(), options);
       }
       catch (InvalidPropertyPathException ex) {
+        if (ex instanceof PropertyPathDepthExceededException depthExceeded && beginsWithPropertyOfTarget(pv.getName())) {
+          throw depthExceeded;
+        }
         if (!isIgnoreUnknownFields()) {
           Object target = getTarget();
           Class<?> beanClass = (target != null ? target.getClass() : Object.class);
@@ -1346,6 +1436,58 @@ public class DataBinder implements PropertyEditorRegistry, TypeConverter {
         }
       }
     }
+  }
+
+  /**
+   * Check the property depth of a field before preprocessing its value.
+   * Over-depth paths rooted at a readable property are rejected irrespective of
+   * {@link #isIgnoreUnknownFields()}; constructor arguments are governed by the
+   * separate constructor limit. Other malformed paths are left to normal binding.
+   *
+   * @param field the field to check
+   * @return whether preprocessing may continue; {@code false} for an over-depth path to skip
+   * @throws PropertyPathDepthExceededException if the path exceeds the limit and begins at a target property
+   * @see #checkAllowedFields(PropertyValues)
+   * @since 1.0
+   */
+  protected boolean checkNestedPathDepth(String field) {
+    int maxDepth = getMaxNestedPathDepth();
+    int separators = 0;
+    for (int i = 0; i < field.length(); i++) {
+      if (field.charAt(i) == PropertyAccessor.NESTED_PROPERTY_SEPARATOR_CHAR) {
+        separators++;
+      }
+    }
+    if (separators <= maxDepth) {
+      return true;
+    }
+    try {
+      PropertyPath.parse(field, PropertyPath.Options.withMaxNestedPathDepth(maxDepth));
+    }
+    catch (PropertyPathDepthExceededException ex) {
+      if (beginsWithPropertyOfTarget(field)) {
+        throw ex;
+      }
+      return false;
+    }
+    catch (InvalidPropertyPathException ex) {
+      // The binder handles malformed paths as unknown fields.
+    }
+    return true;
+  }
+
+  private boolean beginsWithPropertyOfTarget(String field) {
+    if (getTarget() == null) {
+      return false;
+    }
+    int end = 0;
+    while (end < field.length() && field.charAt(end) != PropertyAccessor.NESTED_PROPERTY_SEPARATOR_CHAR
+            && field.charAt(end) != PropertyAccessor.PROPERTY_KEY_PREFIX_CHAR) {
+      end++;
+    }
+    String name = field.substring(0, end);
+    return !name.isEmpty() && (this.constructorArgumentNames == null || !this.constructorArgumentNames.contains(name))
+            && getPropertyAccessor().isReadableProperty(name);
   }
 
   /**

@@ -46,10 +46,21 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ProtobufJsonEncoderTests extends AbstractEncoderTests<ProtobufJsonEncoder> {
 
-  private Msg msg1 =
+  @Test
+  void canEncodeCustomMimeType() {
+    MediaType customType = new MediaType("application", "custom-protobuf");
+    ProtobufJsonEncoder customEncoder = new ProtobufJsonEncoder(customType);
+    ResolvableType messageType = forClass(Msg.class);
+
+    assertThat(customEncoder.getEncodableMimeTypes()).containsExactly(customType);
+    assertThat(customEncoder.canEncode(messageType, customType)).isTrue();
+    assertThat(customEncoder.canEncode(messageType, MediaType.APPLICATION_JSON)).isFalse();
+  }
+
+  private final Msg msg1 =
           Msg.newBuilder().setFoo("Foo").setBlah(SecondMsg.newBuilder().setBlah(123).build()).build();
 
-  private Msg msg2 =
+  private final Msg msg2 =
           Msg.newBuilder().setFoo("Bar").setBlah(SecondMsg.newBuilder().setBlah(456).build()).build();
 
   public ProtobufJsonEncoderTests() {
@@ -59,7 +70,7 @@ class ProtobufJsonEncoderTests extends AbstractEncoderTests<ProtobufJsonEncoder>
   @Override
   @Test
   protected void canEncode() throws Exception {
-    assertThat(this.encoder.canEncode(forClass(Msg.class), null)).isFalse();
+    assertThat(this.encoder.canEncode(forClass(Msg.class), null)).isTrue();
     assertThat(this.encoder.canEncode(forClass(Msg.class), MediaType.APPLICATION_JSON)).isTrue();
     assertThat(this.encoder.canEncode(forClass(Msg.class), MediaType.APPLICATION_NDJSON)).isTrue();
     assertThat(this.encoder.canEncode(forClass(Msg.class), MediaType.APPLICATION_JSONL)).isTrue();

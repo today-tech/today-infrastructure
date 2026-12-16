@@ -228,9 +228,9 @@ public abstract class DataSourceUtils {
    * @see Connection#setTransactionIsolation
    * @see Connection#setReadOnly
    */
-  static @Nullable Integer prepareConnectionForTransaction(Connection con, int isolationLevel, boolean setReadOnly)
+  public static @Nullable Integer prepareConnectionForTransaction(Connection con, int isolationLevel, boolean setReadOnly)
           throws SQLException {
-    Assert.notNull(con, "No Connection specified");
+    Assert.notNull(con, "Connection is required");
 
     boolean debugEnabled = log.isDebugEnabled();
     // Set read-only flag.

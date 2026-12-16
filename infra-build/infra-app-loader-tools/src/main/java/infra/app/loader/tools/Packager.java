@@ -77,7 +77,7 @@ public abstract class Packager {
 
   private static final String INFRA_LAYERS_INDEX_ATTRIBUTE = "Infra-App-Layers-Index";
 
-  private static final byte[] ZIP_FILE_HEADER = new byte[] { 'P', 'K', 3, 4 };
+  private static final byte[] ZIP_FILE_HEADER = { 'P', 'K', 3, 4 };
 
   private static final long FIND_WARNING_TIMEOUT = TimeUnit.SECONDS.toMillis(10);
 

@@ -228,7 +228,7 @@ class DefaultWebTestClientBuilder implements WebTestClient.Builder {
 
   @Override
   public WebTestClient.Builder responseTimeout(Duration timeout) {
-    Assert.notNull(timeout, "Timeout must not be null");
+    Assert.notNull(timeout, "Timeout is required");
     Assert.isTrue(!timeout.isNegative(), "Timeout must be a non-negative value");
     this.responseTimeout = timeout;
     return this;

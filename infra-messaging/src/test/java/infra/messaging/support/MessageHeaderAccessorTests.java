@@ -42,6 +42,19 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 class MessageHeaderAccessorTests {
 
   @Test
+  void formatsTextLogsOnOneLine() {
+    MessageHeaderAccessor accessor = new MessageHeaderAccessor();
+    accessor.setContentType(MimeType.TEXT_PLAIN);
+    String payload = "first\nsecond\r\u0007last";
+    byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+    String expected = "headers={contentType=text/plain} payload=first<EOL>second<EOL>?last";
+    assertThat(accessor.getShortLogMessage(payload)).isEqualTo(expected);
+    assertThat(accessor.getShortLogMessage(bytes)).isEqualTo(expected);
+    assertThat(accessor.getDetailedLogMessage(payload)).isEqualTo(expected);
+    assertThat(accessor.getDetailedLogMessage(bytes)).isEqualTo(expected);
+  }
+
+  @Test
   void newEmptyHeaders() {
     MessageHeaderAccessor accessor = new MessageHeaderAccessor();
     assertThat(accessor.toMap()).isEmpty();

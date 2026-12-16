@@ -35,6 +35,19 @@ import static org.mockito.Mockito.mock;
 class SimpMessageHeaderAccessorTests {
 
   @Test
+  void formatsHeadersAndPayloadOnOneLine() {
+    SimpMessageHeaderAccessor accessor = SimpMessageHeaderAccessor.create();
+    accessor.setDestination("/destination\nsegment");
+    accessor.setSessionId("session");
+    accessor.setNativeHeader("nativeKey", "native\rValue");
+    assertThat(accessor.getShortLogMessage("p\u0000"))
+            .isEqualTo("MESSAGE destination=/destination<EOL>segment session=session payload=p?");
+    assertThat(accessor.getDetailedLogMessage("p\u0000"))
+            .isEqualTo("MESSAGE destination=/destination<EOL>segment session=session "
+                    + "nativeHeaders={nativeKey=[native<EOL>Value]} payload=p?");
+  }
+
+  @Test
   void getShortLogMessage() {
     assertThat(SimpMessageHeaderAccessor.create().getShortLogMessage("p"))
             .isEqualTo("MESSAGE session=null payload=p");

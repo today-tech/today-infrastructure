@@ -72,6 +72,29 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
  */
 class DefaultServerRequestTests {
 
+  @Test
+  void bindToPropertiesWithNestingDepthExceeded() {
+    MockRequest request = PathPatternsTestUtils.initRequest("GET", "/", true);
+    request.addParameter("foo.bar", "FOO");
+    assertThatExceptionOfType(infra.web.bind.RequestBindingException.class)
+            .isThrownBy(() -> getRequest(request).bind(PropertyInjection.class, binder -> binder.setMaxNestedPathDepth(0)))
+            .withCauseExactlyInstanceOf(infra.beans.PropertyPathDepthExceededException.class)
+            .satisfies(ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+  }
+
+  @Test
+  void bindToConstructorWithNestingDepthExceeded() {
+    MockRequest request = PathPatternsTestUtils.initRequest("GET", "/", true);
+    request.addParameter("next.value", "enigma");
+    assertThatExceptionOfType(infra.web.bind.RequestBindingException.class)
+            .isThrownBy(() -> getRequest(request).bind(DepthNode.class, binder -> binder.setMaxNestedConstructorDepth(0)))
+            .withCauseExactlyInstanceOf(infra.beans.BeanInstantiationException.class)
+            .satisfies(ex -> assertThat(ex.getBody().getDetail()).isEqualTo("Nesting depth of request parameter exceeds the maximum"));
+  }
+
+  private record DepthNode(@org.jspecify.annotations.Nullable DepthNode next, @org.jspecify.annotations.Nullable String value) {
+  }
+
   private final List<HttpMessageConverter<?>> messageConverters = Collections.singletonList(
           new StringHttpMessageConverter());
 

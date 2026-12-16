@@ -228,7 +228,7 @@ public class WebProperties {
            * Comma-separated list of patterns to apply to the content Version
            * Strategy.
            */
-          public String[] paths = new String[] { "/**" };
+          public String[] paths = { "/**" };
 
         }
 
@@ -246,7 +246,7 @@ public class WebProperties {
            * Comma-separated list of patterns to apply to the fixed Version
            * Strategy.
            */
-          public String[] paths = new String[] { "/**" };
+          public String[] paths = { "/**" };
 
           /**
            * Version string to use for the fixed Version Strategy.

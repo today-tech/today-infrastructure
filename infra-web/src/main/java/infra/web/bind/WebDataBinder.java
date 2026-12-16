@@ -88,6 +88,15 @@ public class WebDataBinder extends DataBinder {
    */
   public static final String DEFAULT_FIELD_DEFAULT_PREFIX = "!";
 
+  /**
+   * Default maximum nesting depth for property paths in web data binding: {@value}.
+   * For example, {@code order.customer.address.country.region.name} has depth 5.
+   *
+   * @see #setMaxNestedPathDepth(int)
+   * @since 1.0
+   */
+  public static final int DEFAULT_MAX_NESTED_PATH_DEPTH = 5;
+
   private @Nullable String fieldMarkerPrefix = DEFAULT_FIELD_MARKER_PREFIX;
 
   private @Nullable String fieldDefaultPrefix = DEFAULT_FIELD_DEFAULT_PREFIX;
@@ -103,6 +112,7 @@ public class WebDataBinder extends DataBinder {
    */
   public WebDataBinder(@Nullable Object target) {
     super(target);
+    super.setMaxNestedPathDepth(DEFAULT_MAX_NESTED_PATH_DEPTH);
   }
 
   /**
@@ -114,6 +124,20 @@ public class WebDataBinder extends DataBinder {
    */
   public WebDataBinder(@Nullable Object target, String objectName) {
     super(target, objectName);
+    super.setMaxNestedPathDepth(DEFAULT_MAX_NESTED_PATH_DEPTH);
+  }
+
+  /**
+   * Specify the maximum nesting depth of property paths in request parameters.
+   * The default for web data binding is {@value #DEFAULT_MAX_NESTED_PATH_DEPTH}.
+   * See {@link DataBinder#setMaxNestedPathDepth(int)} for the binding semantics.
+   *
+   * @param maxNestedPathDepth the non-negative maximum depth
+   * @see #setMaxNestedConstructorDepth(int)
+   */
+  @Override
+  public void setMaxNestedPathDepth(int maxNestedPathDepth) {
+    super.setMaxNestedPathDepth(maxNestedPathDepth);
   }
 
   /**
@@ -254,7 +278,7 @@ public class WebDataBinder extends DataBinder {
       for (PropertyValue pv : values.toArray()) {
         if (pv.getName().startsWith(fieldDefaultPrefix)) {
           String field = pv.getName().substring(fieldDefaultPrefix.length());
-          if (isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
+          if (checkNestedPathDepth(field) && isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
             values.add(field, pv.getValue());
           }
           values.remove(pv);
@@ -283,7 +307,7 @@ public class WebDataBinder extends DataBinder {
       for (PropertyValue pv : values.toArray()) {
         if (pv.getName().startsWith(fieldMarkerPrefix)) {
           String field = pv.getName().substring(fieldMarkerPrefix.length());
-          if (isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
+          if (checkNestedPathDepth(field) && isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
             Class<?> fieldType = propertyAccessor.getPropertyType(field);
             values.add(field, getEmptyValue(field, fieldType));
           }
@@ -310,7 +334,7 @@ public class WebDataBinder extends DataBinder {
       String name = pv.getName();
       if (name.endsWith("[]")) {
         String field = name.substring(0, name.length() - 2);
-        if (isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
+        if (checkNestedPathDepth(field) && isAllowed(field) && propertyAccessor.isWritableProperty(field) && !values.contains(field)) {
           values.add(field, pv.getValue());
         }
         values.remove(pv);

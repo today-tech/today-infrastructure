@@ -21,11 +21,15 @@ package infra.app.logging.java;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.LogManager;
@@ -44,7 +48,6 @@ import infra.core.io.ApplicationResourceLoader;
 import infra.core.io.Resource;
 import infra.util.Assert;
 import infra.util.ClassUtils;
-import infra.util.StreamUtils;
 import infra.util.StringUtils;
 
 /**
@@ -108,15 +111,30 @@ public class JavaLoggingSystem extends AbstractLoggingSystem {
     try {
       Resource resource = ApplicationResourceLoader.of().getResource(location);
 
-      String config = StreamUtils.copyToString(resource.getInputStream());
-      if (logFile != null) {
-        config = config.replace("${LOG_FILE}", StringUtils.cleanPath(logFile.toString()));
+      try (InputStream configuration = readConfiguration(resource, logFile)) {
+        LogManager.getLogManager().readConfiguration(configuration);
       }
-      LogManager.getLogManager().readConfiguration(new ByteArrayInputStream(config.getBytes()));
     }
     catch (Exception ex) {
       throw new IllegalStateException("Could not initialize Java logging from " + location, ex);
     }
+  }
+
+  private InputStream readConfiguration(Resource resource, @Nullable LogFile logFile) throws IOException {
+    if (logFile == null) {
+      return resource.getInputStream();
+    }
+    Properties properties = new Properties();
+    try (InputStream inputStream = resource.getInputStream()) {
+      properties.load(inputStream);
+    }
+    String path = StringUtils.cleanPath(logFile.toString());
+    for (String name : properties.stringPropertyNames()) {
+      properties.setProperty(name, properties.getProperty(name).replace("${LOG_FILE}", path));
+    }
+    ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
+    properties.store(outputStream, null);
+    return new ByteArrayInputStream(outputStream.toByteArray());
   }
 
   @Override

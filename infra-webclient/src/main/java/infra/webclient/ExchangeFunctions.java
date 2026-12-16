@@ -33,6 +33,7 @@ import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.Assert;
 import infra.util.LogFormatUtils;
+import infra.web.util.UriUtils;
 import reactor.core.publisher.Mono;
 
 /**
@@ -115,7 +116,7 @@ public abstract class ExchangeFunctions {
                 String logPrefix = getLogPrefix(clientRequest, httpResponse);
                 logResponse(httpResponse, logPrefix);
                 return new DefaultClientResponse(
-                        httpResponse, strategies, logPrefix, httpMethod.name() + " " + uri,
+                        httpResponse, strategies, logPrefix, httpMethod.name() + " " + UriUtils.formatUri(uri),
                         () -> createRequest(clientRequest));
               });
     }

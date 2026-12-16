@@ -1,0 +1,8 @@
+description = 'Starter for Log4j2 logging with SLF4J and Java Util Logging bridges.'
+
+dependencies {
+  api project(':infra-starter')
+  api project(':module:infra-app-logging-log4j2')
+  runtimeOnly 'org.apache.logging.log4j:log4j-slf4j2-impl'
+  runtimeOnly 'org.apache.logging.log4j:log4j-jul'
+}

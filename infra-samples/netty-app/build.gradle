@@ -9,7 +9,7 @@ dependencies {
   implementation 'cn.infra-tech:infra-starter-netty-server'
   implementation 'cn.infra-tech:infra-starter-freemarker'
 
-  implementation 'ch.qos.logback:logback-classic'
+  implementation 'cn.infra-tech:infra-starter-logback'
 }
 
 

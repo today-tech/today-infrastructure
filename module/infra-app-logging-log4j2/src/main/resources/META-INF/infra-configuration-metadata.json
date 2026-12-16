@@ -1,0 +1,52 @@
+{
+  "groups": [],
+  "properties": [
+    {
+      "name": "logging.log4j2.config.override",
+      "type": "java.util.List<java.lang.String>",
+      "description": "Configuration files to merge into the base Log4j2 configuration. Prefix a location with 'optional:' to ignore a missing resource."
+    },
+    {
+      "name": "logging.log4j2.rollingpolicy.cron",
+      "type": "java.lang.String",
+      "description": "Cron expression for the cron rolling policy.",
+      "defaultValue": "0 0 0 * * ?"
+    },
+    {
+      "name": "logging.log4j2.rollingpolicy.file-name-pattern",
+      "type": "java.lang.String",
+      "description": "Pattern for rolled-over log file names.",
+      "defaultValue": "${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz"
+    },
+    {
+      "name": "logging.log4j2.rollingpolicy.max-file-size",
+      "type": "infra.util.DataSize",
+      "description": "Maximum log file size when size-based rolling is enabled.",
+      "defaultValue": "10MB"
+    },
+    {
+      "name": "logging.log4j2.rollingpolicy.max-history",
+      "type": "java.lang.Integer",
+      "description": "Maximum rollover index per archive file name pattern interval.",
+      "defaultValue": 7
+    },
+    {
+      "name": "logging.log4j2.rollingpolicy.strategy",
+      "type": "infra.app.logging.log4j2.RollingPolicyStrategy",
+      "description": "Rolling policy strategy: size, time, size-and-time, or cron.",
+      "defaultValue": "size"
+    },
+    {
+      "name": "logging.log4j2.rollingpolicy.time-interval",
+      "type": "java.lang.Integer",
+      "description": "Triggering interval for time-based rolling.",
+      "defaultValue": 1
+    },
+    {
+      "name": "logging.log4j2.rollingpolicy.time-modulate",
+      "type": "java.lang.Boolean",
+      "description": "Whether to align time-based rollovers to interval boundaries.",
+      "defaultValue": false
+    }
+  ]
+}

@@ -171,8 +171,8 @@ public abstract class HttpRange {
    * @see <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-13.1.5">RFC 9110, Section 13.1.5</a>
    */
   public static List<HttpRange> resolveRanges(HttpHeaders requestHeaders, HttpHeaders responseHeaders) {
-    Assert.notNull(requestHeaders, "Request headers must not be null");
-    Assert.notNull(responseHeaders, "Response headers must not be null");
+    Assert.notNull(requestHeaders, "Request headers are required");
+    Assert.notNull(responseHeaders, "Response headers are required");
 
     List<String> ifRange = requestHeaders.get(HttpHeaders.IF_RANGE);
     if (ifRange != null) {

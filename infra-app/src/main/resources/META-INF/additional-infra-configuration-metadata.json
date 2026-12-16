@@ -88,41 +88,6 @@
       "sourceType": "infra.app.context.logging.LoggingApplicationListener"
     },
     {
-      "name": "logging.logback.rollingpolicy.clean-history-on-start",
-      "type": "java.lang.Boolean",
-      "description": "Whether to clean the archive log files on startup.",
-      "sourceType": "infra.app.context.logging.LoggingApplicationListener",
-      "defaultValue": false
-    },
-    {
-      "name": "logging.logback.rollingpolicy.file-name-pattern",
-      "type": "java.lang.String",
-      "description": "Pattern for rolled-over log file names.",
-      "sourceType": "infra.app.context.logging.LoggingApplicationListener",
-      "defaultValue": "${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz"
-    },
-    {
-      "name": "logging.logback.rollingpolicy.max-file-size",
-      "type": "infra.util.DataSize",
-      "description": "Maximum log file size.",
-      "sourceType": "infra.app.context.logging.LoggingApplicationListener",
-      "defaultValue": "10MB"
-    },
-    {
-      "name": "logging.logback.rollingpolicy.max-history",
-      "type": "java.lang.Integer",
-      "description": "Maximum number of archive log files to keep.",
-      "sourceType": "infra.app.context.logging.LoggingApplicationListener",
-      "defaultValue": 7
-    },
-    {
-      "name": "logging.logback.rollingpolicy.total-size-cap",
-      "type": "infra.util.DataSize",
-      "description": "Total size of log backups to be kept.",
-      "sourceType": "infra.app.context.logging.LoggingApplicationListener",
-      "defaultValue": "0B"
-    },
-    {
       "name": "logging.pattern.console",
       "type": "java.lang.String",
       "description": "Appender pattern for output to the console. Its default value varies according to the logging system.",
@@ -192,14 +157,85 @@
       "description": "Structured logging format for output to a file. Must be either a format id or a fully qualified class name."
     },
     {
+      "name": "logging.structured.gelf.host",
+      "type": "java.lang.String",
+      "description": "Structured GELF host (defaults to 'logging.structured.gelf.service.name' or 'app.name')."
+    },
+    {
       "name": "logging.structured.gelf.service.name",
       "type": "java.lang.String",
-      "description": "Structured GELF service name (defaults to 'app.name')."
+      "description": "Fallback GELF host when 'logging.structured.gelf.host' is not set."
     },
     {
       "name": "logging.structured.gelf.service.version",
       "type": "java.lang.String",
       "description": "Structured GELF service version (defaults to 'app.version')."
+    },
+    {
+      "name": "logging.structured.json.add",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "description": "Additional members to add to structured logging JSON."
+    },
+    {
+      "name": "logging.structured.json.context.include",
+      "type": "java.lang.Boolean",
+      "description": "Whether to include MDC and event key-value pairs.",
+      "defaultValue": true
+    },
+    {
+      "name": "logging.structured.json.context.prefix",
+      "type": "java.lang.String",
+      "description": "Prefix for MDC and event key-value pairs."
+    },
+    {
+      "name": "logging.structured.json.customizer",
+      "type": "java.util.Set<java.lang.Class<? extends infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer<?>>>",
+      "description": "Fully qualified class names of structured JSON members customizers."
+    },
+    {
+      "name": "logging.structured.json.exclude",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Member paths to exclude from structured logging JSON."
+    },
+    {
+      "name": "logging.structured.json.include",
+      "type": "java.util.Set<java.lang.String>",
+      "description": "Member paths to include in structured logging JSON."
+    },
+    {
+      "name": "logging.structured.json.rename",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "description": "Mapping from member paths to replacement field names."
+    },
+    {
+      "name": "logging.structured.json.stacktrace.include-common-frames",
+      "type": "java.lang.Boolean",
+      "description": "Whether to print common stack frames."
+    },
+    {
+      "name": "logging.structured.json.stacktrace.include-hashes",
+      "type": "java.lang.Boolean",
+      "description": "Whether to print stack trace hashes."
+    },
+    {
+      "name": "logging.structured.json.stacktrace.max-length",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of characters to print, including any truncation ellipsis. Must be at least 3."
+    },
+    {
+      "name": "logging.structured.json.stacktrace.max-throwable-depth",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of frames to print per throwable."
+    },
+    {
+      "name": "logging.structured.json.stacktrace.printer",
+      "type": "java.lang.String",
+      "description": "Stack trace printer: 'standard', 'logging-system', or a fully qualified StackTracePrinter implementation. Defaults to 'standard' if another stack trace option is set and to 'logging-system' otherwise."
+    },
+    {
+      "name": "logging.structured.json.stacktrace.root",
+      "type": "infra.app.logging.structured.StructuredLoggingJsonProperties$StackTrace$Root",
+      "description": "Whether to print the root cause first or last."
     },
     {
       "name": "logging.threshold.console",
@@ -423,6 +459,25 @@
     }
   ],
   "hints": [
+    {
+      "name": "logging.structured.json.stacktrace.printer",
+      "values": [
+        {
+          "value": "standard"
+        },
+        {
+          "value": "logging-system"
+        }
+      ],
+      "providers": [
+        {
+          "name": "handle-as",
+          "parameters": {
+            "target": "java.lang.Class<infra.app.logging.StackTracePrinter>"
+          }
+        }
+      ]
+    },
     {
       "name": "logging.group.values",
       "providers": [

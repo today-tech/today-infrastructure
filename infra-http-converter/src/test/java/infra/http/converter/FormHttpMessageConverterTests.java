@@ -75,6 +75,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class FormHttpMessageConverterTests {
 
+  @Test
+  void canWriteDependsOnValueClass() {
+    var converter = new FormHttpMessageConverter();
+    MediaType mediaType = MediaType.APPLICATION_FORM_URLENCODED;
+    ResolvableType objectType = ResolvableType.forClass(Object.class);
+    assertThat(converter.canWrite(ResolvableType.NONE, LinkedMultiValueMap.class, mediaType)).isTrue();
+    assertThat(converter.canWrite(objectType, LinkedMultiValueMap.class, mediaType)).isTrue();
+    assertThat(converter.canWrite(objectType, HashMap.class, mediaType)).isTrue();
+    assertThat(converter.canWrite(objectType, String.class, mediaType)).isFalse();
+  }
+
   private final FormHttpMessageConverter converter = new AllEncompassingFormHttpMessageConverter();
 
   @Test

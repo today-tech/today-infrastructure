@@ -52,7 +52,7 @@ public abstract class AbstractSqlParameterSource implements SqlParameterSource {
    * Register an SQL type for the given parameter.
    *
    * @param paramName the name of the parameter
-   * @param sqlType the SQL type of the parameter
+   * @param sqlType the SQL type of the parameter, or {@link #TYPE_UNKNOWN} to remove it
    */
   public void registerSqlType(String paramName, int sqlType) {
     Assert.notNull(paramName, "Parameter name is required");
@@ -71,15 +71,14 @@ public abstract class AbstractSqlParameterSource implements SqlParameterSource {
    * @param sqlType the SQL type from an enum such as {@link java.sql.JDBCType}
    */
   public void registerSqlType(String paramName, SQLType sqlType) {
-    Assert.notNull(paramName, "Parameter name is required");
-    this.sqlTypes.put(paramName, sqlType.getVendorTypeNumber());
+    registerSqlType(paramName, JdbcUtils.asTypeNumber(sqlType));
   }
 
   /**
    * Register an SQL type for the given parameter.
    *
    * @param paramName the name of the parameter
-   * @param typeName the type name of the parameter
+   * @param typeName the type name of the parameter, or {@code null} to remove it
    */
   public void registerTypeName(String paramName, @Nullable String typeName) {
     Assert.notNull(paramName, "Parameter name is required");

@@ -2083,6 +2083,43 @@ class StandardBeanFactoryTests {
   }
 
   @Test
+  void getBeanByTypeInstanceWithAmbiguityAndParent() {
+    lbf.registerBeanDefinition("bd1", createConstructorDependencyBeanDefinition(99));
+    RootBeanDefinition bd2 = new RootBeanDefinition(ConstructorDependency.class);
+    bd2.getConstructorArgumentValues().addGenericArgumentValue("43");
+    lbf.registerBeanDefinition("bd2", bd2);
+
+    StandardBeanFactory parent = new StandardBeanFactory();
+    parent.registerBeanDefinition("bd1", createConstructorDependencyBeanDefinition(99));
+    lbf.setParentBeanFactory(parent);
+
+    assertThatExceptionOfType(NoUniqueBeanDefinitionException.class).isThrownBy(() ->
+            lbf.getBean(ConstructorDependency.class));
+    assertThatExceptionOfType(NoUniqueBeanDefinitionException.class).isThrownBy(() ->
+            lbf.getBean(ConstructorDependency.class, 42));
+    ObjectProvider<ConstructorDependency> provider = lbf.getBeanProvider(ConstructorDependency.class);
+    assertThatExceptionOfType(NoUniqueBeanDefinitionException.class).isThrownBy(provider::get);
+    assertThatExceptionOfType(NoUniqueBeanDefinitionException.class).isThrownBy(() -> provider.get(42));
+    assertThatExceptionOfType(NoUniqueBeanDefinitionException.class).isThrownBy(provider::getIfAvailable);
+    assertThat(provider.getIfUnique()).isNull();
+
+    ConstructorDependency first = lbf.getBean("bd1", ConstructorDependency.class);
+    ConstructorDependency second = lbf.getBean("bd2", ConstructorDependency.class);
+    Set<ConstructorDependency> resolved = new HashSet<>();
+    for (ConstructorDependency instance : provider) {
+      resolved.add(instance);
+    }
+    assertThat(resolved).containsExactlyInAnyOrder(first, second);
+
+    resolved.clear();
+    provider.forEach(resolved::add);
+    assertThat(resolved).containsExactlyInAnyOrder(first, second);
+    assertThat(provider.stream().collect(Collectors.toSet())).containsExactlyInAnyOrder(first, second);
+    assertThat(provider.stream(ObjectProvider.UNFILTERED).collect(Collectors.toSet())).containsExactlyInAnyOrder(first, second);
+    assertThat(provider.stream(ObjectProvider.UNFILTERED, false).collect(Collectors.toSet())).containsExactly(second);
+  }
+
+  @Test
   void getBeanByTypeInstanceWithPrimary() {
     RootBeanDefinition bd1 = createConstructorDependencyBeanDefinition(99);
     RootBeanDefinition bd2 = createConstructorDependencyBeanDefinition(43);

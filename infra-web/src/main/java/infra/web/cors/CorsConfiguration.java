@@ -437,8 +437,8 @@ public class CorsConfiguration {
   /**
    * Whether user credentials are supported.
    * <p>Setting this property has an impact on how {@link #setAllowedOrigins(List)
-   * origins}, {@link #setAllowedOriginPatterns(List) originPatterns},
-   * {@link #setAllowedMethods(List)  allowedMethods} and
+   * allowedOrigins}, {@link #setAllowedOriginPatterns(List) allowedOriginPatterns},
+   * {@link #setAllowedMethods(List) allowedMethods} and
    * {@link #setAllowedHeaders(List) allowedHeaders} are processed, see related
    * API documentation for more details.
    * <p><strong>NOTE:</strong> Be aware that this option establishes a high

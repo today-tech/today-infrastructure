@@ -34,6 +34,7 @@ import infra.messaging.simp.SimpMessageType;
 import infra.messaging.support.MessageHeaderAccessor;
 import infra.messaging.support.NativeMessageHeaderAccessor;
 import infra.util.CollectionUtils;
+import infra.util.LogFormatUtils;
 import infra.util.MimeType;
 import infra.util.MimeTypeUtils;
 import infra.util.StringUtils;
@@ -396,6 +397,10 @@ public class StompHeaderAccessor extends SimpMessageHeaderAccessor {
 
   @Override
   public String getShortLogMessage(Object payload) {
+    return LogFormatUtils.sanitizeValue(buildShortLogMessage(payload));
+  }
+
+  private String buildShortLogMessage(Object payload) {
     StompCommand command = getCommand();
     if (StompCommand.SUBSCRIBE.equals(command)) {
       return "SUBSCRIBE " + getDestination() + " id=" + getSubscriptionId() + appendSession();
@@ -430,7 +435,7 @@ public class StompHeaderAccessor extends SimpMessageHeaderAccessor {
   public String getDetailedLogMessage(@Nullable Object payload) {
     if (isHeartbeat()) {
       String sessionId = getSessionId();
-      return "heart-beat" + (sessionId != null ? " in session " + sessionId : "");
+      return LogFormatUtils.sanitizeValue("heart-beat" + (sessionId != null ? " in session " + sessionId : ""));
     }
     StompCommand command = getCommand();
     if (command == null) {
@@ -449,7 +454,7 @@ public class StompHeaderAccessor extends SimpMessageHeaderAccessor {
     if (payload != null && command.isBodyAllowed()) {
       sb.append(appendPayload(payload));
     }
-    return sb.toString();
+    return LogFormatUtils.sanitizeValue(sb.toString());
   }
 
   private String appendSession() {

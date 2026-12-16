@@ -19,7 +19,10 @@
 package infra.web.util;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -36,6 +39,27 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
  * @author Med Belamachi
  */
 class UriUtilsTests {
+
+  @ParameterizedTest
+  @CsvSource(delimiter = '|', value = {
+          "https://api.example.com:8443/path?q=1|https://api.example.com:8443/path",
+          "https://user:fixture-value@host/api?token=abc|https://host/api",
+          "https://host/page?q=1#section|https://host/page",
+          "https://host/hello%20world?q=1|https://host/hello%20world",
+          "https://host/page#frag?param=value|https://host/page",
+          "http://[::1]:8080/path?q=1|http://[::1]:8080/path",
+          "http://user@[fe80::1%25eth0]:8080/path?q=1|http://[fe80::1%25eth0]:8080/path",
+          "ws://my_host:8080/ws?q=1|ws://my_host:8080/ws",
+          "ws://user:fixture-value@my_host:8080/ws|ws://my_host:8080/ws",
+          "http://user:p@ss@host:8080/path|http://host:8080/path",
+          "https://user:fixture-value@host:8443/api|https://host:8443/api",
+          "mailto:user@example.com?subject=hello|mailto:user@example.com?subject=hello",
+          "mailto:user@example.com#section|mailto:user@example.com",
+          "/api/search?q=1|/api/search"
+  })
+  void formatUri(String uri, String expected) {
+    assertThat(UriUtils.formatUri(URI.create(uri))).isEqualTo(expected);
+  }
 
   private static final Charset CHARSET = StandardCharsets.UTF_8;
 

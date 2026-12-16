@@ -25,6 +25,8 @@ import java.util.Collections;
 import java.util.Map;
 
 import infra.beans.BeanUtils;
+import infra.beans.BeanInstantiationException;
+import infra.beans.PropertyPathDepthExceededException;
 import infra.core.MethodParameter;
 import infra.core.ResolvableType;
 import infra.core.TypeDescriptor;
@@ -45,6 +47,7 @@ import infra.web.ServerHttpExchange;
 import infra.web.bind.HttpExchangeDataBinder;
 import infra.web.bind.MethodArgumentNotValidException;
 import infra.web.bind.WebDataBinder;
+import infra.web.bind.RequestBindingException;
 import infra.web.bind.annotation.ModelAttribute;
 import infra.web.handler.method.HandlerMethod;
 import infra.web.handler.method.HandlerParameter;
@@ -150,12 +153,25 @@ public class ModelAttributeMethodProcessor implements ParameterResolvingStrategy
       ResolvableType type = ResolvableType.forMethodParameter(parameter);
       WebDataBinder binder = bindingContext.createBinder(exchange, attribute, name, type);
       if (attribute == null) {
-        constructAttribute(binder, exchange);
+        try {
+          constructAttribute(binder, exchange);
+        }
+        catch (BeanInstantiationException ex) {
+          if (ex.getCause() instanceof PropertyPathDepthExceededException) {
+            throw nestingDepthExceeded(ex);
+          }
+          throw ex;
+        }
         attribute = binder.getTarget();
       }
       if (!binder.getBindingResult().hasErrors()) {
         if (!bindingContext.isBindingDisabled(name)) {
-          bindRequestParameters(binder, exchange);
+          try {
+            bindRequestParameters(binder, exchange);
+          }
+          catch (PropertyPathDepthExceededException ex) {
+            throw nestingDepthExceeded(ex);
+          }
         }
         validateIfApplicable(binder, parameter);
       }
@@ -175,6 +191,13 @@ public class ModelAttributeMethodProcessor implements ParameterResolvingStrategy
     bindingContext.addAllAttributes(bindingResultModel);
 
     return attribute;
+  }
+
+  private static RequestBindingException nestingDepthExceeded(Exception cause) {
+    String message = "Nesting depth of request parameter exceeds the maximum";
+    RequestBindingException exception = new RequestBindingException(message, cause);
+    exception.getBody().setDetail(message);
+    return exception;
   }
 
   /**

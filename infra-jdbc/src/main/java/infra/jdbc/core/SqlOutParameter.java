@@ -21,6 +21,7 @@ package infra.jdbc.core;
 import org.jspecify.annotations.Nullable;
 
 import java.sql.ResultSet;
+import java.sql.SQLType;
 
 /**
  * Subclass of {@link SqlParameter} to represent an output parameter.
@@ -47,6 +48,17 @@ public class SqlOutParameter extends ResultSetSupportingSqlParameter {
    * @param sqlType the parameter SQL type according to {@code java.sql.Types}
    */
   public SqlOutParameter(String name, int sqlType) {
+    super(name, sqlType);
+  }
+
+  /**
+   * Create a new output parameter.
+   *
+   * @param name the parameter name in the input and output maps
+   * @param sqlType the SQL type, for example a {@link java.sql.JDBCType}
+   * @since 1.0
+   */
+  public SqlOutParameter(String name, SQLType sqlType) {
     super(name, sqlType);
   }
 

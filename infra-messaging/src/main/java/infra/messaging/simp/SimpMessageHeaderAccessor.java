@@ -31,6 +31,7 @@ import infra.messaging.support.IdTimestampMessageHeaderInitializer;
 import infra.messaging.support.MessageHeaderAccessor;
 import infra.messaging.support.NativeMessageHeaderAccessor;
 import infra.util.CollectionUtils;
+import infra.util.LogFormatUtils;
 
 /**
  * A base class for working with message headers in simple messaging protocols that
@@ -205,7 +206,7 @@ public class SimpMessageHeaderAccessor extends NativeMessageHeaderAccessor {
       sb.append(" attributes[").append(getSessionAttributes().size()).append(']');
     }
     sb.append(getShortPayloadLogMessage(payload));
-    return sb.toString();
+    return LogFormatUtils.sanitizeValue(sb.toString());
   }
 
   @SuppressWarnings("unchecked")
@@ -222,7 +223,7 @@ public class SimpMessageHeaderAccessor extends NativeMessageHeaderAccessor {
       sb.append(" nativeHeaders=").append(getHeader(NATIVE_HEADERS));
     }
     sb.append(getDetailedPayloadLogMessage(payload));
-    return sb.toString();
+    return LogFormatUtils.sanitizeValue(sb.toString());
   }
 
   private StringBuilder getBaseLogMessage() {

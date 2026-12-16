@@ -194,7 +194,7 @@ public class ProtobufMessageConverter extends AbstractMessageConverter {
    * Create a new {@code Message.Builder} instance for the given class.
    * <p>This method uses a ConcurrentReferenceHashMap for caching method lookups.
    */
-  private Message.Builder getMessageBuilder(Class<?> clazz) {
+  private static Message.Builder getMessageBuilder(Class<?> clazz) {
     try {
       Method method = methodCache.get(clazz);
       if (method == null) {

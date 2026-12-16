@@ -31,6 +31,7 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.sql.SQLType;
 import java.sql.Statement;
 import java.sql.Types;
 import java.util.HashMap;
@@ -42,6 +43,7 @@ import infra.jdbc.datasource.DataSourceUtils;
 import infra.lang.Constant;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
+import infra.util.Assert;
 import infra.util.NumberUtils;
 import infra.util.StringUtils;
 
@@ -63,6 +65,21 @@ public abstract class JdbcUtils {
    * @see Types
    */
   public static final int TYPE_UNKNOWN = Integer.MIN_VALUE;
+
+  /**
+   * Return the vendor type number of the given SQL type.
+   *
+   * @param sqlType the SQL type to convert
+   * @return the vendor type number
+   * @throws IllegalArgumentException if the SQL type or its vendor type number is missing
+   * @since 1.0
+   */
+  public static int asTypeNumber(SQLType sqlType) {
+    Assert.notNull(sqlType, "SQL type is required");
+    Integer number = sqlType.getVendorTypeNumber();
+    Assert.notNull(number, "SQL type vendor number is required");
+    return number;
+  }
 
   private static final HashMap<Integer, String> typeNames = new HashMap<>();
 

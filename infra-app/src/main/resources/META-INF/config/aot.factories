@@ -6,9 +6,12 @@ infra.app.context.config.ConfigDataLocationRuntimeHints,\
 infra.app.context.config.ConfigDataPropertiesRuntimeHints,\
 infra.app.env.PropertySourceRuntimeHints,\
 infra.app.logging.java.JavaLoggingSystemRuntimeHints,\
-infra.app.logging.logback.LogbackRuntimeHints,\
+infra.app.logging.structured.ElasticCommonSchemaProperties$ElasticCommonSchemaPropertiesRuntimeHints,\
+infra.app.logging.structured.GraylogExtendedLogFormatProperties$GraylogExtendedLogFormatPropertiesRuntimeHints,\
+infra.app.logging.structured.StructuredLoggingJsonProperties$StructuredLoggingJsonPropertiesRuntimeHints
 
 
 infra.beans.factory.aot.BeanFactoryInitializationAotProcessor=\
 infra.app.config.logging.ConditionEvaluationReportLoggingProcessor,\
-infra.app.env.EnvironmentPostProcessorApplicationListener.EnvironmentBeanFactoryInitializationAotProcessor
+infra.app.env.EnvironmentPostProcessorApplicationListener.EnvironmentBeanFactoryInitializationAotProcessor,\
+infra.app.logging.structured.StructuredLoggingJsonPropertiesBeanFactoryInitializationAotProcessor

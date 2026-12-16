@@ -17,12 +17,12 @@ https://caniuse.com/#feat=cors[大多数浏览器]支持的，它允许你指定
 [[mvc-cors-credentialed-requests]]
 == 凭证请求
 
-使用带有凭证请求的 CORS 需要启用 `allowedCredentials`。请注意，这个选项与配置的域建立了高度信任，
+使用带有凭证请求的 CORS 需要启用 `allowCredentials`。请注意，这个选项与配置的域建立了高度信任，
 并且通过公开敏感的用户特定信息（如 Cookie 和 CSRF 令牌），增加了 Web 应用程序的攻击面。
 
 启用凭证还会影响配置的 `"*"` CORS 通配符的处理方式：
 
-* 通配符在 `allowOrigins` 中不被授权，但可以使用 `allowOriginPatterns` 属性匹配到一个动态的来源集合。
+* `allowedOrigins` 不允许使用通配符，但可以使用 `allowedOriginPatterns` 属性匹配动态的来源集合。
 * 当设置在 `allowedHeaders` 或 `allowedMethods` 上时，`Access-Control-Allow-Headers` 和 `Access-Control-Allow-Methods`
 响应头会通过复制在 CORS 预检请求中指定的相关头和方法来处理。
 * 当设置在 `exposedHeaders` 上时，`Access-Control-Expose-Headers` 响应头要么设置为配置的头列表，
@@ -103,8 +103,8 @@ public class AccountController {
 
 
 `allowCredentials` 默认情况下未启用，因为它建立了一个信任级别，暴露了敏感的用户特定信息（如 cookies 和 CSRF 令牌），
-应该只在适当的情况下使用。当它被启用时，要么 `allowOrigins` 必须设置为一个或多个特定域（但不能是特殊值 `"*"`），
-要么可以使用 `allowOriginPatterns` 属性匹配到一组动态的来源。
+应该只在适当的情况下使用。启用后，必须将 `origins` 设置为一个或多个具体来源（不能使用特殊值 `"*"`），
+或者使用 `originPatterns` 属性匹配动态的来源集合。
 
 `maxAge` 设置为 30 分钟。
 
@@ -164,8 +164,8 @@ public class AccountController {
 * `GET`、`HEAD` 和 `POST` 方法。
 
 `allowCredentials` 默认情况下未启用，因为它建立了一个信任级别，暴露了敏感的用户特定信息（如 cookies 和 CSRF 令牌），
-应该只在适当的情况下使用。当它被启用时，要么 `allowOrigins` 必须设置为一个或多个特定域（但不能是特殊值 `"*"`），
-要么可以使用 `allowOriginPatterns` 属性匹配到一组动态的来源。
+应该只在适当的情况下使用。启用后，必须将 `allowedOrigins` 设置为一个或多个具体来源（不能使用特殊值 `"*"`），
+或者使用 `allowedOriginPatterns` 属性匹配动态的来源集合。
 
 `maxAge` 设置为 30 分钟。
 

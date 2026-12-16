@@ -3,7 +3,7 @@ plugins {
   id "com.gradle.plugin-publish" version "2.2.1" apply false
 }
 
-description = "Gradle plugin for running TODAY Infrastructure applications and packaging executable JARs and WARs, " +
+description = "Gradle plugin for running TODAY INFRA applications and packaging executable JARs and WARs, " +
     "with dependency management, opt-in AOT processing, and GraalVM Native Image integration."
 
 

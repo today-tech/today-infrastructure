@@ -20,6 +20,7 @@ package infra.test.classpath;
 
 import org.apache.maven.repository.internal.MavenRepositorySystemUtils;
 import org.eclipse.aether.DefaultRepositorySystemSession;
+import org.eclipse.aether.util.repository.AuthenticationBuilder;
 import org.eclipse.aether.RepositorySystem;
 import org.eclipse.aether.artifact.DefaultArtifact;
 import org.eclipse.aether.collection.CollectRequest;
@@ -253,9 +254,7 @@ final class ModifiedClassPathClassLoader extends URLClassLoader {
     DefaultRepositorySystemSession session = MavenRepositorySystemUtils.newSession();
     session.setSystemProperties(System.getProperties());
     LocalRepository localRepository = new LocalRepository(System.getProperty("user.home") + "/.m2/repository");
-    RemoteRepository remoteRepository = new RemoteRepository.Builder("central", "default",
-            "https://repo.maven.apache.org/maven2")
-            .build();
+    RemoteRepository remoteRepository = createMavenCentralRepository();
     session.setLocalRepositoryManager(repositorySystem.newLocalRepositoryManager(session, localRepository));
     for (int i = 0; i < MAX_RESOLUTION_ATTEMPTS; i++) {
       CollectRequest collectRequest = new CollectRequest(null, Collections.singletonList(remoteRepository));
@@ -282,6 +281,19 @@ final class ModifiedClassPathClassLoader extends URLClassLoader {
     serviceLocator.addService(RepositoryConnectorFactory.class, BasicRepositoryConnectorFactory.class);
     serviceLocator.addService(TransporterFactory.class, HttpTransporterFactory.class);
     return serviceLocator.getService(RepositorySystem.class);
+  }
+
+  private static RemoteRepository createMavenCentralRepository() {
+    String mirrorUrl = System.getenv("MAVEN_CENTRAL_MIRROR_URL");
+    if (!StringUtils.hasText(mirrorUrl)) {
+      return new RemoteRepository.Builder("central", "default", "https://repo.maven.apache.org/maven2").build();
+    }
+    return new RemoteRepository.Builder("central", "default", mirrorUrl)
+            .setAuthentication(new AuthenticationBuilder()
+                    .addUsername(System.getenv("MAVEN_CENTRAL_MIRROR_USERNAME"))
+                    .addPassword(System.getenv("MAVEN_CENTRAL_MIRROR_PASSWORD"))
+                    .build())
+            .build();
   }
 
   private static List<Dependency> createDependencies(String[] allCoordinates) {

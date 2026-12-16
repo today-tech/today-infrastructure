@@ -319,7 +319,7 @@ jdbc.password=root
 
 [source,xml,indent=0,subs="verbatim,quotes"]
 ----
-<bean class="infra.beans.factory.config.PropertySourcesPlaceholderConfigurer">
+<bean class="infra.context.support.PropertySourcesPlaceholderConfigurer">
   <property name="locations">
     <value>classpath:com/something/strategy.properties</value>
   </property>

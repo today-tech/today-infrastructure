@@ -56,6 +56,39 @@ import infra.util.StringUtils;
 public abstract class UriUtils {
 
   /**
+   * Format the given URI without user information, query, or fragment, while
+   * preserving its encoded form for logging and exception messages.
+   * An opaque URI retains its raw scheme-specific part and loses its fragment.
+   *
+   * @param uri the URI to format
+   * @return the formatted URI
+   * @since 1.0
+   */
+  public static String formatUri(URI uri) {
+    if (uri.isOpaque()) {
+      return uri.getScheme() + ":" + uri.getRawSchemeSpecificPart();
+    }
+
+    String authority = uri.getRawAuthority();
+    int hostDelimiter = authority != null ? authority.lastIndexOf('@') : -1;
+    if (hostDelimiter == -1 && uri.getRawQuery() == null && uri.getRawFragment() == null) {
+      return uri.toString();
+    }
+
+    StringBuilder result = new StringBuilder();
+    if (uri.getScheme() != null) {
+      result.append(uri.getScheme()).append(':');
+    }
+    if (authority != null) {
+      result.append("//").append(authority, hostDelimiter + 1, authority.length());
+    }
+    if (uri.getRawPath() != null) {
+      result.append(uri.getRawPath());
+    }
+    return result.toString();
+  }
+
+  /**
    * Encode the given URI scheme with the given encoding.
    *
    * @param scheme the scheme to be encoded

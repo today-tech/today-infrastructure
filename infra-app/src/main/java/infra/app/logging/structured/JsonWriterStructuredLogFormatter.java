@@ -18,11 +18,14 @@
 
 package infra.app.logging.structured;
 
+import org.jspecify.annotations.Nullable;
+
 import java.nio.charset.Charset;
 import java.util.function.Consumer;
 
 import infra.app.json.JsonWriter;
 import infra.app.json.JsonWriter.Members;
+import infra.util.LambdaSafe;
 
 /**
  * Base class for {@link StructuredLogFormatter} implementations that generates JSON using
@@ -42,9 +45,29 @@ public abstract class JsonWriterStructuredLogFormatter<E> implements StructuredL
    * members.
    *
    * @param members a consumer, which should configure the members
+   * @param customizer an optional customizer to apply
+   */
+  protected JsonWriterStructuredLogFormatter(Consumer<Members<E>> members, @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
+    this(JsonWriter.of(customized(members, customizer)).withNewLineAtEnd());
+  }
+
+  /**
+   * Create a formatter without an additional members customizer.
+   *
+   * @param members the JSON members to configure
    */
   protected JsonWriterStructuredLogFormatter(Consumer<Members<E>> members) {
-    this(JsonWriter.of(members).withNewLineAtEnd());
+    this(members, null);
+  }
+
+  private static <E> Consumer<Members<E>> customized(Consumer<Members<E>> members, @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
+    return (customizer != null) ? members.andThen(customizeWith(customizer)) : members;
+  }
+
+  @SuppressWarnings("unchecked")
+  private static <E> Consumer<Members<E>> customizeWith(StructuredLoggingJsonMembersCustomizer<?> customizer) {
+    return (members) -> LambdaSafe.callback(StructuredLoggingJsonMembersCustomizer.class, customizer, members)
+            .invoke((instance) -> instance.customize(members));
   }
 
   /**

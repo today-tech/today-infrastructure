@@ -44,6 +44,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class StringUtilsTests {
 
+  @Test
+  void filenameExtensionForDotfiles() {
+    assertThat(StringUtils.getFilenameExtension(".hidden")).isEqualTo("hidden");
+    assertThat(StringUtils.getFilenameExtension("mypath/.hidden")).isEqualTo("hidden");
+    assertThat(StringUtils.stripFilenameExtension(".hidden")).isEmpty();
+    assertThat(StringUtils.stripFilenameExtension("mypath/.hidden")).isEqualTo("mypath/");
+  }
+
   @ParameterizedTest
   @org.junit.jupiter.params.provider.CsvSource(delimiter = '|', textBlock = """
           a\uD83D\uDE00  | 3 | a\uD83D\uDE00

@@ -19,13 +19,13 @@
 package infra.core.task;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -97,23 +97,51 @@ class SyncTaskExecutorTests {
   }
 
   @Test
-  @DisabledOnOs(OS.MAC)
   void taskRejectedWhenConcurrencyLimitReached() throws Exception {
     SyncTaskExecutor executor = new SyncTaskExecutor();
-    executor.setConcurrencyLimit(2);
     executor.setRejectTasksWhenLimitReached(true);
+    assertRejectsWhenConcurrencyLimitReached(executor, "Concurrency limit reached: 2");
+  }
 
+  @Test
+  void accessTimeoutWhenConcurrencyLimitReached() throws Exception {
+    SyncTaskExecutor executor = new SyncTaskExecutor();
+    executor.setConcurrencyAccessTimeout(10);
+    assertRejectsWhenConcurrencyLimitReached(executor, "Timeout reached");
+  }
+
+  private void assertRejectsWhenConcurrencyLimitReached(SyncTaskExecutor executor, String message) throws Exception {
+    executor.setConcurrencyLimit(2);
+    CountDownLatch started = new CountDownLatch(2);
+    CountDownLatch release = new CountDownLatch(1);
     ConcurrentClass target = new ConcurrentClass();
-    List<CompletableFuture<?>> futures = new ArrayList<>(10);
-    for (int i = 0; i < 2; i++) {
-      futures.add(CompletableFuture.runAsync(() -> executor.execute(target::concurrentOperation)));
+    Runnable task = () -> {
+      started.countDown();
+      try {
+        if (!release.await(5, TimeUnit.SECONDS)) {
+          throw new IllegalStateException("Timed out waiting for release");
+        }
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+        throw new IllegalStateException(ex);
+      }
+      target.concurrentOperation();
+    };
+    CompletableFuture<Void> first = CompletableFuture.runAsync(() -> executor.execute(task));
+    CompletableFuture<Void> second = CompletableFuture.runAsync(() -> executor.execute(task));
+    try {
+      assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
+      for (int i = 0; i < 2; i++) {
+        assertThatExceptionOfType(TaskRejectedException.class)
+                .isThrownBy(() -> executor.execute(target::concurrentOperation))
+                .withMessageContaining(message);
+      }
     }
-    Thread.sleep(10);
-    for (int i = 2; i < 10; i++) {
-      futures.add(CompletableFuture.runAsync(() ->
-              assertThatExceptionOfType(TaskRejectedException.class).isThrownBy(() -> executor.execute(target::concurrentOperation))));
+    finally {
+      release.countDown();
     }
-    CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+    CompletableFuture.allOf(first, second).get(5, TimeUnit.SECONDS);
     assertThat(target.current).hasValue(0);
     assertThat(target.counter).hasValue(2);
   }

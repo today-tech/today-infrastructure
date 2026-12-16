@@ -32,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
  *
  * @author Juergen Hoeller
  * @author Phillip Webb
+ * @author Chengang Guan
  * @author TODAY <br>
  * 2020-01-18 13:36
  */
@@ -226,6 +227,35 @@ class LinkedCaseInsensitiveMapTests {
   }
 
   @Test
+  void removeAllFromKeySetWithCollectionSizeGreaterThanOrEqualMapSize() {
+    map.put("key1", "v1");
+    map.put("key2", "v2");
+    assertThat(map.keySet().removeAll(Set.of("KEY1", "KEY2"))).isTrue();
+    assertThat(map.keySet()).isEmpty();
+
+    map.put("key1", "v1");
+    map.put("key2", "v2");
+    assertThat(map.keySet().removeAll(Set.of("KEY1", "KEY3", "KEY4"))).isTrue();
+    assertThat(map.keySet()).containsExactly("key2");
+  }
+
+  @Test
+  void removeAllFromKeySetWithOwnKeySet() {
+    map.put("key1", "v1");
+    map.put("key2", "v2");
+    assertThat(map.keySet().removeAll(map.keySet())).isTrue();
+    assertThat(map).isEmpty();
+  }
+
+  @Test
+  void removeAllFromKeySetWithNullValueAndCollectionSizeGreaterThanOrEqualMapSize() {
+    map.put("key1", null);
+    map.put("key2", "v2");
+    assertThat(map.keySet().removeAll(Set.of("KEY1", "KEY3"))).isTrue();
+    assertThat(map.keySet()).containsExactly("key2");
+  }
+
+  @Test
   void removeFromKeySetViaIterator() {
     map.put("key", "value");
     nextAndRemove(map.keySet().iterator());
@@ -286,6 +316,29 @@ class LinkedCaseInsensitiveMapTests {
     assertThat(map).isEmpty();
     map.computeIfAbsent("key", k -> "newvalue");
     assertThat(map.get("key")).isEqualTo("newvalue");
+  }
+
+  @Test
+  void removeAllFromEntrySetWithCollectionSizeGreaterThanOrEqualMapSize() {
+    map.put("key1", "v1");
+    map.put("key2", "v2");
+    Set<Map.Entry<String, String>> toRemove = Set.of(Map.entry("KEY1", "v1"), Map.entry("KEY2", "v2"));
+    assertThat(map.entrySet().removeAll(toRemove)).isTrue();
+    assertThat(map).isEmpty();
+
+    map.put("key1", "v1");
+    map.put("key2", "v2");
+    toRemove = Set.of(Map.entry("KEY1", "v1"), Map.entry("KEY3", "v3"), Map.entry("KEY4", "v"));
+    assertThat(map.entrySet().removeAll(toRemove)).isTrue();
+    assertThat(map).containsExactly(Map.entry("key2", "v2"));
+  }
+
+  @Test
+  void removeAllFromEntrySetWithOwnEntrySet() {
+    map.put("key1", "v1");
+    map.put("key2", "v2");
+    assertThat(map.entrySet().removeAll(map.entrySet())).isTrue();
+    assertThat(map).isEmpty();
   }
 
   @Test

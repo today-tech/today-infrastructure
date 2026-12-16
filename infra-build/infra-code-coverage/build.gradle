@@ -3,7 +3,7 @@ plugins {
   id 'jacoco-report-aggregation'
 }
 
-description = "Aggregated JaCoCo coverage reports for TODAY Infrastructure modules."
+description = "Aggregated JaCoCo coverage reports for TODAY INFRA modules."
 
 dependencies {
   jacocoAggregation(enforcedPlatform(project(":infra-dependencies")))
@@ -51,6 +51,8 @@ dependencies {
   jacocoAggregation project(':module:infra-app-health')
   jacocoAggregation project(':module:infra-jdbc-test')
   jacocoAggregation project(':module:infra-restclient-test')
+  jacocoAggregation project(':module:infra-app-logging-log4j2')
+  jacocoAggregation project(':module:infra-app-logging-logback')
   jacocoAggregation project(':module:infra-resttestclient')
   jacocoAggregation project(':module:infra-webmvc-test')
   jacocoAggregation project(':module:infra-docker-compose')

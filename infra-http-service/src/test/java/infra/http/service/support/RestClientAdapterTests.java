@@ -176,6 +176,17 @@ class RestClientAdapterTests {
   }
 
   @ParameterizedAdapterTest
+  void postMultipartWithObjectBodyType(MockWebServer server, Service service) throws Exception {
+    MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
+    parts.add("field", "value");
+    service.postMultipartObject(parts);
+
+    var request = server.takeRequest();
+    assertThat(request.getHeader("Content-Type")).startsWith("multipart/form-data").contains("boundary=");
+    assertThat(request.getBody().readUtf8()).containsSubsequence("Content-Disposition: form-data; name=\"field\"", "value");
+  }
+
+  @ParameterizedAdapterTest
   void multipart(MockWebServer server, Service service) throws Exception {
     Part file = new MockMultipartFile(
             "testFileName", "originalTestFileName.json", MediaType.APPLICATION_JSON_VALUE, "test".getBytes());
@@ -376,6 +387,9 @@ class RestClientAdapterTests {
   }
 
   private interface Service {
+
+    @PostExchange(contentType = MediaType.MULTIPART_FORM_DATA_VALUE)
+    void postMultipartObject(@RequestBody Object parts);
 
     @GetExchange("/greeting")
     String getGreeting();

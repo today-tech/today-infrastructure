@@ -29,6 +29,7 @@ import infra.dao.DataAccessException;
 import infra.dao.DataAccessResourceFailureException;
 import infra.dao.DataIntegrityViolationException;
 import infra.dao.DuplicateKeyException;
+import infra.dao.PermissionDeniedDataAccessException;
 import infra.dao.PessimisticLockingFailureException;
 import infra.dao.QueryTimeoutException;
 import infra.dao.TransientDataAccessResourceException;
@@ -132,6 +133,9 @@ public class SQLStateSQLExceptionTranslator extends AbstractFallbackSQLException
         logger.debug("Extracted SQL state class '{}' from value '{}'", classCode, sqlState);
       }
       if (BAD_SQL_GRAMMAR_CODES.contains(classCode)) {
+        if (indicatesPermissionDenied(sqlState, sqlEx.getErrorCode())) {
+          return new PermissionDeniedDataAccessException(buildMessage(task, sql, sqlEx), ex);
+        }
         return new BadSqlGrammarException(task, (sql != null ? sql : ""), ex);
       }
       else if (DATA_INTEGRITY_VIOLATION_CODES.contains(classCode)) {
@@ -154,6 +158,9 @@ public class SQLStateSQLExceptionTranslator extends AbstractFallbackSQLException
       }
       else if (TRANSIENT_DATA_ACCESS_RESOURCE_CODES.contains(classCode)) {
         return new TransientDataAccessResourceException(buildMessage(task, sql, sqlEx), ex);
+      }
+      else if ("28".equals(classCode)) {
+        return new PermissionDeniedDataAccessException(buildMessage(task, sql, sqlEx), ex);
       }
     }
 
@@ -185,6 +192,18 @@ public class SQLStateSQLExceptionTranslator extends AbstractFallbackSQLException
       }
     }
     return sqlState;
+  }
+
+  /**
+   * Check whether SQL state 42501 indicates insufficient privileges, excluding
+   * the HSQLDB error for a missing or inaccessible object.
+   *
+   * @param sqlState the SQL state value
+   * @param errorCode the vendor error code
+   * @return whether the SQL state indicates permission denied
+   */
+  static boolean indicatesPermissionDenied(@Nullable String sqlState, int errorCode) {
+    return "42501".equals(sqlState) && errorCode != -5501;
   }
 
   /**

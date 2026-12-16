@@ -62,3 +62,22 @@ public class ControllerConfig {
   }
 }
 ----
+
+WARNING: `DataBinder#initDirectFieldAccess()` 和 `ConfigurableWebBindingInitializer` 的 `directFieldAccess` 标志可以启用直接字段绑定。此模式匹配各种可见性的字段，并绕过 setter，只适用于可信输入。详见 xref:core/validation.adoc#data-binding-direct-field-access[直接字段访问]。
+
+对于 Web 属性绑定，属性路径默认最多嵌套 5 层。例如，`order.customer.address.country.region.name` 的深度为 5。
+如果路径以目标对象的属性开头且超过上限，请求会收到 `400 Bad Request`。
+需要绑定更深的属性时，可以通过 `WebDataBinder#setMaxNestedPathDepth(int)` 或 `ConfigurableWebBindingInitializer` 提高上限。
+构造器绑定使用独立的限制；详见 xref:core/validation.adoc[验证、数据绑定和类型转换]。
+
+[source,java]
+----
+@ControllerAdvice
+public class ControllerConfig {
+
+  @InitBinder
+  void initBinder(WebDataBinder binder) {
+    binder.setMaxNestedPathDepth(10);
+  }
+}
+----

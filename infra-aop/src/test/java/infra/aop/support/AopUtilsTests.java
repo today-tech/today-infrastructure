@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.aop.ClassFilter;
 import infra.aop.MethodMatcher;
@@ -131,6 +132,65 @@ public class AopUtilsTests {
     given(methodInvocation.getThis()).willReturn(withInterface);
 
     assertThat(AopUtils.getTargetClass(methodInvocation)).isEqualTo(WithInterface.class);
+  }
+
+  @Test
+  void canApplyEvaluatesClassFilterOnceForUnionPointcut() {
+    AtomicInteger classFilterCalls = new AtomicInteger();
+    ClassFilter countingClassFilter = clazz -> {
+      classFilterCalls.incrementAndGet();
+      return false;
+    };
+    Pointcut classLevel = new ComposablePointcut(countingClassFilter, MethodMatcher.TRUE);
+    Pointcut methodLevel = new StaticMethodMatcherPointcut() {
+      @Override
+      public boolean matches(Method method, Class<?> targetClass) {
+        return false;
+      }
+    };
+    Pointcut union = Pointcut.union(classLevel, methodLevel);
+
+    assertThat(AopUtils.canApply(union, TestBean.class)).isFalse();
+    // Once for pc.getClassFilter() and once during MethodMatcher.forTargetClass(), not once per method.
+    assertThat(classFilterCalls).hasValueLessThanOrEqualTo(2);
+  }
+
+  @Test
+  void canApplyShortCircuitsWhenUnionBranchMatchesAllMethods() {
+    AtomicInteger methodMatcherCalls = new AtomicInteger();
+    Pointcut classLevel = new ComposablePointcut(clazz -> clazz == TestBean.class, MethodMatcher.TRUE);
+    Pointcut methodLevel = new StaticMethodMatcherPointcut() {
+      @Override
+      public boolean matches(Method method, Class<?> targetClass) {
+        methodMatcherCalls.incrementAndGet();
+        return false;
+      }
+    };
+    Pointcut union = Pointcut.union(classLevel, methodLevel);
+
+    assertThat(AopUtils.canApply(union, TestBean.class)).isTrue();
+    assertThat(methodMatcherCalls).hasValue(0);
+  }
+
+  @Test
+  void canApplyEvaluatesClassFilterOnceForIntersectionOfUnionPointcuts() {
+    AtomicInteger classFilterCalls = new AtomicInteger();
+    ClassFilter countingClassFilter = clazz -> {
+      classFilterCalls.incrementAndGet();
+      return false;
+    };
+    Pointcut union = Pointcut.union(
+            new ComposablePointcut(countingClassFilter, MethodMatcher.TRUE),
+            new StaticMethodMatcherPointcut() {
+              @Override
+              public boolean matches(Method method, Class<?> targetClass) {
+                return method.getName().equals("getName");
+              }
+            });
+    Pointcut intersection = Pointcut.intersection(union, Pointcut.GETTERS);
+
+    assertThat(AopUtils.canApply(intersection, TestBean.class)).isTrue();
+    assertThat(classFilterCalls).hasValueLessThanOrEqualTo(2);
   }
 
   interface ProxyInterface {

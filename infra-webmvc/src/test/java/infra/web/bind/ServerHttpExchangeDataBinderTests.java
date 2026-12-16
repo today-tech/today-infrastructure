@@ -55,6 +55,7 @@ import infra.web.testfixture.MockMultipartFile;
 
 import static infra.web.bind.WebDataBinder.DEFAULT_FIELD_DEFAULT_PREFIX;
 import static infra.web.bind.WebDataBinder.DEFAULT_FIELD_MARKER_PREFIX;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -63,6 +64,112 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @since 1.0
  */
 class ServerHttpExchangeDataBinderTests {
+
+  @Test
+  void defaultMaxNestedPathDepth() {
+    TestBean rod = new TestBean("rod", 31);
+    TestBean kerry = new TestBean("kerry", 35);
+    rod.setSpouse(kerry);
+    kerry.setSpouse(rod);
+    HttpExchangeDataBinder binder = new HttpExchangeDataBinder(rod);
+    assertThat(binder.getMaxNestedPathDepth()).isEqualTo(WebDataBinder.DEFAULT_MAX_NESTED_PATH_DEPTH).isEqualTo(5);
+    assertThat(binder.getMaxNestedConstructorDepth()).isEqualTo(infra.validation.DataBinder.DEFAULT_MAX_NESTED_CONSTRUCTOR_DEPTH);
+
+    MockRequest request = new MockRequest();
+    request.addParameter("spouse.spouse.spouse.spouse.spouse.name", "Kerry");
+    binder.bind(new MockServerHttpExchange(request));
+    assertThat(kerry.getName()).isEqualTo("Kerry");
+
+    MockRequest tooDeep = new MockRequest();
+    tooDeep.addParameter("spouse.spouse.spouse.spouse.spouse.spouse.name", "Rod");
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new MockServerHttpExchange(tooDeep)))
+            .withMessageEndingWith("nesting depth exceeds the maximum of 5");
+    assertThat(rod.getName()).isEqualTo("rod");
+  }
+
+  @Test
+  void defaultMaxNestedPathDepthDoesNotRestrictValidation() {
+    ValidatedNode root = new ValidatedNode();
+    ValidatedNode node = root;
+    for (int i = 0; i < 8; i++) {
+      ValidatedNode child = new ValidatedNode();
+      node.setNext(child);
+      node = child;
+    }
+    String field = "next.".repeat(8) + "name";
+    try (var validator = new infra.validation.beanvalidation.LocalValidatorFactoryBean()) {
+      validator.afterPropertiesSet();
+      var binder = new HttpExchangeDataBinder(root);
+      binder.setValidator(validator);
+      binder.validate();
+      var result = binder.getBindingResult();
+      assertThat(result.getFieldErrorCount()).isEqualTo(9);
+      assertThat(result.getFieldError(field)).isNotNull();
+      assertThat(result.getFieldValue(field)).isNull();
+
+      MockRequest request = new MockRequest();
+      request.addParameter(field, "test");
+      assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+              .isThrownBy(() -> binder.bind(new MockServerHttpExchange(request)))
+              .withMessageEndingWith("nesting depth exceeds the maximum of 5");
+      assertThat(node.getName()).isNull();
+    }
+  }
+
+  static class ValidatedNode {
+    @jakarta.validation.Valid
+    private @Nullable ValidatedNode next;
+
+    @jakarta.validation.constraints.NotNull
+    private @Nullable String name;
+
+    public @Nullable ValidatedNode getNext() {
+      return this.next;
+    }
+
+    public void setNext(@Nullable ValidatedNode next) {
+      this.next = next;
+    }
+
+    public @Nullable String getName() {
+      return this.name;
+    }
+
+    public void setName(@Nullable String name) {
+      this.name = name;
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "spouse.spouse.spouse.name", "_spouse.spouse.spouse.name",
+          "!spouse.spouse.spouse.name", "spouse.spouse.spouse.stringArray[]" })
+  void nestedPathDepthExceededIsRejected(String parameterName) {
+    TestBean target = new TestBean();
+    HttpExchangeDataBinder binder = new HttpExchangeDataBinder(target);
+    binder.setMaxNestedPathDepth(2);
+    MockRequest request = new MockRequest();
+    request.addParameter(parameterName, "value");
+    assertThatExceptionOfType(infra.beans.PropertyPathDepthExceededException.class)
+            .isThrownBy(() -> binder.bind(new MockServerHttpExchange(request)))
+            .withMessage("Invalid property path 'spouse.spouse.spouse': nesting depth exceeds the maximum of 2");
+    assertThat(target.getSpouse()).isNull();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "bogus.spouse.spouse.name", "_bogus.spouse.spouse.name",
+          "!bogus.spouse.spouse.name", "bogus.spouse.spouse.stringArray[]" })
+  void nestedPathDepthExceededForUnknownPropertyIsIgnored(String parameterName) {
+    TestBean target = new TestBean();
+    HttpExchangeDataBinder binder = new HttpExchangeDataBinder(target);
+    binder.setMaxNestedPathDepth(2);
+    MockRequest request = new MockRequest();
+    request.addParameter(parameterName, "value");
+    request.addParameter("name", "test");
+    binder.bind(new MockServerHttpExchange(request));
+    assertThat(binder.getBindingResult().hasErrors()).isFalse();
+    assertThat(target.getName()).isEqualTo("test");
+  }
 
   MockRequest request = new MockRequest();
 
@@ -837,6 +944,82 @@ class ServerHttpExchangeDataBinderTests {
 
     // Should not throw exception
     binder.closeNoCatch();
+  }
+
+  @Test
+  void dataClassWithFieldMarker() {
+    MockRequest request = new MockRequest();
+    request.addParameter("_newsletter", "visible");
+    request.addParameter("newsletter", "on");
+    assertThat(constructDataClass(BooleanDataClass.class, request).newsletter()).isTrue();
+
+    request.removeParameter("newsletter");
+    assertThat(constructDataClass(BooleanDataClass.class, request).newsletter()).isFalse();
+  }
+
+  @Test
+  void dataClassWithFieldDefault() {
+    MockRequest request = new MockRequest();
+    request.addParameter("!name", "anonymous");
+    request.addParameter("name", "Scott");
+    assertThat(constructDataClass(MarkerDataClass.class, request).name()).isEqualTo("Scott");
+
+    request.removeParameter("name");
+    assertThat(constructDataClass(MarkerDataClass.class, request).name()).isEqualTo("anonymous");
+  }
+
+  @Test
+  void dataClassWithFieldDefaultPreemptsFieldMarker() {
+    MockRequest request = new MockRequest();
+    request.addParameter("!newsletter", "on");
+    request.addParameter("_newsletter", "visible");
+    assertThat(constructDataClass(MarkerDataClass.class, request).newsletter()).isTrue();
+
+    request.removeParameter("!newsletter");
+    assertThat(constructDataClass(MarkerDataClass.class, request).newsletter()).isFalse();
+
+    request.removeParameter("_newsletter");
+    assertThat(constructDataClass(MarkerDataClass.class, request).newsletter()).isNull();
+  }
+
+  @Test
+  void dataClassWithFieldMarkerPreemptsIndexedKeys() {
+    MockRequest request = new MockRequest();
+    request.addParameter("tags[0]", "a");
+    assertThat(constructDataClass(MarkerDataClass.class, request).tags()).containsExactly("a");
+
+    request.addParameter("_tags", "visible");
+    assertThat(constructDataClass(MarkerDataClass.class, request).tags()).isEmpty();
+  }
+
+  @Test
+  void dataClassWithCustomFieldMarkerPrefix() {
+    MockRequest request = new MockRequest();
+    request.addParameter("__tags", "visible");
+    request.addParameter("_newsletter", "visible");
+    HttpExchangeDataBinder binder = new HttpExchangeDataBinder(null);
+    binder.setFieldMarkerPrefix("__");
+
+    MarkerDataClass result = constructDataClass(binder, MarkerDataClass.class, request);
+    assertThat(result.tags()).isEmpty();
+    assertThat(result.newsletter()).isNull();
+  }
+
+  private <T> T constructDataClass(Class<T> type, MockRequest request) {
+    return constructDataClass(new HttpExchangeDataBinder(null), type, request);
+  }
+
+  private <T> T constructDataClass(HttpExchangeDataBinder binder, Class<T> type, MockRequest request) {
+    binder.setTargetType(ResolvableType.forClass(type));
+    binder.construct(new MockServerHttpExchange(request));
+    assertThat(binder.getBindingResult().getAllErrors()).isEmpty();
+    return type.cast(binder.getTarget());
+  }
+
+  private record BooleanDataClass(boolean newsletter) {
+  }
+
+  private record MarkerDataClass(@Nullable String name, @Nullable Boolean newsletter, @Nullable List<String> tags) {
   }
 
   @ParameterizedClass

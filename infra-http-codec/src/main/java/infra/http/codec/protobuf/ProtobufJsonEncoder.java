@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 import infra.core.ResolvableType;
+import infra.core.codec.AbstractEncoder;
 import infra.core.io.buffer.DataBuffer;
 import infra.core.io.buffer.DataBufferFactory;
 import infra.http.MediaType;
@@ -56,59 +57,66 @@ import reactor.core.publisher.Mono;
  * @see ProtobufJsonDecoder
  * @since 1.0
  */
-public class ProtobufJsonEncoder implements HttpMessageEncoder<Message> {
+public class ProtobufJsonEncoder extends AbstractEncoder<Message> implements HttpMessageEncoder<Message> {
 
-  private static final byte[] NEWLINE_SEPARATOR = { '\n' };
-
-  private static final ResolvableType MESSAGE_TYPE = ResolvableType.forClass(Message.class);
-
-  private static final List<MimeType> defaultMimeTypes = List.of(
+  private static final MimeType[] DEFAULT_JSON_MIME_TYPES = {
           MediaType.APPLICATION_JSON,
           new MediaType("application", "*+json"),
           MediaType.APPLICATION_NDJSON,
-          MediaType.APPLICATION_JSONL);
+          MediaType.APPLICATION_JSONL };
+
+  private static final List<MediaType> STREAMING_MEDIA_TYPES =
+          List.of(MediaType.APPLICATION_NDJSON, MediaType.APPLICATION_JSONL);
+
+  private static final ResolvableType MESSAGE_TYPE = ResolvableType.forClass(Message.class);
+
+  private static final byte[] NEWLINE_SEPARATOR = { '\n' };
 
   private final JsonFormat.Printer printer;
 
   /**
-   * Construct a new {@link ProtobufJsonEncoder} using a default {@link JsonFormat.Printer} instance.
+   * Construct a new {@link ProtobufJsonEncoder} using a default {@link JsonFormat.Printer}.
    */
   public ProtobufJsonEncoder() {
-    this(JsonFormat.printer());
+    this(JsonFormat.printer(), DEFAULT_JSON_MIME_TYPES);
   }
 
   /**
-   * Construct a new {@link ProtobufJsonEncoder} using the given {@link JsonFormat.Printer} instance.
+   * Construct a new {@link ProtobufJsonEncoder} using the given {@link JsonFormat.Printer}.
+   *
+   * @param printer the {@link JsonFormat.Printer} to use
    */
   public ProtobufJsonEncoder(JsonFormat.Printer printer) {
+    this(printer, DEFAULT_JSON_MIME_TYPES);
+  }
+
+  /**
+   * Construct a new {@link ProtobufJsonEncoder} using a default {@link JsonFormat.Printer}
+   * and custom MIME types.
+   *
+   * @param supportedMimeTypes the custom MIME types to use
+   * @since 1.0
+   */
+  public ProtobufJsonEncoder(MimeType... supportedMimeTypes) {
+    this(JsonFormat.printer(), supportedMimeTypes);
+  }
+
+  /**
+   * Construct a new {@link ProtobufJsonEncoder} using the given {@link JsonFormat.Printer}
+   * and custom MIME types.
+   *
+   * @param printer the {@link JsonFormat.Printer} to use
+   * @param supportedMimeTypes the custom MIME types to use
+   * @since 1.0
+   */
+  public ProtobufJsonEncoder(JsonFormat.Printer printer, MimeType... supportedMimeTypes) {
+    super(supportedMimeTypes.clone());
     this.printer = printer;
   }
 
   @Override
-  public List<MediaType> getStreamingMediaTypes() {
-    return List.of(MediaType.APPLICATION_NDJSON, MediaType.APPLICATION_JSONL);
-  }
-
-  @Override
-  public List<MimeType> getEncodableMimeTypes() {
-    return defaultMimeTypes;
-  }
-
-  @Override
   public boolean canEncode(ResolvableType elementType, @Nullable MimeType mimeType) {
-    return Message.class.isAssignableFrom(elementType.toClass()) && supportsMimeType(mimeType);
-  }
-
-  private static boolean supportsMimeType(@Nullable MimeType mimeType) {
-    if (mimeType == null) {
-      return false;
-    }
-    for (MimeType m : defaultMimeTypes) {
-      if (m.isCompatibleWith(mimeType)) {
-        return true;
-      }
-    }
-    return false;
+    return Message.class.isAssignableFrom(elementType.toClass()) && super.canEncode(elementType, mimeType);
   }
 
   @Override
@@ -158,6 +166,11 @@ public class ProtobufJsonEncoder implements HttpMessageEncoder<Message> {
     catch (IOException ex) {
       throw new IllegalStateException("Unexpected I/O error while writing to data buffer", ex);
     }
+  }
+
+  @Override
+  public List<MediaType> getStreamingMediaTypes() {
+    return STREAMING_MEDIA_TYPES;
   }
 
   /**

@@ -44,7 +44,7 @@ class ApplicationAotProcessorTests {
 
   @Test
   void processApplicationInvokesRunMethod(@TempDir Path directory) {
-    String[] arguments = new String[] { "1", "2" };
+    String[] arguments = { "1", "2" };
     ApplicationAotProcessor processor = new ApplicationAotProcessor(SampleApplication.class,
             settings(directory), arguments);
     processor.process();
@@ -63,7 +63,7 @@ class ApplicationAotProcessorTests {
 
   @Test
   void invokeMainParsesArgumentsAndInvokesRunMethod(@TempDir Path directory) throws Exception {
-    String[] mainArguments = new String[] { SampleApplication.class.getName(),
+    String[] mainArguments = { SampleApplication.class.getName(),
             directory.resolve("source").toString(), directory.resolve("resource").toString(),
             directory.resolve("class").toString(), "com.example", "example", "1", "2" };
     ApplicationAotProcessor.main(mainArguments);
@@ -73,7 +73,7 @@ class ApplicationAotProcessorTests {
 
   @Test
   void invokeMainParsesArgumentsAndInvokesRunMethodWithoutGroupId(@TempDir Path directory) throws Exception {
-    String[] mainArguments = new String[] { SampleApplication.class.getName(),
+    String[] mainArguments = { SampleApplication.class.getName(),
             directory.resolve("source").toString(), directory.resolve("resource").toString(),
             directory.resolve("class").toString(), "", "example", "1", "2" };
     ApplicationAotProcessor.main(mainArguments);

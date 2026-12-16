@@ -418,7 +418,7 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
     @Nullable
     @Override
     protected Object writeToInternal(ServerHttpExchange request, Context context) throws Exception {
-      DeferredResult<?> deferredResult = new DeferredResult<>();
+      DeferredResult<ServerResponse> deferredResult = new DeferredResult<>();
       request.asyncManager().startDeferredResultProcessing(deferredResult);
 
       entity().subscribe(new DeferredResultSubscriber(request, context, deferredResult));
@@ -433,10 +433,10 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       private final ServerHttpExchange exchange;
 
-      private final DeferredResult<?> deferredResult;
+      private final DeferredResult<ServerResponse> deferredResult;
 
       public DeferredResultSubscriber(ServerHttpExchange exchange,
-              Context context, DeferredResult<?> deferredResult) {
+              Context context, DeferredResult<ServerResponse> deferredResult) {
         this.exchange = exchange;
         this.context = context;
         this.deferredResult = deferredResult;
@@ -470,10 +470,16 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
       @Override
       public void onError(Throwable t) {
         try {
-          handleError(t, this.exchange, this.context);
+          ServerResponse fallback = errorResponse(t, this.exchange);
+          if (fallback != null) {
+            this.deferredResult.setResult(fallback);
+          }
+          else {
+            this.deferredResult.setErrorResult(t);
+          }
         }
-        catch (Throwable handlingThrowable) {
-          this.deferredResult.setErrorResult(handlingThrowable);
+        catch (RuntimeException ex) {
+          this.deferredResult.setErrorResult(ex);
         }
       }
 

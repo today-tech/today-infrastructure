@@ -1,0 +1,1 @@
+infra.app.logging.LoggingSystemFactory=infra.app.logging.log4j2.Log4J2LoggingSystem.Factory

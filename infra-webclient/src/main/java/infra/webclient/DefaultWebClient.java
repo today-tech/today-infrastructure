@@ -22,7 +22,6 @@ import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.nio.charset.Charset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
@@ -52,10 +51,10 @@ import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
-import infra.util.StringUtils;
 import infra.web.client.ApiVersionInserter;
 import infra.web.util.UriBuilder;
 import infra.web.util.UriBuilderFactory;
+import infra.web.util.UriUtils;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.context.Context;
@@ -699,22 +698,10 @@ class DefaultWebClient implements WebClient {
           }
           Mono<T> result = exMono.flatMap(Mono::error);
           return result.checkpoint("%s from %s %s [DefaultWebClient]"
-                  .formatted(statusCode, this.httpMethod, getUriToLog(this.uri)));
+                  .formatted(statusCode, this.httpMethod, UriUtils.formatUri(this.uri)));
         }
       }
       return null;
-    }
-
-    private static URI getUriToLog(URI uri) {
-      if (StringUtils.hasText(uri.getQuery())) {
-        try {
-          uri = new URI(uri.getScheme(), null, uri.getHost(), uri.getPort(), uri.getPath(), null, null);
-        }
-        catch (URISyntaxException ex) {
-          // ignore
-        }
-      }
-      return uri;
     }
 
     private static class StatusHandler {

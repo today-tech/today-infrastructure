@@ -44,6 +44,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -102,6 +103,18 @@ public class CacheErrorHandlerTests {
     assertThat(result).isEqualTo(0L);
     verify(this.errorHandler).handleCacheGetError(exception, this.cache, 0L);
     verify(this.cache).get(eq(0L), any(ThrowingFunction.class));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void getSyncFailWithInvocationException() {
+    UnsupportedOperationException exception = new UnsupportedOperationException("Test exception on get");
+    willThrow(exception).given(this.cache).get(eq(0L), any(ThrowingFunction.class));
+
+    assertThatIllegalStateException()
+            .isThrownBy(() -> this.simpleService.getSyncWithException(0L))
+            .withMessage("Test exception on invocation");
+    verify(this.errorHandler).handleCacheGetError(exception, this.cache, 0L);
   }
 
   @Test
@@ -271,6 +284,11 @@ public class CacheErrorHandlerTests {
     @Cacheable(sync = true)
     public Object getSync(long id) {
       return this.counter.getAndIncrement();
+    }
+
+    @Cacheable(sync = true)
+    public Object getSyncWithException(long id) {
+      throw new IllegalStateException("Test exception on invocation");
     }
 
     @Cacheable

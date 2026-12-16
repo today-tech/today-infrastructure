@@ -403,6 +403,16 @@ public class LinkedCaseInsensitiveMap<V extends @Nullable Object> implements Map
     }
 
     @Override
+    public boolean removeAll(Collection<?> elements) {
+      boolean modified = false;
+      // Iterate over a snapshot, since the given collection may be a view of this map.
+      for (Object element : elements.toArray()) {
+        modified |= remove(element);
+      }
+      return modified;
+    }
+
+    @Override
     public void clear() {
       LinkedCaseInsensitiveMap.this.clear();
     }
@@ -503,6 +513,16 @@ public class LinkedCaseInsensitiveMap<V extends @Nullable Object> implements Map
       }
       LinkedCaseInsensitiveMap.this.remove(key);
       return true;
+    }
+
+    @Override
+    public boolean removeAll(Collection<?> elements) {
+      boolean modified = false;
+      // Iterate over a snapshot, since the given collection may be a view of this map.
+      for (Object element : elements.toArray()) {
+        modified |= remove(element);
+      }
+      return modified;
     }
 
     @Override

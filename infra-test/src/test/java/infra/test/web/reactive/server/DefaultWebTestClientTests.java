@@ -149,6 +149,6 @@ class DefaultWebTestClientTests {
   void nullResponseTimeoutIsRejected() {
     WebTestClient.Builder builder = WebTestClient.bindToServer(this.connector);
     assertThatIllegalArgumentException().isThrownBy(() -> builder.responseTimeout(null))
-            .withMessage("Timeout must not be null");
+            .withMessage("Timeout is required");
   }
 }
