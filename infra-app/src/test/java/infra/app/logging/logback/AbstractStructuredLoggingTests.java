@@ -18,10 +18,12 @@
 
 package infra.app.logging.logback;
 
-import org.assertj.core.api.Assertions;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.Marker;
 import org.slf4j.event.KeyValuePair;
 import org.slf4j.helpers.BasicMarkerFactory;
@@ -36,9 +38,10 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
 import ch.qos.logback.classic.spi.LoggingEvent;
 import ch.qos.logback.classic.spi.ThrowableProxy;
-import tools.jackson.core.JacksonException;
+import infra.app.logging.structured.MockStructuredLoggingJsonMembersCustomizerBuilder;
+import infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer;
 import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -47,15 +50,22 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * @author Moritz Halbritter
  */
+@ExtendWith(MockitoExtension.class)
 abstract class AbstractStructuredLoggingTests {
 
   static final Instant EVENT_TIME = Instant.ofEpochSecond(1719910193L);
 
-  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+  private static final JsonMapper JSON_MAPPER = new JsonMapper();
 
   private ThrowableProxyConverter throwableProxyConverter;
 
   private BasicMarkerFactory markerFactory;
+
+  @Mock
+  StructuredLoggingJsonMembersCustomizer<?> customizer;
+
+  MockStructuredLoggingJsonMembersCustomizerBuilder<?> customizerBuilder = new MockStructuredLoggingJsonMembersCustomizerBuilder<>(
+          () -> this.customizer);
 
   @BeforeEach
   void setUp() {
@@ -121,14 +131,8 @@ abstract class AbstractStructuredLoggingTests {
   }
 
   protected Map<String, Object> deserialize(String json) {
-    try {
-      return OBJECT_MAPPER.readValue(json, new TypeReference<>() {
-      });
-    }
-    catch (JacksonException ex) {
-      Assertions.fail("Failed to deserialize JSON: " + json, ex);
-      return null;
-    }
+    return JSON_MAPPER.readValue(json, new TypeReference<>() {
+    });
   }
 
 }

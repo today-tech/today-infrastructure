@@ -31,7 +31,9 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.LoggingEvent;
 import ch.qos.logback.core.Context;
 import ch.qos.logback.core.ContextBase;
+import infra.app.json.JsonWriter.Members;
 import infra.app.logging.structured.StructuredLogFormatter;
+import infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer;
 import infra.core.env.Environment;
 import infra.test.mock.env.MockEnvironment;
 
@@ -58,6 +60,8 @@ class StructuredLogEncoderTests extends AbstractStructuredLoggingTests {
   void setUp() {
     super.setUp();
     this.environment = new MockEnvironment();
+    this.environment.setProperty("logging.structured.json.stacktrace.printer",
+            SimpleStackTracePrinter.class.getName());
     this.loggerContext = new ContextBase();
     this.loggerContext.putObject(Environment.class.getName(), this.environment);
     this.encoder = new StructuredLogEncoder();
@@ -76,9 +80,7 @@ class StructuredLogEncoderTests extends AbstractStructuredLoggingTests {
     this.encoder.setFormat("gelf");
     this.encoder.setCharset(null);
     this.encoder.start();
-    LoggingEvent event = new LoggingEvent();
-    event.setLevel(ch.qos.logback.classic.Level.INFO);
-    event.setMessage("ready — 测试");
+    LoggingEvent event = createEvent("ready — 测试");
     event.setMDCPropertyMap(Collections.emptyMap());
 
     assertThat(deserialize(encode(event))).containsEntry("version", "1.1")
@@ -100,25 +102,92 @@ class StructuredLogEncoderTests extends AbstractStructuredLoggingTests {
   }
 
   @Test
+  @SuppressWarnings("unchecked")
   void shouldSupportEcsCommonFormat() {
+    this.encoder.setFormat("ecs");
+    this.encoder.start();
+    LoggingEvent event = createEvent(new RuntimeException("Boom!"));
+    event.setMDCPropertyMap(Collections.emptyMap());
+    String json = encode(event);
+    Map<String, Object> deserialized = deserialize(json);
+    assertThat(deserialized).containsEntry("ecs", Map.of("version", "8.11"));
+    Map<String, Object> error = (Map<String, Object>) deserialized.get("error");
+    assertThat(error).isNotNull();
+    assertThat(error.get("stack_trace")).isEqualTo("stacktrace:RuntimeException");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void shouldOutputNestedAdditionalEcsJson() {
+    this.environment.setProperty("logging.structured.json.add.extra.value", "test");
     this.encoder.setFormat("ecs");
     this.encoder.start();
     LoggingEvent event = createEvent();
     event.setMDCPropertyMap(Collections.emptyMap());
     String json = encode(event);
     Map<String, Object> deserialized = deserialize(json);
-    assertThat(deserialized).containsKey("ecs.version");
+    assertThat(deserialized).containsKey("extra");
+    assertThat((Map<String, Object>) deserialized.get("extra")).containsEntry("value", "test");
+  }
+
+  @Test
+  void appliesEcsFieldAndStackTracePropertiesTogether() {
+    this.environment.setProperty("logging.structured.json.exclude", "log.level");
+    this.environment.setProperty("logging.structured.json.rename[process.thread.name]", "thread_name");
+    this.environment.setProperty("logging.structured.json.context.prefix", "labels");
+    this.environment.setProperty("logging.structured.json.stacktrace.printer", "standard");
+    this.environment.setProperty("logging.structured.json.stacktrace.root", "first");
+    this.environment.setProperty("logging.structured.json.stacktrace.max-length", "80");
+    this.encoder.setFormat("ecs");
+    this.encoder.start();
+
+    LoggingEvent event = createEvent(new IllegalStateException("outer", new IllegalArgumentException("root")));
+    event.setMDCPropertyMap(Map.of("request_id", "123"));
+    Map<String, Object> json = deserialize(encode(event));
+    assertThat(json.get("log")).isEqualTo(Map.of("logger", event.getLoggerName()));
+    assertThat(json.get("process")).isEqualTo(Map.of("thread", Map.of("thread_name", event.getThreadName())));
+    assertThat(json.get("labels")).isEqualTo(Map.of("request_id", "123"));
+    assertThat(json.get("error")).isInstanceOfSatisfying(Map.class, error ->
+            assertThat((String) error.get("stack_trace")).hasSize(80)
+                    .startsWith("java.lang.IllegalArgumentException: root").endsWith("..."));
+  }
+
+  @Test
+  void appliesConfiguredCustomizerWithContextDisabled() {
+    this.environment.setProperty("logging.structured.json.context.include", "false");
+    this.environment.setProperty("logging.structured.json.customizer", TestMembersCustomizer.class.getName());
+    this.encoder.setFormat("logstash");
+    this.encoder.start();
+
+    LoggingEvent event = createEvent();
+    event.setMDCPropertyMap(Map.of("request_id", "123"));
+    event.addKeyValuePair(new org.slf4j.event.KeyValuePair("event_id", "456"));
+    assertThat(deserialize(encode(event))).containsEntry("source", "customizer")
+            .doesNotContainKeys("request_id", "event_id");
   }
 
   @Test
   void shouldSupportLogstashCommonFormat() {
     this.encoder.setFormat("logstash");
     this.encoder.start();
-    LoggingEvent event = createEvent();
+    LoggingEvent event = createEvent(new RuntimeException("Boom!"));
     event.setMDCPropertyMap(Collections.emptyMap());
     String json = encode(event);
     Map<String, Object> deserialized = deserialize(json);
     assertThat(deserialized).containsKey("@version");
+    assertThat(deserialized.get("stack_trace")).isEqualTo("stacktrace:RuntimeException");
+  }
+
+  @Test
+  void shouldSupportGelfCommonFormat() {
+    this.encoder.setFormat("gelf");
+    this.encoder.start();
+    LoggingEvent event = createEvent(new RuntimeException("Boom!"));
+    event.setMDCPropertyMap(Collections.emptyMap());
+    String json = encode(event);
+    Map<String, Object> deserialized = deserialize(json);
+    assertThat(deserialized).containsKey("version");
+    assertThat(deserialized.get("_error_stack_trace")).isEqualTo("stacktrace:RuntimeException");
   }
 
   @Test
@@ -144,7 +213,7 @@ class StructuredLogEncoderTests extends AbstractStructuredLoggingTests {
 
   @Test
   void shouldCheckTypeArgument() {
-    assertThatIllegalArgumentException().isThrownBy(() -> {
+    assertThatIllegalStateException().isThrownBy(() -> {
       this.encoder.setFormat(CustomLogbackStructuredLoggingFormatterWrongType.class.getName());
       this.encoder.start();
     }).withMessageContaining("must be ch.qos.logback.classic.spi.ILoggingEvent but was java.lang.String");
@@ -152,7 +221,7 @@ class StructuredLogEncoderTests extends AbstractStructuredLoggingTests {
 
   @Test
   void shouldCheckTypeArgumentWithRawType() {
-    assertThatIllegalArgumentException().isThrownBy(() -> {
+    assertThatIllegalStateException().isThrownBy(() -> {
       this.encoder.setFormat(CustomLogbackStructuredLoggingFormatterRawType.class.getName());
       this.encoder.start();
     }).withMessageContaining("must be ch.qos.logback.classic.spi.ILoggingEvent but was null");
@@ -164,12 +233,21 @@ class StructuredLogEncoderTests extends AbstractStructuredLoggingTests {
               this.encoder.setFormat("does-not-exist");
               this.encoder.start();
             })
-            .withMessageContaining(
-                    "Unknown format 'does-not-exist'. Values can be a valid fully-qualified class name or one of the common formats: [ecs, gelf, logstash]");
+            .withMessageContaining("Unknown format 'does-not-exist'. Values can be a valid fully-qualified "
+                    + "class name or one of the common formats: [ecs, gelf, logstash]");
   }
 
   private String encode(LoggingEvent event) {
     return new String(this.encoder.encode(event), StandardCharsets.UTF_8);
+  }
+
+  static final class TestMembersCustomizer implements StructuredLoggingJsonMembersCustomizer<ILoggingEvent> {
+
+    @Override
+    public void customize(Members<ILoggingEvent> members) {
+      members.add("source", "customizer");
+    }
+
   }
 
   static final class CustomLogbackStructuredLoggingFormatter implements StructuredLogFormatter<ILoggingEvent> {

@@ -31,20 +31,26 @@ import java.util.Map;
 
 import ch.qos.logback.classic.spi.LoggingEvent;
 import ch.qos.logback.classic.spi.ThrowableProxy;
+import infra.app.logging.structured.TestContextPairs;
 import infra.test.mock.env.MockEnvironment;
 import infra.test.stdio.CapturedOutput;
 import infra.test.stdio.OutputCaptureExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.then;
 
 /**
  * Tests for {@link GraylogExtendedLogFormatStructuredLogFormatter}.
  *
  * @author Samuel Lissner
  * @author Moritz Halbritter
+ * @author Phillip Webb
  */
 @ExtendWith(OutputCaptureExtension.class)
 class GraylogExtendedLogFormatStructuredLogFormatterTests extends AbstractStructuredLoggingTests {
+
+  private MockEnvironment environment;
 
   private GraylogExtendedLogFormatStructuredLogFormatter formatter;
 
@@ -52,11 +58,17 @@ class GraylogExtendedLogFormatStructuredLogFormatterTests extends AbstractStruct
   @BeforeEach
   void setUp() {
     super.setUp();
-    MockEnvironment environment = new MockEnvironment();
-    environment.setProperty("logging.structured.gelf.service.name", "name");
-    environment.setProperty("logging.structured.gelf.service.version", "1.0.0");
-    environment.setProperty("app.pid", "1");
-    this.formatter = new GraylogExtendedLogFormatStructuredLogFormatter(environment, getThrowableProxyConverter());
+    this.environment = new MockEnvironment();
+    this.environment.setProperty("logging.structured.gelf.host", "name");
+    this.environment.setProperty("logging.structured.gelf.service.version", "1.0.0");
+    this.environment.setProperty("app.pid", "1");
+    this.formatter = new GraylogExtendedLogFormatStructuredLogFormatter(this.environment, null,
+            TestContextPairs.include(), getThrowableProxyConverter(), this.customizer);
+  }
+
+  @Test
+  void callsCustomizer() {
+    then(this.customizer).should().customize(any());
   }
 
   @Test
@@ -167,6 +179,24 @@ class GraylogExtendedLogFormatStructuredLogFormatterTests extends AbstractStruct
                     .formatted()
                     .replace("\n", "\\n")
                     .replace("\r", "\\r"));
+  }
+
+  @Test
+  void shouldFormatExceptionUsingStackTracePrinter() {
+    this.formatter = new GraylogExtendedLogFormatStructuredLogFormatter(this.environment,
+            new SimpleStackTracePrinter(), TestContextPairs.include(), getThrowableProxyConverter(),
+            this.customizer);
+    LoggingEvent event = createEvent();
+    event.setMDCPropertyMap(Collections.emptyMap());
+    event.setThrowableProxy(new ThrowableProxy(new RuntimeException("Boom")));
+    String json = this.formatter.format(event);
+    Map<String, Object> deserialized = deserialize(json);
+    String fullMessage = (String) deserialized.get("full_message");
+    String stackTrace = (String) deserialized.get("_error_stack_trace");
+    assertThat(fullMessage).isEqualTo("message\n\nstacktrace:RuntimeException");
+    assertThat(deserialized)
+            .containsAllEntriesOf(map("_error_type", "java.lang.RuntimeException", "_error_message", "Boom"));
+    assertThat(stackTrace).isEqualTo("stacktrace:RuntimeException");
   }
 
 }

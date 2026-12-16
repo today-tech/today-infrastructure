@@ -18,13 +18,12 @@
 
 package infra.app.logging.logback;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.event.KeyValuePair;
 
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Objects;
 import java.util.Set;
-import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
@@ -32,17 +31,21 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.classic.util.LevelToSyslogSeverity;
 import infra.app.json.JsonWriter.Members;
+import infra.app.json.JsonWriter.PairExtractor;
+import infra.app.json.JsonWriter;
 import infra.app.json.WritableJson;
+import infra.app.logging.StackTracePrinter;
 import infra.app.logging.structured.CommonStructuredLogFormat;
-import infra.app.logging.structured.GraylogExtendedLogFormatService;
+import infra.app.logging.structured.ContextPairs.Joiner;
+import infra.app.logging.structured.ContextPairs;
+import infra.app.logging.structured.GraylogExtendedLogFormatProperties;
 import infra.app.logging.structured.JsonWriterStructuredLogFormatter;
 import infra.app.logging.structured.StructuredLogFormatter;
-import infra.core.env.ConfigurableEnvironment;
-import infra.util.Assert;
+import infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer;
+import infra.core.env.Environment;
 import infra.logging.LogMessage;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
-import infra.util.CollectionUtils;
 import infra.util.StringUtils;
 
 /**
@@ -52,10 +55,12 @@ import infra.util.StringUtils;
  *
  * @author Samuel Lissner
  * @author Moritz Halbritter
- * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
- * @since 1.0
+ * @author Phillip Webb
  */
 class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructuredLogFormatter<ILoggingEvent> {
+
+  private static final PairExtractor<KeyValuePair> keyValuePairExtractor = PairExtractor.of((pair) -> pair.key,
+      (pair) -> pair.value);
 
   private static final Logger logger = LoggerFactory.getLogger(GraylogExtendedLogFormatStructuredLogFormatter.class);
 
@@ -71,32 +76,37 @@ class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructure
    */
   private static final Set<String> ADDITIONAL_FIELD_ILLEGAL_KEYS = Set.of("id", "_id");
 
-  GraylogExtendedLogFormatStructuredLogFormatter(ConfigurableEnvironment environment, ThrowableProxyConverter throwableProxyConverter) {
-    super((members) -> jsonMembers(environment, throwableProxyConverter, members));
+  GraylogExtendedLogFormatStructuredLogFormatter(Environment environment,
+      @Nullable StackTracePrinter stackTracePrinter, ContextPairs contextPairs,
+      ThrowableProxyConverter throwableProxyConverter,
+      @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
+    super((members) -> jsonMembers(environment, stackTracePrinter, contextPairs, throwableProxyConverter, members),
+        customizer);
   }
 
-  private static void jsonMembers(ConfigurableEnvironment environment, ThrowableProxyConverter throwableProxyConverter,
-          Members<ILoggingEvent> members) {
+  private static void jsonMembers(Environment environment, @Nullable StackTracePrinter stackTracePrinter,
+      ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
+      JsonWriter.Members<ILoggingEvent> members) {
+    Extractor extractor = new Extractor(stackTracePrinter, throwableProxyConverter);
     members.add("version", "1.1");
     members.add("short_message", GraylogExtendedLogFormatStructuredLogFormatter::getMessageText);
     members.add("timestamp", ILoggingEvent::getTimeStamp)
-            .as(GraylogExtendedLogFormatStructuredLogFormatter::formatTimeStamp);
+      .as(GraylogExtendedLogFormatStructuredLogFormatter::formatTimeStamp);
     members.add("level", LevelToSyslogSeverity::convert);
     members.add("_level_name", ILoggingEvent::getLevel);
-    members.add("_process_pid", environment.getProperty("app.pid", Long.class))
-            .when(Objects::nonNull);
+    members.add("_process_pid", environment.getProperty("app.pid", Long.class)).whenNotNull();
     members.add("_process_thread_name", ILoggingEvent::getThreadName);
-    GraylogExtendedLogFormatService.get(environment).jsonMembers(members);
+    GraylogExtendedLogFormatProperties.get(environment).jsonMembers(members);
     members.add("_log_logger", ILoggingEvent::getLoggerName);
-    members.from(ILoggingEvent::getMDCPropertyMap)
-            .when(CollectionUtils::isNotEmpty)
-            .usingPairs((mdc, pairs) -> mdc.forEach((key, value) -> createAdditionalField(key, value, pairs)));
-    members.from(ILoggingEvent::getKeyValuePairs)
-            .when(CollectionUtils::isNotEmpty)
-            .usingPairs(GraylogExtendedLogFormatStructuredLogFormatter::createAdditionalField);
+    members.add().usingPairs(contextPairs.flat(additionalFieldJoiner(), (pairs) -> {
+      pairs.addMapEntries(ILoggingEvent::getMDCPropertyMap);
+      pairs.add(ILoggingEvent::getKeyValuePairs, keyValuePairExtractor);
+    }));
+    Function<@Nullable ILoggingEvent, @Nullable Object> getThrowableProxy = (event) -> (event != null)
+        ? event.getThrowableProxy() : null;
     members.add()
-            .whenNotNull(ILoggingEvent::getThrowableProxy)
-            .usingMembers((throwableMembers) -> throwableMembers(throwableMembers, throwableProxyConverter));
+      .whenNotNull(getThrowableProxy)
+      .usingMembers((throwableMembers) -> throwableMembers(throwableMembers, extractor));
   }
 
   private static String getMessageText(ILoggingEvent event) {
@@ -109,7 +119,6 @@ class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructure
    * GELF requires "seconds since UNIX epoch with optional <b>decimal places for
    * milliseconds</b>". To comply with this requirement, we format a POSIX timestamp
    * with millisecond precision as e.g. "1725459730385" -> "1725459730.385"
-   *
    * @param timeStamp the timestamp of the log message
    * @return the timestamp formatted as string with millisecond precision
    */
@@ -117,36 +126,26 @@ class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructure
     return (out) -> out.append(new BigDecimal(timeStamp).movePointLeft(3).toPlainString());
   }
 
-  private static void throwableMembers(Members<ILoggingEvent> members, ThrowableProxyConverter throwableProxyConverter) {
-    members.add("full_message", (event) -> formatFullMessageWithThrowable(throwableProxyConverter, event));
+  private static void throwableMembers(Members<ILoggingEvent> members, Extractor extractor) {
+    members.add("full_message", extractor::messageAndStackTrace);
     members.add("_error_type", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getClassName);
-    members.add("_error_stack_trace", throwableProxyConverter::convert);
+    members.add("_error_stack_trace", extractor::stackTrace);
     members.add("_error_message", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getMessage);
   }
 
-  private static String formatFullMessageWithThrowable(ThrowableProxyConverter throwableProxyConverter, ILoggingEvent event) {
-    return event.getFormattedMessage() + "\n\n" + throwableProxyConverter.convert(event);
-  }
-
-  private static void createAdditionalField(List<KeyValuePair> keyValuePairs, BiConsumer<Object, Object> pairs) {
-    keyValuePairs.forEach((keyValuePair) -> createAdditionalField(keyValuePair.key, keyValuePair.value, pairs));
-  }
-
-  private static void createAdditionalField(String name, Object value, BiConsumer<Object, Object> pairs) {
-    Assert.notNull(name, "fieldName is required");
-    if (!FIELD_NAME_VALID_PATTERN.matcher(name).matches()) {
-      logger.warn(LogMessage.format("'{}' is not a valid field name according to GELF standard", name));
-      return;
-    }
-    if (ADDITIONAL_FIELD_ILLEGAL_KEYS.contains(name)) {
-      logger.warn(LogMessage.format("'{}' is an illegal field name according to GELF standard", name));
-      return;
-    }
-    pairs.accept(asAdditionalFieldName(name), value);
-  }
-
-  private static Object asAdditionalFieldName(String name) {
-    return (!name.startsWith("_")) ? "_" + name : name;
+  private static Joiner additionalFieldJoiner() {
+    return (prefix, name) -> {
+      name = prefix + name;
+      if (!FIELD_NAME_VALID_PATTERN.matcher(name).matches()) {
+        logger.warn(LogMessage.format("'{}' is not a valid field name according to GELF standard", name));
+        return null;
+      }
+      if (ADDITIONAL_FIELD_ILLEGAL_KEYS.contains(name)) {
+        logger.warn(LogMessage.format("'{}' is an illegal field name according to GELF standard", name));
+        return null;
+      }
+      return (!name.startsWith("_")) ? "_" + name : name;
+    };
   }
 
 }

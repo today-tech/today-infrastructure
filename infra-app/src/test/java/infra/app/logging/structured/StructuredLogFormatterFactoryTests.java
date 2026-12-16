@@ -18,15 +18,30 @@
 
 package infra.app.logging.structured;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+import java.util.Locale;
+import java.util.function.UnaryOperator;
+
+import infra.app.json.JsonWriter.Members;
+import infra.app.json.JsonWriter.ValueProcessor;
+import infra.app.logging.StackTracePrinter;
+import infra.app.logging.StandardStackTracePrinter;
 import infra.app.logging.structured.StructuredLogFormatterFactory.CommonFormatters;
 import infra.core.env.Environment;
 import infra.test.mock.env.MockEnvironment;
+import infra.util.InfraStrategies;
+import infra.util.InfraStrategies.ArgumentResolver;
 import infra.util.Instantiator.AvailableParameters;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 /**
  * Tests for {@link StructuredLogFormatterFactory}.
@@ -50,9 +65,14 @@ class StructuredLogFormatterFactoryTests {
   }
 
   private void addCommonFormatters(CommonFormatters<LogEvent> commonFormatters) {
-    commonFormatters.add(CommonStructuredLogFormat.ELASTIC_COMMON_SCHEMA,
-            (instantiator) -> new TestEcsFormatter(instantiator.getArg(Environment.class),
-                    instantiator.getArg(StringBuilder.class)));
+    commonFormatters.add(CommonStructuredLogFormat.ELASTIC_COMMON_SCHEMA, (instantiator) -> {
+      Environment environment = instantiator.getArg(Environment.class);
+      assertThat(environment).isNotNull();
+      StackTracePrinter stackTracePrinter = instantiator.getArg(StackTracePrinter.class);
+      StringBuilder stringBuilder = instantiator.getArg(StringBuilder.class);
+      assertThat(stringBuilder).isNotNull();
+      return new TestEcsFormatter(environment, stackTracePrinter, stringBuilder);
+    });
   }
 
   @Test
@@ -75,8 +95,22 @@ class StructuredLogFormatterFactoryTests {
   }
 
   @Test
+  void rejectsNonFormatterClassBeforeInvokingItsConstructor() {
+    assertThatIllegalStateException().isThrownBy(() -> this.factory.get(NotAFormatter.class.getName()))
+            .withMessageContaining("is not a StructuredLogFormatter");
+  }
+
+  static final class NotAFormatter {
+
+    NotAFormatter() {
+      throw new AssertionError("Constructor should not be called");
+    }
+
+  }
+
+  @Test
   void getUsingClassNameWhenHasGenericMismatch() {
-    assertThatIllegalArgumentException().isThrownBy(() -> this.factory.get(DifferentFormatter.class.getName()))
+    assertThatIllegalStateException().isThrownBy(() -> this.factory.get(DifferentFormatter.class.getName()))
             .withMessage("Type argument of infra.app.logging.structured."
                     + "StructuredLogFormatterFactoryTests$DifferentFormatter "
                     + "must be infra.app.logging.structured."
@@ -86,15 +120,72 @@ class StructuredLogFormatterFactoryTests {
   }
 
   @Test
-  void getUsingClassNameInjectsApplicationMetadata() {
+  void getUsingClassNameInjectsEnvironment() {
     TestEcsFormatter formatter = (TestEcsFormatter) this.factory.get(TestEcsFormatter.class.getName());
     assertThat(formatter.getEnvironment()).isSameAs(this.environment);
+  }
+
+  @Test
+  void getUsingClassNameInjectsStackTracePrinter() {
+    this.environment.setProperty("logging.structured.json.stacktrace.printer", "standard");
+    StructuredLogFormatterFactory<LogEvent> factory = new StructuredLogFormatterFactory<>(LogEvent.class,
+            this.environment, this::addAvailableParameters, this::addCommonFormatters);
+    TestEcsFormatter formatter = (TestEcsFormatter) factory.get(TestEcsFormatter.class.getName());
+    assertThat(formatter.getStackTracePrinter()).isInstanceOf(StandardStackTracePrinter.class);
   }
 
   @Test
   void getUsingClassNameInjectsCustomParameter() {
     TestEcsFormatter formatter = (TestEcsFormatter) this.factory.get(TestEcsFormatter.class.getName());
     assertThat(formatter.getCustom()).hasToString("Hello");
+  }
+
+  @Test
+  void getInjectStringMembersCustomizer() {
+    this.environment.setProperty("logging.structured.json.rename.spring", "test");
+    InfraStrategies factoriesLoader = mock(InfraStrategies.class);
+    given(factoriesLoader.load(any(), any(ArgumentResolver.class)))
+            .willReturn(List.of(new StringMembersStructuredLoggingJsonMembersCustomizer()));
+    StructuredLogFormatterFactory<LogEvent> factory = new StructuredLogFormatterFactory<>(factoriesLoader,
+            LogEvent.class, this.environment, this::addAvailableParameters, this::addCommonFormatters);
+    CustomizedFormatter formatter = (CustomizedFormatter) factory.get(CustomizedFormatter.class.getName());
+    assertThat(formatter.format(new LogEvent())).contains("\"test\":\"BOOT\"");
+  }
+
+  @Test
+  void getInjectObjectMembersCustomizer() {
+    this.environment.setProperty("logging.structured.json.rename.spring", "test");
+    InfraStrategies factoriesLoader = mock(InfraStrategies.class);
+    given(factoriesLoader.load(any(), any(ArgumentResolver.class)))
+            .willReturn(List.of(new ObjectMembersStructuredLoggingJsonMembersCustomizer()));
+    StructuredLogFormatterFactory<LogEvent> factory = new StructuredLogFormatterFactory<>(factoriesLoader,
+            LogEvent.class, this.environment, this::addAvailableParameters, this::addCommonFormatters);
+    CustomizedFormatter formatter = (CustomizedFormatter) factory.get(CustomizedFormatter.class.getName());
+    assertThat(formatter.format(new LogEvent())).contains("\"test\":\"BOOT\"");
+  }
+
+  static class StringMembersStructuredLoggingJsonMembersCustomizer
+          implements StructuredLoggingJsonMembersCustomizer<String> {
+
+    @Override
+    public void customize(Members<String> members) {
+      UnaryOperator<@Nullable String> toUpperCase = (string) -> (string != null) ? string.toUpperCase(Locale.ROOT)
+              : null;
+      members.applyingValueProcessor(ValueProcessor.of(String.class, toUpperCase));
+    }
+
+  }
+
+  static class ObjectMembersStructuredLoggingJsonMembersCustomizer
+          implements StructuredLoggingJsonMembersCustomizer<Object> {
+
+    @Override
+    public void customize(Members<Object> members) {
+      UnaryOperator<@Nullable String> toUpperCase = (string) -> (string != null) ? string.toUpperCase(Locale.ROOT)
+              : null;
+      members.applyingValueProcessor(ValueProcessor.of(String.class, toUpperCase));
+    }
+
   }
 
   static class LogEvent {
@@ -107,12 +198,15 @@ class StructuredLogFormatterFactoryTests {
 
   static class TestEcsFormatter implements StructuredLogFormatter<LogEvent> {
 
-    private Environment environment;
+    private final Environment environment;
 
-    private StringBuilder custom;
+    private final @Nullable StackTracePrinter stackTracePrinter;
 
-    TestEcsFormatter(Environment environment, StringBuilder custom) {
+    private final StringBuilder custom;
+
+    TestEcsFormatter(Environment environment, @Nullable StackTracePrinter stackTracePrinter, StringBuilder custom) {
       this.environment = environment;
+      this.stackTracePrinter = stackTracePrinter;
       this.custom = custom;
     }
 
@@ -125,6 +219,10 @@ class StructuredLogFormatterFactoryTests {
       return this.environment;
     }
 
+    @Nullable StackTracePrinter getStackTracePrinter() {
+      return this.stackTracePrinter;
+    }
+
     StringBuilder getCustom() {
       return this.custom;
     }
@@ -133,8 +231,8 @@ class StructuredLogFormatterFactoryTests {
 
   static class ExtendedTestEcsFormatter extends TestEcsFormatter {
 
-    ExtendedTestEcsFormatter(Environment environment, StringBuilder custom) {
-      super(environment, custom);
+    ExtendedTestEcsFormatter(Environment environment, StackTracePrinter stackTracePrinter, StringBuilder custom) {
+      super(environment, stackTracePrinter, custom);
     }
 
   }
@@ -144,6 +242,14 @@ class StructuredLogFormatterFactoryTests {
     @Override
     public String format(DifferentLogEvent event) {
       return "";
+    }
+
+  }
+
+  static class CustomizedFormatter extends JsonWriterStructuredLogFormatter<LogEvent> {
+
+    CustomizedFormatter(StructuredLoggingJsonMembersCustomizer<?> customizer) {
+      super((members) -> members.add("spring", "boot"), customizer);
     }
 
   }

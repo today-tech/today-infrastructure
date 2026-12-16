@@ -18,20 +18,29 @@
 
 package infra.app.logging.logback;
 
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Marker;
 import org.slf4j.event.KeyValuePair;
 
-import java.util.Objects;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
 
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
-import infra.app.json.JsonWriter;
 import infra.app.json.JsonWriter.PairExtractor;
+import infra.app.json.JsonWriter;
+import infra.app.logging.StackTracePrinter;
 import infra.app.logging.structured.CommonStructuredLogFormat;
-import infra.app.logging.structured.ElasticCommonSchemaService;
+import infra.app.logging.structured.ContextPairs;
+import infra.app.logging.structured.ElasticCommonSchemaProperties;
 import infra.app.logging.structured.JsonWriterStructuredLogFormatter;
 import infra.app.logging.structured.StructuredLogFormatter;
-import infra.core.env.ConfigurableEnvironment;
+import infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer;
+import infra.core.env.Environment;
 
 /**
  * Logback {@link StructuredLogFormatter} for
@@ -39,38 +48,69 @@ import infra.core.env.ConfigurableEnvironment;
  *
  * @author Moritz Halbritter
  * @author Phillip Webb
- * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
- * @since 1.0
  */
 class ElasticCommonSchemaStructuredLogFormatter extends JsonWriterStructuredLogFormatter<ILoggingEvent> {
 
   private static final PairExtractor<KeyValuePair> keyValuePairExtractor = PairExtractor.of((pair) -> pair.key,
-          (pair) -> pair.value);
+      (pair) -> pair.value);
 
-  ElasticCommonSchemaStructuredLogFormatter(ConfigurableEnvironment environment,
-          ThrowableProxyConverter throwableProxyConverter) {
-    super((members) -> jsonMembers(environment, throwableProxyConverter, members));
+  ElasticCommonSchemaStructuredLogFormatter(Environment environment, @Nullable StackTracePrinter stackTracePrinter,
+      ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
+      StructuredLoggingJsonMembersCustomizer.Builder<?> customizerBuilder) {
+    super((members) -> jsonMembers(environment, stackTracePrinter, contextPairs, throwableProxyConverter, members),
+        customizerBuilder.nested().build());
   }
 
-  private static void jsonMembers(ConfigurableEnvironment environment, ThrowableProxyConverter throwableProxyConverter,
-          JsonWriter.Members<ILoggingEvent> members) {
+  private static void jsonMembers(Environment environment, @Nullable StackTracePrinter stackTracePrinter,
+      ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
+      JsonWriter.Members<ILoggingEvent> members) {
+    Extractor extractor = new Extractor(stackTracePrinter, throwableProxyConverter);
     members.add("@timestamp", ILoggingEvent::getInstant);
-    members.add("log.level", ILoggingEvent::getLevel);
-    members.add("process.pid", environment.getProperty("app.pid", Long.class)).when(Objects::nonNull);
-    members.add("process.thread.name", ILoggingEvent::getThreadName);
-    ElasticCommonSchemaService.get(environment).jsonMembers(members);
-    members.add("log.logger", ILoggingEvent::getLoggerName);
-    members.add("message", ILoggingEvent::getFormattedMessage);
-    members.addMapEntries(ILoggingEvent::getMDCPropertyMap);
-    members.from(ILoggingEvent::getKeyValuePairs)
-            .whenNotEmpty()
-            .usingExtractedPairs(Iterable::forEach, keyValuePairExtractor);
-    members.add().whenNotNull(ILoggingEvent::getThrowableProxy).usingMembers((throwableMembers) -> {
-      throwableMembers.add("error.type", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getClassName);
-      throwableMembers.add("error.message", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getMessage);
-      throwableMembers.add("error.stack_trace", throwableProxyConverter::convert);
+    members.add("log").usingMembers((log) -> {
+      log.add("level", ILoggingEvent::getLevel);
+      log.add("logger", ILoggingEvent::getLoggerName);
     });
-    members.add("ecs.version", "8.11");
+    members.add("process").usingMembers((process) -> {
+      process.add("pid", environment.getProperty("app.pid", Long.class)).whenNotNull();
+      process.add("thread").usingMembers((thread) -> thread.add("name", ILoggingEvent::getThreadName));
+    });
+    ElasticCommonSchemaProperties.get(environment).jsonMembers(members);
+    members.add("message", ILoggingEvent::getFormattedMessage);
+    members.add().usingPairs(contextPairs.nested((pairs) -> {
+      pairs.addMapEntries(ILoggingEvent::getMDCPropertyMap);
+      pairs.add(ILoggingEvent::getKeyValuePairs, keyValuePairExtractor);
+    }));
+    Function<@Nullable ILoggingEvent, @Nullable Object> getThrowableProxy = (event) -> (event != null)
+        ? event.getThrowableProxy() : null;
+    members.add().whenNotNull(getThrowableProxy).usingMembers((throwableMembers) -> {
+      throwableMembers.add("error").usingMembers((error) -> {
+        error.add("type", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getClassName);
+        error.add("message", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getMessage);
+        error.add("stack_trace", extractor::stackTrace);
+      });
+    });
+    members.add("tags", ILoggingEvent::getMarkerList)
+      .whenNotNull()
+      .as(ElasticCommonSchemaStructuredLogFormatter::getMarkers)
+      .whenNotEmpty();
+    members.add("ecs").usingMembers((ecs) -> ecs.add("version", "8.11"));
+  }
+
+  private static Set<String> getMarkers(List<Marker> markers) {
+    Set<String> result = new TreeSet<>();
+    addMarkers(result, markers.iterator());
+    return result;
+  }
+
+  @SuppressWarnings("deprecation")
+  private static void addMarkers(Set<String> result, Iterator<Marker> iterator) {
+    while (iterator.hasNext()) {
+      Marker marker = iterator.next();
+      result.add(marker.getName());
+      if (marker.hasReferences()) {
+        addMarkers(result, marker.iterator());
+      }
+    }
   }
 
 }

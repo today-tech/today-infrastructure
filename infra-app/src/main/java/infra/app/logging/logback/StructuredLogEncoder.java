@@ -27,11 +27,13 @@ import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.encoder.Encoder;
 import ch.qos.logback.core.encoder.EncoderBase;
+import infra.app.logging.StackTracePrinter;
 import infra.app.logging.structured.CommonStructuredLogFormat;
+import infra.app.logging.structured.ContextPairs;
 import infra.app.logging.structured.StructuredLogFormatter;
 import infra.app.logging.structured.StructuredLogFormatterFactory;
 import infra.app.logging.structured.StructuredLogFormatterFactory.CommonFormatters;
-import infra.core.env.ConfigurableEnvironment;
+import infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer;
 import infra.core.env.Environment;
 import infra.util.Assert;
 import infra.util.Instantiator;
@@ -46,20 +48,17 @@ import infra.util.Instantiator.AvailableParameters;
  * @see StructuredLogFormatter
  * @since 1.0
  */
-@SuppressWarnings("NullAway")
 public class StructuredLogEncoder extends EncoderBase<ILoggingEvent> {
 
   private final ThrowableProxyConverter throwableProxyConverter = new ThrowableProxyConverter();
 
-  @Nullable
-  private String format;
+  private @Nullable String format;
 
-  private StructuredLogFormatter<ILoggingEvent> formatter;
+  private @Nullable StructuredLogFormatter<ILoggingEvent> formatter;
 
-  @Nullable
-  private Charset charset = StandardCharsets.UTF_8;
+  private @Nullable Charset charset = StandardCharsets.UTF_8;
 
-  public void setFormat(@Nullable String format) {
+  public void setFormat(String format) {
     this.format = format;
   }
 
@@ -93,24 +92,45 @@ public class StructuredLogEncoder extends EncoderBase<ILoggingEvent> {
     commonFormatters.add(CommonStructuredLogFormat.LOGSTASH, this::createLogstashFormatter);
   }
 
-  private StructuredLogFormatter<ILoggingEvent> createEcsFormatter(
-          Instantiator<StructuredLogFormatter<ILoggingEvent>> instantiator) {
-    ConfigurableEnvironment environment = instantiator.getArg(ConfigurableEnvironment.class);
+  private StructuredLogFormatter<ILoggingEvent> createEcsFormatter(Instantiator<?> instantiator) {
+    Environment environment = instantiator.getArg(Environment.class);
+    StackTracePrinter stackTracePrinter = instantiator.getArg(StackTracePrinter.class);
+    ContextPairs contextPairs = instantiator.getArg(ContextPairs.class);
     ThrowableProxyConverter throwableProxyConverter = instantiator.getArg(ThrowableProxyConverter.class);
-    return new ElasticCommonSchemaStructuredLogFormatter(environment, throwableProxyConverter);
+    StructuredLoggingJsonMembersCustomizer.Builder<?> jsonMembersCustomizerBuilder = instantiator
+            .getArg(StructuredLoggingJsonMembersCustomizer.Builder.class);
+    Assert.state(environment != null, "'environment' is required");
+    Assert.state(contextPairs != null, "'contextPairs' is required");
+    Assert.state(throwableProxyConverter != null, "'throwableProxyConverter' is required");
+    Assert.state(jsonMembersCustomizerBuilder != null, "'jsonMembersCustomizerBuilder' is required");
+    return new ElasticCommonSchemaStructuredLogFormatter(environment, stackTracePrinter, contextPairs,
+            throwableProxyConverter, jsonMembersCustomizerBuilder);
   }
 
-  private StructuredLogFormatter<ILoggingEvent> createGraylogFormatter(
-          Instantiator<StructuredLogFormatter<ILoggingEvent>> instantiator) {
-    ConfigurableEnvironment environment = instantiator.getArg(ConfigurableEnvironment.class);
+  private StructuredLogFormatter<ILoggingEvent> createGraylogFormatter(Instantiator<?> instantiator) {
+    Environment environment = instantiator.getArg(Environment.class);
+    StackTracePrinter stackTracePrinter = instantiator.getArg(StackTracePrinter.class);
+    ContextPairs contextPairs = instantiator.getArg(ContextPairs.class);
     ThrowableProxyConverter throwableProxyConverter = instantiator.getArg(ThrowableProxyConverter.class);
-    return new GraylogExtendedLogFormatStructuredLogFormatter(environment, throwableProxyConverter);
+    StructuredLoggingJsonMembersCustomizer<?> jsonMembersCustomizer = instantiator
+            .getArg(StructuredLoggingJsonMembersCustomizer.class);
+    Assert.state(environment != null, "'environment' is required");
+    Assert.state(contextPairs != null, "'contextPairs' is required");
+    Assert.state(throwableProxyConverter != null, "'throwableProxyConverter' is required");
+    return new GraylogExtendedLogFormatStructuredLogFormatter(environment, stackTracePrinter, contextPairs,
+            throwableProxyConverter, jsonMembersCustomizer);
   }
 
-  private StructuredLogFormatter<ILoggingEvent> createLogstashFormatter(
-          Instantiator<StructuredLogFormatter<ILoggingEvent>> instantiator) {
+  private StructuredLogFormatter<ILoggingEvent> createLogstashFormatter(Instantiator<?> instantiator) {
+    StackTracePrinter stackTracePrinter = instantiator.getArg(StackTracePrinter.class);
+    ContextPairs contextPairs = instantiator.getArg(ContextPairs.class);
     ThrowableProxyConverter throwableProxyConverter = instantiator.getArg(ThrowableProxyConverter.class);
-    return new LogstashStructuredLogFormatter(throwableProxyConverter);
+    StructuredLoggingJsonMembersCustomizer<?> jsonMembersCustomizer = instantiator
+            .getArg(StructuredLoggingJsonMembersCustomizer.class);
+    Assert.state(contextPairs != null, "'contextPairs' is required");
+    Assert.state(throwableProxyConverter != null, "'throwableProxyConverter' is required");
+    return new LogstashStructuredLogFormatter(stackTracePrinter, contextPairs, throwableProxyConverter,
+            jsonMembersCustomizer);
   }
 
   @Override
@@ -119,20 +139,20 @@ public class StructuredLogEncoder extends EncoderBase<ILoggingEvent> {
     super.stop();
   }
 
-  @Nullable
   @Override
-  public byte[] headerBytes() {
+  public byte @Nullable [] headerBytes() {
     return null;
   }
 
   @Override
   public byte[] encode(ILoggingEvent event) {
+    Assert.state(this.formatter != null,
+            "formatter is required. Make sure to call start() before this method");
     return this.formatter.formatAsBytes(event, (this.charset != null) ? this.charset : StandardCharsets.UTF_8);
   }
 
-  @Nullable
   @Override
-  public byte[] footerBytes() {
+  public byte @Nullable [] footerBytes() {
     return null;
   }
 

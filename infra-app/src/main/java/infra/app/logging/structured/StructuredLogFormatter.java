@@ -20,7 +20,7 @@ package infra.app.logging.structured;
 
 import java.nio.charset.Charset;
 
-import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
+import infra.app.logging.StackTracePrinter;
 import infra.core.env.Environment;
 
 /**
@@ -29,11 +29,15 @@ import infra.core.env.Environment;
  * Implementing classes can declare the following parameter types in the constructor:
  * <ul>
  * <li>{@link Environment}</li>
+ * <li>{@link StructuredLoggingJsonMembersCustomizer}</li>
+ * <li>{@link StructuredLoggingJsonMembersCustomizer.Builder}</li>
+ * <li>{@link StackTracePrinter} (may be {@code null})</li>
+ * <li>{@link ContextPairs}</li>
  * </ul>
  * When using Logback, implementing classes can also use the following parameter types in
  * the constructor:
  * <ul>
- * <li>{@link ThrowableProxyConverter}</li>
+ * <li>{@code ch.qos.logback.classic.pattern.ThrowableProxyConverter}</li>
  * </ul>
  *
  * @param <E> the log event type

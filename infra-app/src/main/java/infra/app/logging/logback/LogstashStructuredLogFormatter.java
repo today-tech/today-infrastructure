@@ -18,6 +18,7 @@
 
 package infra.app.logging.logback;
 
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Marker;
 import org.slf4j.event.KeyValuePair;
 
@@ -29,35 +30,40 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import infra.app.json.JsonWriter;
 import infra.app.json.JsonWriter.PairExtractor;
+import infra.app.json.JsonWriter;
+import infra.app.logging.StackTracePrinter;
 import infra.app.logging.structured.CommonStructuredLogFormat;
+import infra.app.logging.structured.ContextPairs;
 import infra.app.logging.structured.JsonWriterStructuredLogFormatter;
 import infra.app.logging.structured.StructuredLogFormatter;
+import infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer;
 
 /**
  * Logback {@link StructuredLogFormatter} for {@link CommonStructuredLogFormat#LOGSTASH}.
  *
  * @author Moritz Halbritter
  * @author Phillip Webb
- * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
- * @since 1.0
  */
 class LogstashStructuredLogFormatter extends JsonWriterStructuredLogFormatter<ILoggingEvent> {
 
-  private static final PairExtractor<KeyValuePair> keyValuePairExtractor =
-          PairExtractor.of(pair -> pair.key, pair -> pair.value);
+  private static final PairExtractor<KeyValuePair> keyValuePairExtractor = PairExtractor.of((pair) -> pair.key,
+      (pair) -> pair.value);
 
-  LogstashStructuredLogFormatter(ThrowableProxyConverter throwableProxyConverter) {
-    super((members) -> jsonMembers(throwableProxyConverter, members));
+  LogstashStructuredLogFormatter(@Nullable StackTracePrinter stackTracePrinter, ContextPairs contextPairs,
+      ThrowableProxyConverter throwableProxyConverter,
+      @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
+    super((members) -> jsonMembers(stackTracePrinter, contextPairs, throwableProxyConverter, members), customizer);
   }
 
-  private static void jsonMembers(ThrowableProxyConverter throwableProxyConverter,
-          JsonWriter.Members<ILoggingEvent> members) {
+  private static void jsonMembers(@Nullable StackTracePrinter stackTracePrinter, ContextPairs contextPairs,
+      ThrowableProxyConverter throwableProxyConverter, JsonWriter.Members<ILoggingEvent> members) {
+    Extractor extractor = new Extractor(stackTracePrinter, throwableProxyConverter);
     members.add("@timestamp", ILoggingEvent::getInstant).as(LogstashStructuredLogFormatter::asTimestamp);
     members.add("@version", "1");
     members.add("message", ILoggingEvent::getFormattedMessage);
@@ -65,17 +71,17 @@ class LogstashStructuredLogFormatter extends JsonWriterStructuredLogFormatter<IL
     members.add("thread_name", ILoggingEvent::getThreadName);
     members.add("level", ILoggingEvent::getLevel);
     members.add("level_value", ILoggingEvent::getLevel).as(Level::toInt);
-    members.addMapEntries(ILoggingEvent::getMDCPropertyMap);
-    members.from(ILoggingEvent::getKeyValuePairs)
-            .whenNotEmpty()
-            .usingExtractedPairs(Iterable::forEach, keyValuePairExtractor);
+    members.add().usingPairs(contextPairs.flat("_", (pairs) -> {
+      pairs.addMapEntries(ILoggingEvent::getMDCPropertyMap);
+      pairs.add(ILoggingEvent::getKeyValuePairs, keyValuePairExtractor);
+    }));
     members.add("tags", ILoggingEvent::getMarkerList)
-            .whenNotNull()
-            .as(LogstashStructuredLogFormatter::getMarkers)
-            .whenNotEmpty();
-    members.add("stack_trace", (event) -> event)
-            .whenNotNull(ILoggingEvent::getThrowableProxy)
-            .as(throwableProxyConverter::convert);
+      .whenNotNull()
+      .as(LogstashStructuredLogFormatter::getMarkers)
+      .whenNotEmpty();
+    Function<@Nullable ILoggingEvent, @Nullable Object> getThrowableProxy = (event) -> (event != null)
+        ? event.getThrowableProxy() : null;
+    members.add("stack_trace", (event) -> event).whenNotNull(getThrowableProxy).as(extractor::stackTrace);
   }
 
   private static String asTimestamp(Instant instant) {
@@ -89,7 +95,7 @@ class LogstashStructuredLogFormatter extends JsonWriterStructuredLogFormatter<IL
     return result;
   }
 
-  @SuppressWarnings("deprecation")  // SLF4J has no replacement for reading legacy nested markers.
+  @SuppressWarnings("deprecation")
   private static void addMarkers(Set<String> result, Iterator<Marker> iterator) {
     while (iterator.hasNext()) {
       Marker marker = iterator.next();

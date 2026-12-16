@@ -103,8 +103,14 @@ logging:
 需要文件输出时，还必须配置日志文件；仅设置文件格式不会自动确定文件位置。
 已有自定义 Logback 配置应使用 `infra.app.logging.logback.StructuredLogEncoder`，并读取 `CONSOLE_LOG_STRUCTURED_FORMAT` 或 `FILE_LOG_STRUCTURED_FORMAT`，否则不会自动切换 Encoder。
 
-`logging.structured.json.include` 和 `exclude` 控制成员过滤，`rename` 重命名路径，`add` 添加固定成员。
-例如：
+ECS 使用嵌套对象，例如 `log.level` 现在表示 `log` 对象中的 `level` 字段。使用旧版扁平 ECS 字段的采集规则需要相应调整。
+GELF 的 `logging.structured.gelf.host` 优先于原有的 `logging.structured.gelf.service.name`；两者均未设置时回退到 `app.name`。
+
+=== 定制 JSON 字段
+
+在 `logging.structured.json` 下，`include` 和 `exclude` 按路径过滤字段，冲突时排除优先；`rename` 替换指定路径的字段名，`add` 添加固定字段。
+`context.include` 默认包含 MDC 和 SLF4J 事件键值对，可设为 `false` 将它们省略；`context.prefix` 可以给这些字段统一添加前缀。
+例如，以下 ECS 配置排除级别字段、将 `process` 中的 `pid` 改名，并添加固定字段：
 
 [configprops,yaml]
 ----
@@ -113,13 +119,53 @@ logging:
     json:
       exclude: log.level
       rename:
-        process.pid: procid
+        "[process.pid]": procid
       add:
         corpname: mycorp
 ----
 
-堆栈输出可通过 `logging.structured.json.stacktrace.*` 调整，例如根异常顺序、长度和公共栈帧处理。
-使用这些设置时，应确保日志接收端仍有足够信息诊断问题。
+进一步定制可实现 `infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer`。通过 `logging.structured.json.customizer` 配置一个或多个实现的完全限定类名，也可在 `META-INF/infra.strategies` 中以该接口的完全限定类名为键注册。
+
+=== 定制异常堆栈
+
+`logging.structured.json.stacktrace` 支持以下配置：
+
+|===
+| 配置 | 说明
+
+| `root`
+| `first` 将根因置于开头；`last` 使用 Java 的常规顺序。
+
+| `max-length`
+| 最大字符数，包含截断时的 `...`，最小值为 3。
+
+| `max-throwable-depth`
+| 每个异常最多输出的栈帧数。
+
+| `include-common-frames`
+| 是否完整输出公共栈帧。
+
+| `include-hashes`
+| 是否输出堆栈哈希。
+|===
+
+[configprops,yaml]
+----
+logging:
+  structured:
+    json:
+      stacktrace:
+        root: first
+        max-length: 1024
+        include-common-frames: true
+        include-hashes: true
+----
+
+`printer` 可设为 `standard`、`logging-system`，或 `infra.app.logging.StackTracePrinter` 实现的完全限定类名。
+未设置时，只要配置了其他堆栈选项就使用标准打印器，否则沿用 Logback。自定义打印器可以通过构造器接收已按配置初始化的 `StandardStackTracePrinter` 或 `Environment`。
+
+=== 自定义日志格式
+
 自定义格式实现 `infra.app.logging.structured.StructuredLogFormatter`，Logback 事件类型为 `ch.qos.logback.classic.spi.ILoggingEvent`。
 将格式属性设为实现类的完全限定名称，即可使用自定义格式，不强制要求返回 JSON。
 
