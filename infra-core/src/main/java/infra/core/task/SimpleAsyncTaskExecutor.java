@@ -78,7 +78,6 @@ public class SimpleAsyncTaskExecutor extends CustomizableThreadCreator implement
 
   private boolean cancelRemainingTasksOnClose = false;
 
-
   private final AtomicBoolean closed = new AtomicBoolean();
 
   private boolean cancelled = false;  // within activeThreads synchronization
@@ -243,8 +242,8 @@ public class SimpleAsyncTaskExecutor extends CustomizableThreadCreator implement
    * The default of {@code -1} waits indefinitely; {@code 0} rejects immediately.
    *
    * @param concurrencyAccessTimeout the timeout in milliseconds
-   * @since 1.0
    * @see #setConcurrencyLimit(int)
+   * @since 1.0
    */
   public void setConcurrencyAccessTimeout(long concurrencyAccessTimeout) {
     this.concurrencyThrottle.setConcurrencyAccessTimeout(concurrencyAccessTimeout);

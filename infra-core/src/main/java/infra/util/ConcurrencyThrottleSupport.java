@@ -95,8 +95,8 @@ public abstract class ConcurrencyThrottleSupport implements Serializable {
    * The default of {@code -1} waits indefinitely; {@code 0} rejects immediately.
    *
    * @param concurrencyAccessTimeout the timeout in milliseconds
-   * @since 1.0
    * @see #setConcurrencyLimit(int)
+   * @since 1.0
    */
   public void setConcurrencyAccessTimeout(long concurrencyAccessTimeout) {
     this.concurrencyAccessTimeout = concurrencyAccessTimeout;
