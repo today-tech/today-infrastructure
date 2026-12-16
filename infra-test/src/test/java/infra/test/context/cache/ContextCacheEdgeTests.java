@@ -38,7 +38,7 @@ class ContextCacheEdgeTests {
     assertThatIllegalStateException().isThrownBy(() -> cache.put(key, config -> null))
             .withMessage("LoadFunction must return a non-null ApplicationContext");
     assertThatIllegalStateException().isThrownBy(() -> cache.unregisterContextUsage(key, getClass()))
-            .withMessageContaining("ApplicationContext must not be null");
+            .withMessageContaining("ApplicationContext is required");
   }
 
   @Test

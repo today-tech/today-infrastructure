@@ -351,8 +351,8 @@ public final class ConfigurationPropertyName implements Comparable<Configuration
     if (e2 == null) {
       return 1;
     }
-    Assert.state(type1 != null, "'type1' must not be null");
-    Assert.state(type2 != null, "'type2' must not be null");
+    Assert.state(type1 != null, "'type1' is required");
+    Assert.state(type2 != null, "'type2' is required");
     int result = Boolean.compare(type2.indexed, type1.indexed);
     if (result != 0) {
       return result;
@@ -691,7 +691,7 @@ public final class ConfigurationPropertyName implements Comparable<Configuration
   @Contract("_, false, _ -> !null")
   private static Elements elementsOf(@Nullable CharSequence name, boolean returnNullIfInvalid, int parserCapacity) {
     if (name == null) {
-      Assert.isTrue(returnNullIfInvalid, "'name' must not be null");
+      Assert.isTrue(returnNullIfInvalid, "'name' is required");
       return null;
     }
     if (name.isEmpty()) {
