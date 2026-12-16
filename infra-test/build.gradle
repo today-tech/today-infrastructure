@@ -106,7 +106,6 @@ dependencies {
   testImplementation("com.rometools:rome")
   testImplementation("org.hsqldb:hsqldb")
   testImplementation 'org.eclipse:yasson'
-//  testImplementation("ch.qos.logback:logback-classic")
   testImplementation("org.awaitility:awaitility")
   testImplementation("org.easymock:easymock")
   testRuntimeOnly("org.junit.support:testng-engine")
@@ -114,7 +113,7 @@ dependencies {
   testRuntimeOnly("com.sun.xml.bind:jaxb-core")
   testRuntimeOnly("com.sun.xml.bind:jaxb-impl")
   testRuntimeOnly("org.yaml:snakeyaml")
-  testRuntimeOnly("ch.qos.logback:logback-classic")
+  testRuntimeOnly(project(":module:infra-app-logging-logback"))
 }
 
 // Prevent xml-apis from being used so that the corresponding XML APIs from
