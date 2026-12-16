@@ -35,8 +35,8 @@ import java.util.function.Function;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import infra.app.json.JsonWriter.PairExtractor;
 import infra.app.json.JsonWriter;
+import infra.app.json.JsonWriter.PairExtractor;
 import infra.app.logging.StackTracePrinter;
 import infra.app.logging.structured.CommonStructuredLogFormat;
 import infra.app.logging.structured.ContextPairs;
@@ -53,16 +53,16 @@ import infra.app.logging.structured.StructuredLoggingJsonMembersCustomizer;
 class LogstashStructuredLogFormatter extends JsonWriterStructuredLogFormatter<ILoggingEvent> {
 
   private static final PairExtractor<KeyValuePair> keyValuePairExtractor = PairExtractor.of((pair) -> pair.key,
-      (pair) -> pair.value);
+          (pair) -> pair.value);
 
   LogstashStructuredLogFormatter(@Nullable StackTracePrinter stackTracePrinter, ContextPairs contextPairs,
-      ThrowableProxyConverter throwableProxyConverter,
-      @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
+          ThrowableProxyConverter throwableProxyConverter,
+          @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
     super((members) -> jsonMembers(stackTracePrinter, contextPairs, throwableProxyConverter, members), customizer);
   }
 
   private static void jsonMembers(@Nullable StackTracePrinter stackTracePrinter, ContextPairs contextPairs,
-      ThrowableProxyConverter throwableProxyConverter, JsonWriter.Members<ILoggingEvent> members) {
+          ThrowableProxyConverter throwableProxyConverter, JsonWriter.Members<ILoggingEvent> members) {
     Extractor extractor = new Extractor(stackTracePrinter, throwableProxyConverter);
     members.add("@timestamp", ILoggingEvent::getInstant).as(LogstashStructuredLogFormatter::asTimestamp);
     members.add("@version", "1");
@@ -76,11 +76,11 @@ class LogstashStructuredLogFormatter extends JsonWriterStructuredLogFormatter<IL
       pairs.add(ILoggingEvent::getKeyValuePairs, keyValuePairExtractor);
     }));
     members.add("tags", ILoggingEvent::getMarkerList)
-      .whenNotNull()
-      .as(LogstashStructuredLogFormatter::getMarkers)
-      .whenNotEmpty();
+            .whenNotNull()
+            .as(LogstashStructuredLogFormatter::getMarkers)
+            .whenNotEmpty();
     Function<@Nullable ILoggingEvent, @Nullable Object> getThrowableProxy = (event) -> (event != null)
-        ? event.getThrowableProxy() : null;
+            ? event.getThrowableProxy() : null;
     members.add("stack_trace", (event) -> event).whenNotNull(getThrowableProxy).as(extractor::stackTrace);
   }
 

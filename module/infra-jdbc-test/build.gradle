@@ -39,7 +39,7 @@ dependencies {
   dockerTestRuntimeOnly("com.microsoft.sqlserver:mssql-jdbc")
   dockerTestRuntimeOnly("org.lz4:lz4-java:1.8.0")
   dockerTestRuntimeOnly("org.postgresql:postgresql")
-//  dockerTestRuntimeOnly("ch.qos.logback:logback-classic")
+  dockerTestRuntimeOnly(project(":module:infra-app-logging-logback"))
 
   testImplementation(testFixtures(project(":infra-app")))
 

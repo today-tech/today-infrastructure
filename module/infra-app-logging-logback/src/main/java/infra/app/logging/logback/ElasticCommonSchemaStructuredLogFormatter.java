@@ -31,8 +31,8 @@ import java.util.function.Function;
 import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.classic.spi.IThrowableProxy;
-import infra.app.json.JsonWriter.PairExtractor;
 import infra.app.json.JsonWriter;
+import infra.app.json.JsonWriter.PairExtractor;
 import infra.app.logging.StackTracePrinter;
 import infra.app.logging.structured.CommonStructuredLogFormat;
 import infra.app.logging.structured.ContextPairs;
@@ -52,18 +52,18 @@ import infra.core.env.Environment;
 class ElasticCommonSchemaStructuredLogFormatter extends JsonWriterStructuredLogFormatter<ILoggingEvent> {
 
   private static final PairExtractor<KeyValuePair> keyValuePairExtractor = PairExtractor.of((pair) -> pair.key,
-      (pair) -> pair.value);
+          (pair) -> pair.value);
 
   ElasticCommonSchemaStructuredLogFormatter(Environment environment, @Nullable StackTracePrinter stackTracePrinter,
-      ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
-      StructuredLoggingJsonMembersCustomizer.Builder<?> customizerBuilder) {
+          ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
+          StructuredLoggingJsonMembersCustomizer.Builder<?> customizerBuilder) {
     super((members) -> jsonMembers(environment, stackTracePrinter, contextPairs, throwableProxyConverter, members),
-        customizerBuilder.nested().build());
+            customizerBuilder.nested().build());
   }
 
   private static void jsonMembers(Environment environment, @Nullable StackTracePrinter stackTracePrinter,
-      ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
-      JsonWriter.Members<ILoggingEvent> members) {
+          ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
+          JsonWriter.Members<ILoggingEvent> members) {
     Extractor extractor = new Extractor(stackTracePrinter, throwableProxyConverter);
     members.add("@timestamp", ILoggingEvent::getInstant);
     members.add("log").usingMembers((log) -> {
@@ -81,7 +81,7 @@ class ElasticCommonSchemaStructuredLogFormatter extends JsonWriterStructuredLogF
       pairs.add(ILoggingEvent::getKeyValuePairs, keyValuePairExtractor);
     }));
     Function<@Nullable ILoggingEvent, @Nullable Object> getThrowableProxy = (event) -> (event != null)
-        ? event.getThrowableProxy() : null;
+            ? event.getThrowableProxy() : null;
     members.add().whenNotNull(getThrowableProxy).usingMembers((throwableMembers) -> {
       throwableMembers.add("error").usingMembers((error) -> {
         error.add("type", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getClassName);
@@ -90,9 +90,9 @@ class ElasticCommonSchemaStructuredLogFormatter extends JsonWriterStructuredLogF
       });
     });
     members.add("tags", ILoggingEvent::getMarkerList)
-      .whenNotNull()
-      .as(ElasticCommonSchemaStructuredLogFormatter::getMarkers)
-      .whenNotEmpty();
+            .whenNotNull()
+            .as(ElasticCommonSchemaStructuredLogFormatter::getMarkers)
+            .whenNotEmpty();
     members.add("ecs").usingMembers((ecs) -> ecs.add("version", "8.11"));
   }
 

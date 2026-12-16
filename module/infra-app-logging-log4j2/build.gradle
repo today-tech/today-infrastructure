@@ -1,0 +1,20 @@
+description = 'Log4j2 integration for TODAY INFRA applications.'
+
+dependencies {
+  api 'org.apache.logging.log4j:log4j-core'
+  compileOnly 'org.apache.logging.log4j:log4j-jul'
+  implementation 'org.slf4j:slf4j-api'
+  annotationProcessor 'org.apache.logging.log4j:log4j-core'
+
+  testImplementation testFixtures(project(':infra-app'))
+  testImplementation project(':infra-core-test')
+  testImplementation 'tools.jackson.core:jackson-databind'
+  testImplementation 'org.apache.logging.log4j:log4j-jul'
+  testRuntimeOnly 'org.apache.logging.log4j:log4j-slf4j2-impl'
+}
+
+def log4jGraalVmArguments = ["-Alog4j.graalvm.groupId=${project.group}".toString(),
+                            "-Alog4j.graalvm.artifactId=${project.name}".toString()]
+tasks.named('compileJava', JavaCompile) {
+  options.compilerArgumentProviders.add({ log4jGraalVmArguments } as CommandLineArgumentProvider)
+}

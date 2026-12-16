@@ -2,9 +2,10 @@
 = 日志
 
 TODAY INFRA 内部使用 `infra.logging` 日志抽象，底层日志实现可替换。
-应用日志初始化支持 Logback 和 Java Util Logging。
-添加 `cn.infra-tech:infra-starter-logback` 可以获得 Logback 集成；具体桥接依赖应以所选 Starter 的依赖集合为准。
-目标没有与上游同等的 Log4j2 应用日志初始化模块，因此不能直接采用上游 Log4j2 自动配置和扩展说明。
+应用日志初始化支持 Logback、Log4j2 和 Java Util Logging（JUL）。
+`cn.infra-tech:infra-starter-logging` 默认选用 Logback，也可以直接依赖 `cn.infra-tech:infra-starter-logback`。
+使用 Log4j2 时，改用 `cn.infra-tech:infra-starter-log4j2`，并排除其他依赖传入的 Logback Starter 或 SLF4J 后端。
+直接管理依赖的应用可选用 `infra-app-logging-logback` 或 `infra-app-logging-log4j2`；仅使用 `infra-app` 时，框架使用 JUL 初始化日志。
 
 == 控制台输出和级别
 
@@ -59,13 +60,16 @@ Logback 的滚动策略可以使用下列属性：
 * `logging.logback.rollingpolicy.total-size-cap`：归档总大小上限。
 * `logging.logback.rollingpolicy.max-history`：保留的历史周期数。
 
-其他日志系统的滚动行为应按其原生配置设置，不能假定这些 Logback 属性对它们生效。
+Log4j2 使用 `logging.log4j2.rollingpolicy` 下的独立配置：`file-name-pattern`、`max-file-size`、`max-history` 和 `strategy`。
+`strategy` 可设为 `size`（默认）、`time`、`size-and-time` 或 `cron`；基于时间的策略使用 `time-interval` 和 `time-modulate`，`cron` 策略使用 `cron` 表达式。
 
 == 自定义配置
 
 `logging.config` 指定日志配置资源。
 Logback 可以使用类路径的 `logback.xml`，需要 infra 扩展时推荐使用 `logback-infra.xml`。
 普通配置可能被底层日志库过早读取，使框架无法完整控制初始化。
+Log4j2 使用 `log4j2.xml`；需要 Infra 扩展时使用 `log4j2-infra.xml`，或通过 `logging.config` 指定配置文件。
+可在 `logging.log4j2.config.override` 中列出覆盖配置，给路径加 `optional:` 前缀可忽略缺失的资源。
 
 日志在应用上下文创建前初始化，不能依赖普通配置类上的 `@PropertySource` 控制早期日志设置。
 通过 Java 系统属性 `infra.app.logging.LoggingSystem` 可以指定实现类，值为 `none` 时禁用框架的日志系统初始化。
@@ -88,7 +92,7 @@ Logback 的 `file-appender.xml` 和 `structured-file-appender.xml` 都使用这�
 
 == 结构化日志
 
-Logback 集成支持 ECS、GELF 和 Logstash JSON 格式。
+Logback 和 Log4j2 集成都支持 ECS、GELF 和 Logstash JSON 格式。
 控制台和文件分别使用 `logging.structured.format.console` 和 `logging.structured.format.file`：
 
 [configprops,yaml]
@@ -101,7 +105,7 @@ logging:
 ----
 
 需要文件输出时，还必须配置日志文件；仅设置文件格式不会自动确定文件位置。
-已有自定义 Logback 配置应使用 `infra.app.logging.logback.StructuredLogEncoder`，并读取 `CONSOLE_LOG_STRUCTURED_FORMAT` 或 `FILE_LOG_STRUCTURED_FORMAT`，否则不会自动切换 Encoder。
+自定义配置时，Logback 使用 `infra.app.logging.logback.StructuredLogEncoder`，Log4j2 使用 `<StructuredLogLayout>`。可以读取框架提供的 `CONSOLE_LOG_STRUCTURED_FORMAT` 或 `FILE_LOG_STRUCTURED_FORMAT` 选择输出格式。
 
 ECS 使用嵌套对象，例如 `log.level` 现在表示 `log` 对象中的 `level` 字段。使用旧版扁平 ECS 字段的采集规则需要相应调整。
 GELF 的 `logging.structured.gelf.host` 优先于原有的 `logging.structured.gelf.service.name`；两者均未设置时回退到 `app.name`。
@@ -109,7 +113,7 @@ GELF 的 `logging.structured.gelf.host` 优先于原有的 `logging.structured.g
 === 定制 JSON 字段
 
 在 `logging.structured.json` 下，`include` 和 `exclude` 按路径过滤字段，冲突时排除优先；`rename` 替换指定路径的字段名，`add` 添加固定字段。
-`context.include` 默认包含 MDC 和 SLF4J 事件键值对，可设为 `false` 将它们省略；`context.prefix` 可以给这些字段统一添加前缀。
+`context.include` 默认包含上下文字段（如 Logback 的 MDC 和事件键值对、Log4j2 的 `ThreadContext` 数据），可设为 `false` 将它们省略；`context.prefix` 可以给这些字段统一添加前缀。
 例如，以下 ECS 配置排除级别字段、将 `process` 中的 `pid` 改名，并添加固定字段：
 
 [configprops,yaml]
@@ -162,11 +166,11 @@ logging:
 ----
 
 `printer` 可设为 `standard`、`logging-system`，或 `infra.app.logging.StackTracePrinter` 实现的完全限定类名。
-未设置时，只要配置了其他堆栈选项就使用标准打印器，否则沿用 Logback。自定义打印器可以通过构造器接收已按配置初始化的 `StandardStackTracePrinter` 或 `Environment`。
+未设置时，只要配置了其他堆栈选项就使用标准打印器，否则沿用当前日志后端的输出。自定义打印器可以通过构造器接收已按配置初始化的 `StandardStackTracePrinter` 或 `Environment`。
 
 === 自定义日志格式
 
-自定义格式实现 `infra.app.logging.structured.StructuredLogFormatter`，Logback 事件类型为 `ch.qos.logback.classic.spi.ILoggingEvent`。
+自定义格式实现 `infra.app.logging.structured.StructuredLogFormatter`。Logback 的事件类型为 `ch.qos.logback.classic.spi.ILoggingEvent`，Log4j2 的事件类型为 `org.apache.logging.log4j.core.LogEvent`。
 将格式属性设为实现类的完全限定名称，即可使用自定义格式，不强制要求返回 JSON。
 
 == Logback 扩展
@@ -186,3 +190,19 @@ logging:
 
 Profile 名称可以是表达式，属性的 `source` 推荐使用小写连字符形式。
 这些扩展不能与 Logback 的自动配置扫描组合使用，因为原生重载流程不会应用相同的扩展处理器。
+
+== Log4j2 扩展
+
+在 `log4j2-infra.xml` 或 `logging.config` 指定的配置中，可以用 `${infra:属性名}` 读取 Infra 环境属性，用 `<InfraProfile>` 按激活的 Profile 选择配置：
+
+[source,xml]
+----
+<Loggers>
+  <InfraProfile name="dev | staging">
+    <Logger name="infra.web" level="debug"/>
+  </InfraProfile>
+  <Root level="${infra:myapp.logging.level:-INFO}">
+    <AppenderRef ref="Console"/>
+  </Root>
+</Loggers>
+----

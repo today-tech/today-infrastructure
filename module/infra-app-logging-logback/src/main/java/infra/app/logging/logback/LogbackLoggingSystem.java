@@ -502,7 +502,7 @@ public class LogbackLoggingSystem extends AbstractLoggingSystem implements BeanF
   /**
    * {@link LoggingSystemFactory} that returns {@link LogbackLoggingSystem} if possible.
    */
-  @Order(Ordered.LOWEST_PRECEDENCE)
+  @Order(Ordered.HIGHEST_PRECEDENCE)
   public static class Factory implements LoggingSystemFactory {
 
     private static final boolean PRESENT = ClassUtils.isPresent(

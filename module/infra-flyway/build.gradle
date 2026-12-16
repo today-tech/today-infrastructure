@@ -26,6 +26,7 @@ dependencies {
   dockerTestImplementation("org.testcontainers:testcontainers-junit-jupiter")
   dockerTestImplementation("org.testcontainers:testcontainers-postgresql")
   dockerTestRuntimeOnly("org.postgresql:postgresql")
+  dockerTestRuntimeOnly(project(":module:infra-app-logging-logback"))
 
   testImplementation(project(":infra-test"))
   testImplementation(project(":infra-test-support"))

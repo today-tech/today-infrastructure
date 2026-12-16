@@ -51,7 +51,7 @@ class Extractor {
     if (this.stackTracePrinter != null) {
       IThrowableProxy throwableProxy = event.getThrowableProxy();
       Assert.state(throwableProxy instanceof ThrowableProxy,
-          "Instance must be a ThrowableProxy in order to print exception");
+              "Instance must be a ThrowableProxy in order to print exception");
       Throwable throwable = ((ThrowableProxy) throwableProxy).getThrowable();
       return this.stackTracePrinter.printStackTraceToString(throwable);
     }

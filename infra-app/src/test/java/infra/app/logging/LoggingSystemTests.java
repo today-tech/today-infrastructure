@@ -23,8 +23,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import infra.app.logging.LoggingSystem.NoOpLoggingSystem;
+import infra.app.logging.java.JavaLoggingSystem;
 import infra.app.logging.logback.LogbackLoggingSystem;
 import infra.core.env.StandardEnvironment;
+import infra.test.classpath.ClassPathExclusions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -59,6 +61,13 @@ class LoggingSystemTests {
 		System.clearProperty(LoggingSystem.SYSTEM_PROPERTY);
 		assertThat(LoggingSystem.get(getClass().getClassLoader())).isInstanceOf(LogbackLoggingSystem.class);
 	}
+
+  @Test
+  @ClassPathExclusions({ "infra-app-logging-logback-*.jar", "logback-*.jar" })
+  void usesJulWithoutAnInstalledLoggingBackend() {
+    System.clearProperty(LoggingSystem.SYSTEM_PROPERTY);
+    assertThat(LoggingSystem.get(getClass().getClassLoader())).isInstanceOf(JavaLoggingSystem.class);
+  }
 
 	@Test
 	void loggingSystemCanBeDisabled() {

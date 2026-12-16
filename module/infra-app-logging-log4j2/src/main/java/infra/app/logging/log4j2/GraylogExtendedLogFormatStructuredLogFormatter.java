@@ -16,28 +16,29 @@
 
 // Modifications Copyright 2017 - 2026 the TODAY authors.
 
-package infra.app.logging.logback;
+package infra.app.logging.log4j2;
 
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.core.LogEvent;
+import org.apache.logging.log4j.core.net.Severity;
+import org.apache.logging.log4j.core.time.Instant;
+import org.apache.logging.log4j.message.Message;
+import org.apache.logging.log4j.util.ReadOnlyStringMap;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.event.KeyValuePair;
 
 import java.math.BigDecimal;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
-import ch.qos.logback.classic.pattern.ThrowableProxyConverter;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.classic.spi.IThrowableProxy;
-import ch.qos.logback.classic.util.LevelToSyslogSeverity;
-import infra.app.json.JsonWriter.Members;
-import infra.app.json.JsonWriter.PairExtractor;
 import infra.app.json.JsonWriter;
+import infra.app.json.JsonWriter.Members;
 import infra.app.json.WritableJson;
 import infra.app.logging.StackTracePrinter;
 import infra.app.logging.structured.CommonStructuredLogFormat;
-import infra.app.logging.structured.ContextPairs.Joiner;
 import infra.app.logging.structured.ContextPairs;
+import infra.app.logging.structured.ContextPairs.Joiner;
 import infra.app.logging.structured.GraylogExtendedLogFormatProperties;
 import infra.app.logging.structured.JsonWriterStructuredLogFormatter;
 import infra.app.logging.structured.StructuredLogFormatter;
@@ -46,10 +47,11 @@ import infra.core.env.Environment;
 import infra.logging.LogMessage;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
+import infra.util.ObjectUtils;
 import infra.util.StringUtils;
 
 /**
- * Logback {@link StructuredLogFormatter} for
+ * Log4j2 {@link StructuredLogFormatter} for
  * {@link CommonStructuredLogFormat#GRAYLOG_EXTENDED_LOG_FORMAT}. Supports GELF version
  * 1.1.
  *
@@ -57,10 +59,7 @@ import infra.util.StringUtils;
  * @author Moritz Halbritter
  * @author Phillip Webb
  */
-class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructuredLogFormatter<ILoggingEvent> {
-
-  private static final PairExtractor<KeyValuePair> keyValuePairExtractor = PairExtractor.of((pair) -> pair.key,
-      (pair) -> pair.value);
+class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructuredLogFormatter<LogEvent> {
 
   private static final Logger logger = LoggerFactory.getLogger(GraylogExtendedLogFormatStructuredLogFormatter.class);
 
@@ -77,41 +76,40 @@ class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructure
   private static final Set<String> ADDITIONAL_FIELD_ILLEGAL_KEYS = Set.of("id", "_id");
 
   GraylogExtendedLogFormatStructuredLogFormatter(Environment environment,
-      @Nullable StackTracePrinter stackTracePrinter, ContextPairs contextPairs,
-      ThrowableProxyConverter throwableProxyConverter,
-      @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
-    super((members) -> jsonMembers(environment, stackTracePrinter, contextPairs, throwableProxyConverter, members),
-        customizer);
+          @Nullable StackTracePrinter stackTracePrinter, ContextPairs contextPairs,
+          @Nullable StructuredLoggingJsonMembersCustomizer<?> customizer) {
+    super((members) -> jsonMembers(environment, stackTracePrinter, contextPairs, members), customizer);
   }
 
   private static void jsonMembers(Environment environment, @Nullable StackTracePrinter stackTracePrinter,
-      ContextPairs contextPairs, ThrowableProxyConverter throwableProxyConverter,
-      JsonWriter.Members<ILoggingEvent> members) {
-    Extractor extractor = new Extractor(stackTracePrinter, throwableProxyConverter);
+          ContextPairs contextPairs, JsonWriter.Members<LogEvent> members) {
+    Extractor extractor = new Extractor(stackTracePrinter);
     members.add("version", "1.1");
-    members.add("short_message", GraylogExtendedLogFormatStructuredLogFormatter::getMessageText);
-    members.add("timestamp", ILoggingEvent::getTimeStamp)
-      .as(GraylogExtendedLogFormatStructuredLogFormatter::formatTimeStamp);
-    members.add("level", LevelToSyslogSeverity::convert);
-    members.add("_level_name", ILoggingEvent::getLevel);
+    members.add("short_message", LogEvent::getMessage)
+            .as(GraylogExtendedLogFormatStructuredLogFormatter::getMessageText);
+    members.add("timestamp", LogEvent::getInstant)
+            .as(GraylogExtendedLogFormatStructuredLogFormatter::formatTimeStamp);
+    members.add("level", GraylogExtendedLogFormatStructuredLogFormatter::convertLevel);
+    members.add("_level_name", LogEvent::getLevel).as(Level::name);
     members.add("_process_pid", environment.getProperty("app.pid", Long.class)).whenNotNull();
-    members.add("_process_thread_name", ILoggingEvent::getThreadName);
+    members.add("_process_thread_name", LogEvent::getThreadName);
     GraylogExtendedLogFormatProperties.get(environment).jsonMembers(members);
-    members.add("_log_logger", ILoggingEvent::getLoggerName);
-    members.add().usingPairs(contextPairs.flat(additionalFieldJoiner(), (pairs) -> {
-      pairs.addMapEntries(ILoggingEvent::getMDCPropertyMap);
-      pairs.add(ILoggingEvent::getKeyValuePairs, keyValuePairExtractor);
-    }));
-    Function<@Nullable ILoggingEvent, @Nullable Object> getThrowableProxy = (event) -> (event != null)
-        ? event.getThrowableProxy() : null;
+    members.add("_log_logger", LogEvent::getLoggerName);
+    Predicate<@Nullable ReadOnlyStringMap> mapIsEmpty = (map) -> map == null || map.isEmpty();
+    members.from(LogEvent::getContextData)
+            .whenNot(mapIsEmpty)
+            .usingPairs(contextPairs.flat(additionalFieldJoiner(),
+                    GraylogExtendedLogFormatStructuredLogFormatter::addContextDataPairs));
+    Function<@Nullable LogEvent, @Nullable Object> getThrown = (event) -> (event != null) ? event.getThrown()
+            : null;
     members.add()
-      .whenNotNull(getThrowableProxy)
-      .usingMembers((throwableMembers) -> throwableMembers(throwableMembers, extractor));
+            .whenNotNull(getThrown)
+            .usingMembers((thrownMembers) -> throwableMembers(thrownMembers, extractor));
   }
 
-  private static String getMessageText(ILoggingEvent event) {
+  private static String getMessageText(Message message) {
     // Always return text as a blank message will lead to a error as of Graylog v6
-    String formattedMessage = event.getFormattedMessage();
+    String formattedMessage = message.getFormattedMessage();
     return (!StringUtils.hasText(formattedMessage)) ? "(blank)" : formattedMessage;
   }
 
@@ -119,18 +117,34 @@ class GraylogExtendedLogFormatStructuredLogFormatter extends JsonWriterStructure
    * GELF requires "seconds since UNIX epoch with optional <b>decimal places for
    * milliseconds</b>". To comply with this requirement, we format a POSIX timestamp
    * with millisecond precision as e.g. "1725459730385" -> "1725459730.385"
-   * @param timeStamp the timestamp of the log message
+   *
+   * @param timeStamp the timestamp of the log message.
    * @return the timestamp formatted as string with millisecond precision
    */
-  private static WritableJson formatTimeStamp(long timeStamp) {
-    return (out) -> out.append(new BigDecimal(timeStamp).movePointLeft(3).toPlainString());
+  private static WritableJson formatTimeStamp(Instant timeStamp) {
+    return (out) -> out.append(new BigDecimal(timeStamp.getEpochMillisecond()).movePointLeft(3).toPlainString());
   }
 
-  private static void throwableMembers(Members<ILoggingEvent> members, Extractor extractor) {
+  /**
+   * Converts the log4j2 event level to the Syslog event level code.
+   *
+   * @param event the log event
+   * @return an integer representing the syslog log level code
+   * @see Severity class from Log4j2 which contains the conversion logic
+   */
+  private static int convertLevel(LogEvent event) {
+    return Severity.getSeverity(event.getLevel()).getCode();
+  }
+
+  private static void throwableMembers(Members<LogEvent> members, Extractor extractor) {
     members.add("full_message", extractor::messageAndStackTrace);
-    members.add("_error_type", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getClassName);
+    members.add("_error_type", LogEvent::getThrown).whenNotNull().as(ObjectUtils::nullSafeClassName);
     members.add("_error_stack_trace", extractor::stackTrace);
-    members.add("_error_message", ILoggingEvent::getThrowableProxy).as(IThrowableProxy::getMessage);
+    members.add("_error_message", (event) -> event.getThrown().getMessage());
+  }
+
+  private static void addContextDataPairs(ContextPairs.Pairs<ReadOnlyStringMap> contextPairs) {
+    contextPairs.add((contextData, pairs) -> contextData.forEach(pairs::accept));
   }
 
   private static Joiner additionalFieldJoiner() {

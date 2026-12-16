@@ -15,8 +15,6 @@ dependencies {
   annotationProcessor(project(":infra-build:infra-configuration-processor"))
   annotationProcessor(project(":infra-build:infra-annotation-config-processor"))
 
-  optional("org.slf4j:jul-to-slf4j")
-  optional 'ch.qos.logback:logback-classic'
   optional 'com.google.code.gson:gson'
 
   optional 'com.google.code.findbugs:jsr305'
@@ -51,9 +49,8 @@ dependencies {
 
   testImplementation 'jakarta.inject:jakarta.inject-api'
 
-  testImplementation 'ch.qos.logback:logback-classic'
+  testImplementation project(':module:infra-app-logging-logback')
 
-  testImplementation("org.codehaus.janino:janino") // infraPropertyInIfWhenTrue
   testImplementation 'org.apache.httpcomponents.core5:httpcore5'
   testImplementation 'org.apache.httpcomponents.core5:httpcore5-reactive'
   testImplementation 'org.apache.httpcomponents.client5:httpclient5'
@@ -76,6 +73,7 @@ dependencies {
 
   testFixturesApi project(":infra-test")
   testFixturesApi project(':infra-test-support')
+  testFixturesImplementation 'org.slf4j:slf4j-api'
   testFixturesApi("org.junit.platform:junit-platform-launcher")
   testFixturesApi("org.junit.jupiter:junit-jupiter-api")
   testFixturesApi("org.junit.jupiter:junit-jupiter-params")
