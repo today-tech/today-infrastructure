@@ -34,5 +34,5 @@ configure(subprojects) {
 }
 
 configure(rootProject) {
-  description = "Sample applications that demonstrate how to use TODAY Infrastructure."
+  description = "Sample applications that demonstrate how to use TODAY INFRA."
 }

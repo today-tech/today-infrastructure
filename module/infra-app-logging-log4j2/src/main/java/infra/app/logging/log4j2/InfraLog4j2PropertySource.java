@@ -28,7 +28,7 @@ import java.util.Collections;
 import java.util.Map;
 
 /**
- * TODAY Infrastructure {@link PropertySource} that disables Log4j2's shutdown hook.
+ * TODAY INFRA {@link PropertySource} that disables Log4j2's shutdown hook.
  *
  * @author Andy Wilkinson
  * @since 1.0

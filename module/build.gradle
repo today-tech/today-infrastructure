@@ -1,4 +1,4 @@
-description = "Optional application integrations and test support modules for TODAY Infrastructure."
+description = "Optional application integrations and test support modules for TODAY INFRA."
 
 configure(subprojects.findAll({ it.name.startsWith("infra-app") })) {
   dependencies {

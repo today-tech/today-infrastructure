@@ -1,4 +1,4 @@
-# TODAY Infrastructure
+# TODAY INFRA
 
 Java 基础设施库，移植/演进自 Spring Framework（Maven group `cn.infra-tech`，Java 包 `infra.*`）。Gradle 多模块，JDK 17+（编译 toolchain 用 JDK 25，`--release 17`）。
 

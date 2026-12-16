@@ -28,7 +28,7 @@ import org.apache.logging.log4j.core.config.plugins.Plugin;
 import org.jspecify.annotations.Nullable;
 
 /**
- * TODAY Infrastructure {@link ConfigurationFactory} that customizes Log4J2's default configuration
+ * TODAY INFRA {@link ConfigurationFactory} that customizes Log4J2's default configuration
  * to:
  *
  * <ol>

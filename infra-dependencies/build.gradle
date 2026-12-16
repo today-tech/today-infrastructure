@@ -1,4 +1,4 @@
-description = "Dependency management platform for third-party libraries used by TODAY Infrastructure."
+description = "Dependency management platform for third-party libraries used by TODAY INFRA."
 
 apply plugin: 'java-platform'
 apply plugin: "infra.bom"

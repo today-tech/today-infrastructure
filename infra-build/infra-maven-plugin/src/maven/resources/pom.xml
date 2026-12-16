@@ -10,7 +10,7 @@
   <version>{{version}}</version>
   <packaging>maven-plugin</packaging>
 
-  <name>Maven plugin for Today Infrastructure Applications</name>
+  <name>Maven plugin for TODAY INFRA Applications</name>
 
   <url>https://github.com/today-tech/today-infrastructure</url>
 

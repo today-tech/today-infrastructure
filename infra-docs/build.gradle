@@ -6,7 +6,7 @@ plugins {
   id 'infra.generate-antora-yml'
 }
 
-description = "TODAY Infrastructure reference documentation, aggregated API Javadoc, and documentation archives."
+description = "TODAY INFRA reference documentation, aggregated API Javadoc, and documentation archives."
 
 def moduleProjects = rootProject.ext.moduleProjects
 

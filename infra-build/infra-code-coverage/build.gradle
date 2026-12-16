@@ -3,7 +3,7 @@ plugins {
   id 'jacoco-report-aggregation'
 }
 
-description = "Aggregated JaCoCo coverage reports for TODAY Infrastructure modules."
+description = "Aggregated JaCoCo coverage reports for TODAY INFRA modules."
 
 dependencies {
   jacocoAggregation(enforcedPlatform(project(":infra-dependencies")))
