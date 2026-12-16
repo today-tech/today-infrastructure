@@ -2,7 +2,7 @@ description = 'Logback integration for TODAY INFRA applications.'
 
 dependencies {
   api 'ch.qos.logback:logback-classic'
-  api 'org.slf4j:jul-to-slf4j'
+  implementation 'org.slf4j:jul-to-slf4j'
 
   testImplementation testFixtures(project(':infra-app'))
   testImplementation testFixtures(project(':infra-core'))
