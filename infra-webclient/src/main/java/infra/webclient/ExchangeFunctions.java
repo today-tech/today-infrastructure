@@ -29,11 +29,11 @@ import infra.http.codec.HttpMessageWriter;
 import infra.http.codec.LoggingCodecSupport;
 import infra.http.reactive.client.ClientHttpConnector;
 import infra.http.reactive.client.ClientHttpResponse;
+import infra.http.uri.UriUtils;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.Assert;
 import infra.util.LogFormatUtils;
-import infra.web.util.UriUtils;
 import reactor.core.publisher.Mono;
 
 /**

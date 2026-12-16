@@ -25,13 +25,13 @@ import java.util.List;
 
 import infra.context.Lifecycle;
 import infra.http.HttpHeaders;
+import infra.http.uri.UriUtils;
 import infra.util.concurrent.Future;
 import infra.util.concurrent.FutureListener;
 import infra.web.socket.WebSocketHandler;
 import infra.web.socket.WebSocketHttpHeaders;
 import infra.web.socket.WebSocketSession;
 import infra.web.socket.handler.LoggingWebSocketHandler;
-import infra.web.util.UriUtils;
 
 /**
  * A WebSocket connection manager that is given a URI, a {@link WebSocketClient}, and a
