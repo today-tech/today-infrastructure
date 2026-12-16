@@ -36,6 +36,8 @@ import infra.core.i18n.LocaleContext;
 import infra.core.i18n.LocaleContextHolder;
 import infra.core.i18n.TimeZoneAwareLocaleContext;
 import infra.http.HttpHeaders;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 import infra.lang.Constant;
 import infra.lang.Contract;
 import infra.logging.LoggerFactory;

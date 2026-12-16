@@ -60,7 +60,7 @@ import infra.web.context.support.SessionManagerDiscover;
 import infra.web.mock.api.Cookie;
 import infra.web.mock.api.MockIndicator;
 import infra.web.multipart.MultipartRequest;
-import infra.web.util.UriBuilder;
+import infra.http.uri.UriBuilder;
 import infra.web.util.WebUtils;
 
 /**

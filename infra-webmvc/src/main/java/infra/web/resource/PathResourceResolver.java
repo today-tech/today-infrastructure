@@ -35,7 +35,7 @@ import infra.core.io.UrlResource;
 import infra.util.LogFormatUtils;
 import infra.util.StringUtils;
 import infra.web.ServerHttpExchange;
-import infra.web.util.UriUtils;
+import infra.http.uri.UriUtils;
 
 /**
  * A simple {@code ResourceResolver} that tries to find a resource under the given

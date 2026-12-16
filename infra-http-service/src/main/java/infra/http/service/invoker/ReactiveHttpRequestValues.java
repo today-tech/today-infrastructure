@@ -31,9 +31,9 @@ import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
 import infra.http.codec.multipart.MultipartBodyBuilder;
+import infra.http.uri.UriBuilderFactory;
 import infra.util.Assert;
 import infra.util.MultiValueMap;
-import infra.web.util.UriBuilderFactory;
 
 /**
  * {@link HttpRequestValues} extension for use with {@link ReactorHttpExchangeAdapter}.

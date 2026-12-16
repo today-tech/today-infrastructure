@@ -21,8 +21,8 @@ package infra.web.view.freemarker;
 import java.util.Map;
 
 import infra.web.ServerHttpExchange;
-import infra.web.util.UriComponents;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * Dummy request context used for FreeMarker macro tests.

@@ -25,13 +25,13 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 import infra.context.ApplicationContext;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
 import infra.util.Assert;
 import infra.util.InfraStrategies;
 import infra.util.InfraStrategies.ArgumentResolver;
 import infra.util.function.SingletonSupplier;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriBuilderFactory;
 
 /**
  * Provides details of a locally running test web server which may have been started on a

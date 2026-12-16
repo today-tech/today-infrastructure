@@ -25,7 +25,7 @@ import org.assertj.core.internal.Failures;
 import org.jspecify.annotations.Nullable;
 
 import infra.util.AntPathMatcher;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * AssertJ {@link org.assertj.core.api.Assert assertions} that can be applied

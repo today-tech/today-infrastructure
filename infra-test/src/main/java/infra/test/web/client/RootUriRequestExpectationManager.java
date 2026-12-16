@@ -35,8 +35,8 @@ import infra.test.mock.http.client.MockClientHttpRequest;
 import infra.test.web.client.MockRestServiceServer.MockRestServiceServerBuilder;
 import infra.util.concurrent.Future;
 import infra.restclient.RestTemplate;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriTemplateHandler;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriTemplateHandler;
 
 /**
  * {@link RequestExpectationManager} that strips the specified root URI from the request

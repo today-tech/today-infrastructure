@@ -53,7 +53,7 @@ import infra.web.annotation.RequestMapping;
 import infra.web.bind.UnsatisfiedRequestParameterException;
 import infra.web.handler.HandlerExecutionChain;
 import infra.web.handler.MappedInterceptor;
-import infra.web.util.UriUtils;
+import infra.http.uri.UriUtils;
 import infra.web.view.PathPatternsParameterizedTest;
 
 import static org.assertj.core.api.Assertions.assertThat;

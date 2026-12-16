@@ -21,8 +21,8 @@ import org.junit.jupiter.api.Test;
 import java.net.URI;
 
 import infra.http.HttpHeaders;
-import infra.web.client.ApiVersionFormatter;
-import infra.web.client.ApiVersionInserter;
+import infra.http.client.ApiVersionFormatter;
+import infra.http.client.ApiVersionInserter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;

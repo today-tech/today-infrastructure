@@ -36,14 +36,15 @@ import infra.http.HttpEntity;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.client.ApiVersionFormatter;
 import infra.http.service.annotation.HttpExchange;
+import infra.http.uri.UriBuilderFactory;
+import infra.http.uri.UriComponentsBuilder;
+import infra.http.uri.UriUtils;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
-import infra.web.util.UriBuilderFactory;
-import infra.web.util.UriComponentsBuilder;
-import infra.web.util.UriUtils;
 
 /**
  * Container for HTTP request values extracted from an
@@ -471,7 +472,7 @@ public class HttpRequestValues {
      *
      * @param version the API version of the request; this can be a String or
      * some Object that can be formatted the inserter, e.g. through an
-     * {@link infra.web.client.ApiVersionFormatter}.
+     * {@link ApiVersionFormatter}.
      */
     public Builder setApiVersion(@Nullable Object version) {
       this.version = version;

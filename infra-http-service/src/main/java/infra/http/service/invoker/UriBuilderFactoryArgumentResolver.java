@@ -23,8 +23,8 @@ import org.jspecify.annotations.Nullable;
 import java.net.URL;
 
 import infra.core.MethodParameter;
-import infra.web.util.UriBuilderFactory;
-import infra.web.util.UriTemplate;
+import infra.http.uri.UriBuilderFactory;
+import infra.http.uri.UriTemplate;
 
 /**
  * An {@link HttpServiceArgumentResolver} that uses the provided

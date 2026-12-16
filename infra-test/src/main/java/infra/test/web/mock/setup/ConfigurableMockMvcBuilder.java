@@ -32,7 +32,7 @@ import infra.test.web.mock.request.MockMvcRequestBuilders;
 import infra.test.web.mock.result.MockMvcResultHandlers;
 import infra.test.web.mock.result.MockMvcResultMatchers;
 import infra.web.Filter;
-import infra.web.client.ApiVersionInserter;
+import infra.http.client.ApiVersionInserter;
 import infra.web.mock.MockDispatcherHandler;
 
 /**

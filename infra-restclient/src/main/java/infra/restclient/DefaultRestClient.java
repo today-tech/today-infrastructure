@@ -53,6 +53,7 @@ import infra.http.HttpStatusCode;
 import infra.http.MediaType;
 import infra.http.ResponseEntity;
 import infra.http.StreamingHttpOutputMessage;
+import infra.http.client.ApiVersionInserter;
 import infra.http.client.BufferingClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequest;
 import infra.http.client.ClientHttpRequestFactory;
@@ -64,6 +65,8 @@ import infra.http.converter.GenericHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.HttpMessageNotReadableException;
 import infra.http.converter.SmartHttpMessageConverter;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.Assert;
@@ -72,9 +75,6 @@ import infra.util.InfraStrategies;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
 import infra.util.concurrent.Future;
-import infra.web.client.ApiVersionInserter;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriBuilderFactory;
 
 /**
  * Default implementation of {@link RestClient}.

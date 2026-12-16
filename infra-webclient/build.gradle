@@ -3,7 +3,6 @@ description = "Fluent reactive HTTP client API and auto-configuration for WebCli
 dependencies {
   api(project(":infra-http-reactive-client"))
   api(project(":infra-http-codec"))
-  api(project(":infra-web-core"))
 
   optional(project(":infra-beans"))
   optional(project(":infra-context"))

@@ -33,9 +33,13 @@ import infra.core.ParameterizedTypeReference;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.client.ApiVersionFormatter;
+import infra.http.client.ApiVersionInserter;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInterceptor;
 import infra.http.converter.HttpMessageConverters;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
 import infra.restclient.RestClient;
 import infra.test.json.JsonComparator;
 import infra.test.json.JsonCompareMode;
@@ -46,10 +50,6 @@ import infra.test.web.mock.setup.DefaultMockMvcBuilder;
 import infra.test.web.mock.setup.MockMvcBuilders;
 import infra.test.web.mock.setup.StandaloneMockMvcBuilder;
 import infra.util.MultiValueMap;
-import infra.web.client.ApiVersionFormatter;
-import infra.web.client.ApiVersionInserter;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriBuilderFactory;
 
 /**
  * Client for testing web servers that uses {@link RestClient} internally to

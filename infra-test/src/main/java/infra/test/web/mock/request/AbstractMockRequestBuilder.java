@@ -46,7 +46,11 @@ import infra.http.HttpInputMessage;
 import infra.http.HttpMethod;
 import infra.http.HttpOutputMessage;
 import infra.http.MediaType;
+import infra.http.client.ApiVersionFormatter;
+import infra.http.client.ApiVersionInserter;
 import infra.http.converter.FormHttpMessageConverter;
+import infra.http.uri.UriComponentsBuilder;
+import infra.http.uri.UriUtils;
 import infra.session.Session;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.RequestBuilder;
@@ -56,15 +60,11 @@ import infra.util.MultiValueMap;
 import infra.util.ObjectUtils;
 import infra.util.StringUtils;
 import infra.web.RedirectModel;
-import infra.web.client.ApiVersionFormatter;
-import infra.web.client.ApiVersionInserter;
-import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockRequest;
+import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockSession;
 import infra.web.mock.api.Cookie;
 import infra.web.mock.api.MockContext;
-import infra.web.util.UriComponentsBuilder;
-import infra.web.util.UriUtils;
 
 /**
  * Base builder for {@link MockRequest} required as input to

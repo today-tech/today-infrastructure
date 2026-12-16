@@ -42,7 +42,7 @@ import infra.util.CollectionUtils;
 import infra.util.StringUtils;
 import infra.web.HandlerMatchingMetadata;
 import infra.web.ServerHttpExchange;
-import infra.web.util.UriUtils;
+import infra.http.uri.UriUtils;
 import infra.web.util.WebUtils;
 
 /**

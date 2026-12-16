@@ -30,8 +30,8 @@ import infra.context.support.GenericApplicationContext;
 import infra.test.classpath.resources.WithResource;
 import infra.test.http.server.LocalTestWebServer.BaseUriDetails;
 import infra.test.http.server.LocalTestWebServer.Scheme;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriBuilderFactory;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;

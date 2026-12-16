@@ -58,8 +58,8 @@ import infra.restclient.RequestCallback;
 import infra.restclient.ResponseExtractor;
 import infra.restclient.RestTemplate;
 import infra.restclient.RestTemplateBuilder;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriTemplateHandler;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriTemplateHandler;
 
 /**
  * Convenient alternative of {@link RestTemplate} that is suitable for integration tests.

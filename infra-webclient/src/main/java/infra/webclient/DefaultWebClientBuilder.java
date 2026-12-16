@@ -41,10 +41,10 @@ import infra.util.ClassUtils;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
-import infra.web.client.ApiVersionInserter;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriBuilderFactory;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.client.ApiVersionInserter;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriBuilderFactory;
+import infra.http.uri.UriComponentsBuilder;
 import reactor.core.publisher.Mono;
 
 /**

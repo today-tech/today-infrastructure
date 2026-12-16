@@ -28,7 +28,7 @@ import infra.http.HttpHeaders;
 import infra.http.HttpStatus;
 import infra.http.MediaType;
 import infra.web.testfixture.http.client.reactive.MockClientHttpResponse;
-import infra.web.util.DefaultUriBuilderFactory;
+import infra.http.uri.DefaultUriBuilderFactory;
 import reactor.core.publisher.Mono;
 
 import static org.assertj.core.api.Assertions.assertThat;

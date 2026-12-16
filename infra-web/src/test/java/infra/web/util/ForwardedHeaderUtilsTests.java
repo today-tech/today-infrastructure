@@ -31,7 +31,10 @@ import infra.http.AbstractHttpRequest;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.HttpRequest;
+import infra.http.server.ForwardedHeaderUtils;
 import infra.http.server.MockServerHttpRequest;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 import infra.web.mock.MockRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;

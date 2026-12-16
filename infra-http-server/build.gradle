@@ -1,4 +1,4 @@
-description = "Server-side HTTP request, response, and path abstractions."
+description = "Server-side HTTP request, response, path, and forwarded header support."
 
 dependencies {
   api(project(":infra-core"))

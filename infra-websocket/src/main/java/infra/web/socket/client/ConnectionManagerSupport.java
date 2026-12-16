@@ -23,7 +23,7 @@ import java.net.URI;
 import infra.context.SmartLifecycle;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * A base class for WebSocket connection managers. Provides a declarative style of

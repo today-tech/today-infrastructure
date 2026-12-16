@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import infra.context.ApplicationContext;
+import infra.http.client.ApiVersionInserter;
 import infra.test.web.mock.DispatcherCustomizer;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.MockMvcBuilder;
@@ -39,7 +40,6 @@ import infra.test.web.mock.request.MockMvcRequestBuilders;
 import infra.test.web.mock.request.MockRequestCustomizer;
 import infra.util.Assert;
 import infra.web.Filter;
-import infra.web.client.ApiVersionInserter;
 import infra.web.mock.DefaultMockContext;
 import infra.web.mock.api.MockContext;
 

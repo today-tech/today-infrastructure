@@ -46,7 +46,8 @@ import infra.http.client.ClientHttpRequestExecution;
 import infra.http.client.ClientHttpRequestInterceptor;
 import infra.http.client.ClientHttpResponse;
 import infra.http.converter.HttpMessageConverters;
-import infra.util.Assert;
+import infra.http.uri.UriBuilder;
+import infra.restclient.RestClient;
 import infra.test.json.JsonAssert;
 import infra.test.json.JsonComparator;
 import infra.test.json.JsonCompareMode;
@@ -54,10 +55,9 @@ import infra.test.json.JsonConverterDelegate;
 import infra.test.util.AssertionErrors;
 import infra.test.util.ExceptionCollector;
 import infra.test.util.XmlExpectationsHelper;
+import infra.util.Assert;
 import infra.util.MimeType;
 import infra.util.MultiValueMap;
-import infra.restclient.RestClient;
-import infra.web.util.UriBuilder;
 
 /**
  * Default implementation of {@link RestTestClient}.

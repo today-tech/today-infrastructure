@@ -57,8 +57,8 @@ import infra.web.accept.ApiVersionStrategy;
 import infra.web.bind.HttpExchangeDataBinder;
 import infra.web.bind.WebDataBinder;
 import infra.web.multipart.Part;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriComponentsBuilder;
 import infra.web.util.pattern.PathMatchInfo;
 
 /**

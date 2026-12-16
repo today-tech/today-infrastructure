@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.http.reactive.client.ClientHttpConnector;
 import infra.web.handler.function.RouterFunction;
-import infra.web.util.DefaultUriBuilderFactory;
+import infra.http.uri.DefaultUriBuilderFactory;
 import infra.webclient.ExchangeFilterFunction;
 import infra.webclient.ExchangeStrategies;
 

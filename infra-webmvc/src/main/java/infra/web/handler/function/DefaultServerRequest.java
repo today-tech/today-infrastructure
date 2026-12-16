@@ -71,7 +71,7 @@ import infra.web.bind.WebDataBinder;
 import infra.web.multipart.MultipartRequest;
 import infra.web.multipart.Part;
 import infra.web.util.HttpExchangeUriComponentsBuilder;
-import infra.web.util.UriBuilder;
+import infra.http.uri.UriBuilder;
 
 /**
  * {@code ServerRequest} implementation based on a {@link ServerHttpExchange}.

@@ -25,9 +25,9 @@ import java.util.Map;
 
 import javax.xml.xpath.XPathExpressionException;
 
+import infra.http.uri.UriComponentsBuilder;
 import infra.test.web.mock.ResultMatcher;
 import infra.util.AntPathMatcher;
-import infra.web.util.UriComponentsBuilder;
 
 import static infra.test.util.AssertionErrors.assertEquals;
 import static infra.test.util.AssertionErrors.assertTrue;

@@ -62,7 +62,7 @@ import infra.restclient.ResponseErrorHandler;
 import infra.restclient.RestOperations;
 import infra.restclient.RestTemplate;
 import infra.restclient.RestTemplateBuilder;
-import infra.web.util.DefaultUriBuilderFactory;
+import infra.http.uri.DefaultUriBuilderFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

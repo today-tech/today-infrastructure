@@ -46,7 +46,7 @@ import infra.web.config.annotation.EnableWebMvc;
 import infra.web.config.annotation.ViewResolverRegistry;
 import infra.web.config.annotation.WebMvcConfigurer;
 import infra.web.handler.method.RequestMappingHandlerMapping;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 import infra.web.view.InternalResourceViewResolver;
 
 import static infra.test.web.mock.request.MockMvcRequestBuilders.get;

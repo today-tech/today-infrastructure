@@ -41,8 +41,8 @@ import infra.web.annotation.RequestBody;
 import infra.web.annotation.RequestHeader;
 import infra.web.annotation.RequestMapping;
 import infra.web.annotation.RestController;
-import infra.web.client.ApiVersionInserter;
-import infra.web.util.DefaultUriBuilderFactory;
+import infra.http.client.ApiVersionInserter;
+import infra.http.uri.DefaultUriBuilderFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;

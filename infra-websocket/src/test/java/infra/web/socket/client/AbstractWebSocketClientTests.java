@@ -27,7 +27,7 @@ import infra.web.socket.WebSocketExtension;
 import infra.web.socket.WebSocketHandler;
 import infra.web.socket.WebSocketHttpHeaders;
 import infra.web.socket.WebSocketSession;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

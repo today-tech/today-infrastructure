@@ -27,9 +27,9 @@ import infra.util.Assert;
 import infra.util.concurrent.Future;
 import infra.web.socket.WebSocketHandler;
 import infra.web.socket.WebSocketSession;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriComponents;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * Contract for initiating a WebSocket request. As an alternative considering using the

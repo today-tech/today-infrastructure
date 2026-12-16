@@ -26,8 +26,8 @@ import infra.core.ParameterizedTypeReference;
 import infra.http.HttpEntity;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.uri.UriBuilderFactory;
 import infra.util.MultiValueMap;
-import infra.web.util.UriBuilderFactory;
 import reactor.core.publisher.Flux;
 
 import static org.assertj.core.api.Assertions.assertThat;

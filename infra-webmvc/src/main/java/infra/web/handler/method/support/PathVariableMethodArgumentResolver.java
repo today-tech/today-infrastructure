@@ -33,7 +33,7 @@ import infra.web.ServerHttpExchange;
 import infra.web.annotation.PathVariable;
 import infra.web.bind.MissingPathVariableException;
 import infra.web.handler.method.HandlerParameter;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * Resolves method arguments annotated with an @{@link PathVariable}.

@@ -26,10 +26,10 @@ import java.util.Map;
 import infra.core.conversion.support.DefaultConversionService;
 import infra.http.service.annotation.GetExchange;
 import infra.http.service.annotation.PostExchange;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 import infra.util.MultiValueMap;
 import infra.web.annotation.RequestParam;
-import infra.web.util.UriComponents;
-import infra.web.util.UriComponentsBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

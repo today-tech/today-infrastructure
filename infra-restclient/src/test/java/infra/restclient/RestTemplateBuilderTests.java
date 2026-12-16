@@ -53,10 +53,10 @@ import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.ResourceHttpMessageConverter;
 import infra.http.converter.StringHttpMessageConverter;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriTemplateHandler;
 import infra.test.util.ReflectionTestUtils;
 import infra.test.web.client.MockRestServiceServer;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriTemplateHandler;
 
 import static infra.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static infra.test.web.client.response.MockRestResponseCreators.withSuccess;

@@ -29,7 +29,7 @@ import infra.core.io.UrlResource;
 import infra.http.server.PathContainer;
 import infra.util.Assert;
 import infra.web.resource.ResourceHandlerUtils;
-import infra.web.util.UriUtils;
+import infra.http.uri.UriUtils;
 import infra.web.util.pattern.PathPattern;
 import infra.web.util.pattern.PathPatternParser;
 

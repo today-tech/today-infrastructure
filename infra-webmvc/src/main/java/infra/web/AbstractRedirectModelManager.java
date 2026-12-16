@@ -33,7 +33,7 @@ import infra.logging.LoggerFactory;
 import infra.util.CollectionUtils;
 import infra.util.MultiValueMap;
 import infra.util.StringUtils;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * A base class for {@link RedirectModelManager} implementations.

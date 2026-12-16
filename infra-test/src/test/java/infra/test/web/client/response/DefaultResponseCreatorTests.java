@@ -42,7 +42,7 @@ import infra.http.client.ClientHttpResponse;
 import infra.test.mock.http.client.MockClientHttpRequest;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assumptions.assumeThat;

@@ -32,6 +32,7 @@ import java.util.function.Predicate;
 import infra.http.HttpHeaders;
 import infra.http.HttpRequest;
 import infra.http.HttpStatusCode;
+import infra.http.client.ApiVersionInserter;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInitializer;
 import infra.http.client.ClientHttpRequestInterceptor;
@@ -41,16 +42,15 @@ import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.ReactorClientHttpRequestFactory;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.HttpMessageConverters;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriBuilderFactory;
+import infra.http.uri.UriComponentsBuilder;
+import infra.http.uri.UriTemplateHandler;
 import infra.util.Assert;
 import infra.util.ClassUtils;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
-import infra.web.client.ApiVersionInserter;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriBuilderFactory;
-import infra.web.util.UriComponentsBuilder;
-import infra.web.util.UriTemplateHandler;
 
 /**
  * Default implementation of {@link RestClient.Builder}.

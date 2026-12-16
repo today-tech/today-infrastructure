@@ -25,10 +25,10 @@ import java.util.Map;
 
 import infra.core.io.Resource;
 import infra.http.MediaType;
+import infra.http.uri.UriUtils;
 import infra.util.Assert;
 import infra.util.StringUtils;
 import infra.web.ServerHttpExchange;
-import infra.web.util.UriUtils;
 
 /**
  * A {@code ContentNegotiationStrategy} that resolves the file extension in the

@@ -22,8 +22,8 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import infra.http.service.annotation.GetExchange;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriBuilderFactory;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriBuilderFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

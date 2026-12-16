@@ -20,5 +20,4 @@ dependencies {
   testImplementation(project(":infra-webclient"))
   testImplementation("io.projectreactor:reactor-test")
   testImplementation(testFixtures(project(":infra-web-netty-server")))
-  testFixturesApi(project(":infra-web-core"))
 }

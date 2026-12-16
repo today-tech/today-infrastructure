@@ -45,7 +45,7 @@ import infra.web.handler.method.HandlerParameter;
 import infra.web.multipart.MultipartRequest;
 import infra.web.multipart.Part;
 import infra.web.server.NotMultipartRequestException;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * Resolves method arguments annotated with @{@link RequestParam}, arguments of

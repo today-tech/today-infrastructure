@@ -22,8 +22,8 @@ import java.util.Map;
 
 import infra.core.MethodParameter;
 import infra.core.conversion.ConversionService;
-import infra.web.util.UriComponents;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * Strategy for contributing to the building of a {@link UriComponents} by

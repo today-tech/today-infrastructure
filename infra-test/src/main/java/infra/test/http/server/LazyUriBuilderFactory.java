@@ -24,9 +24,9 @@ import java.net.URI;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
 import infra.util.function.SingletonSupplier;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriBuilderFactory;
 
 /**
  * Lazy {@link UriBuilderFactory} that only obtains the delegate on first call.

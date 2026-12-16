@@ -24,7 +24,9 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 
-import infra.web.util.DefaultUriBuilderFactory.EncodingMode;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.DefaultUriBuilderFactory.EncodingMode;
+import infra.http.uri.UriBuilder;
 
 import static java.util.Collections.singletonMap;
 import static org.assertj.core.api.Assertions.assertThat;

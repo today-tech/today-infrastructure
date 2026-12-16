@@ -25,10 +25,12 @@ import java.util.function.Consumer;
 
 import infra.context.ApplicationContext;
 import infra.http.HttpHeaders;
+import infra.http.client.ApiVersionInserter;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInterceptor;
 import infra.http.converter.HttpMessageConverters;
-import infra.util.Assert;
+import infra.http.uri.UriBuilderFactory;
+import infra.restclient.RestClient;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.MockMvcBuilder;
 import infra.test.web.mock.client.RestTestClient.MockMvcSetupBuilder;
@@ -37,10 +39,8 @@ import infra.test.web.mock.client.RestTestClient.WebAppContextSetupBuilder;
 import infra.test.web.mock.setup.DefaultMockMvcBuilder;
 import infra.test.web.mock.setup.MockMvcBuilders;
 import infra.test.web.mock.setup.StandaloneMockMvcBuilder;
+import infra.util.Assert;
 import infra.util.MultiValueMap;
-import infra.web.client.ApiVersionInserter;
-import infra.restclient.RestClient;
-import infra.web.util.UriBuilderFactory;
 
 /**
  * Default implementation of {@link RestTestClient.Builder}.

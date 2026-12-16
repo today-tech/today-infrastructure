@@ -31,7 +31,7 @@ import infra.http.HttpMethod;
 import infra.http.MediaType;
 import infra.util.LinkedMultiValueMap;
 import infra.web.RedirectModel;
-import infra.web.client.ApiVersionInserter;
+import infra.http.client.ApiVersionInserter;
 import infra.web.mock.DefaultMockContext;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockSession;

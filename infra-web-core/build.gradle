@@ -1,9 +1,0 @@
-apply plugin: "java-test-fixtures"
-
-description = "Shared web utilities for URI construction, URI templates, and client-side API versioning."
-
-dependencies {
-  api(project(":infra-core"))
-  api(project(":infra-http"))
-
-}

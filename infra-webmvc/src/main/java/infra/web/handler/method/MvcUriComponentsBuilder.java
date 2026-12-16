@@ -60,10 +60,10 @@ import infra.web.handler.method.support.CompositeUriComponentsContributor;
 import infra.web.handler.method.support.PathVariableMethodArgumentResolver;
 import infra.web.handler.method.support.RequestParamMethodArgumentResolver;
 import infra.web.util.HttpExchangeUriComponentsBuilder;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
- * Creates instances of {@link infra.web.util.UriComponentsBuilder}
+ * Creates instances of {@link infra.http.uri.UriComponentsBuilder}
  * by pointing to {@code @RequestMapping} methods on  MVC controllers.
  *
  * <p>There are several groups of methods:
@@ -72,7 +72,7 @@ import infra.web.util.UriComponentsBuilder;
  * a baseUrl when operating outside the context of a request.
  * <li>Instance-based {@code withXxx(...)} methods where an instance of
  * MvcUriComponentsBuilder is created with a baseUrl via
- * {@link #relativeTo(infra.web.util.UriComponentsBuilder)}.
+ * {@link #relativeTo(infra.http.uri.UriComponentsBuilder)}.
  * </ul>
  *
  * <p><strong>Note:</strong> This class uses the current request URI and does not

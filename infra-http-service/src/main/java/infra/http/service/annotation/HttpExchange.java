@@ -37,7 +37,7 @@ import infra.http.service.invoker.RequestParamArgumentResolver;
 import infra.http.service.invoker.RequestPartArgumentResolver;
 import infra.http.service.invoker.UriBuilderFactoryArgumentResolver;
 import infra.http.service.invoker.UrlArgumentResolver;
-import infra.web.util.UriBuilderFactory;
+import infra.http.uri.UriBuilderFactory;
 
 /**
  * Annotation to declare a method on an HTTP service interface as an HTTP

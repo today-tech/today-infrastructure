@@ -168,7 +168,7 @@ public class RequestEntity<T extends @Nullable Object> extends HttpEntity<T> {
    * on how to expand template and encode the URI. In such cases, the
    * {@code URI} is prepared by the
    * {@link infra.restclient.RestTemplate} with the help of the
-   * {@link infra.web.util.UriTemplateHandler} it is configured with.
+   * {@link infra.http.uri.UriTemplateHandler} it is configured with.
    */
   public URI getURI() {
     if (this.uri == null) {

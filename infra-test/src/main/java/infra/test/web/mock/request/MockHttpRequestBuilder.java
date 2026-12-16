@@ -21,10 +21,10 @@ package infra.test.web.mock.request;
 import java.net.URI;
 
 import infra.http.HttpMethod;
-import infra.util.Assert;
+import infra.http.uri.UriComponentsBuilder;
 import infra.test.web.mock.MockMvc;
+import infra.util.Assert;
 import infra.web.mock.MockRequest;
-import infra.web.util.UriComponentsBuilder;
 
 /**
  * Default builder for {@link MockRequest} required as input to

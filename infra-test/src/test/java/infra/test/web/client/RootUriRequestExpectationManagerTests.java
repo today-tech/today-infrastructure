@@ -31,7 +31,7 @@ import java.time.Duration;
 import infra.http.client.ClientHttpRequest;
 import infra.http.client.ClientHttpResponse;
 import infra.http.client.support.DelegatingHttpRequest;
-import infra.web.util.UriTemplateHandler;
+import infra.http.uri.UriTemplateHandler;
 import infra.restclient.RestTemplate;
 import infra.restclient.RestTemplateBuilder;
 

@@ -36,7 +36,7 @@ import infra.test.http.server.LocalTestWebServer;
 import infra.test.http.server.LocalTestWebServer.Scheme;
 import infra.test.web.mock.client.RestTestClient;
 import infra.restclient.RestClient;
-import infra.web.util.UriBuilderFactory;
+import infra.http.uri.UriBuilderFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;

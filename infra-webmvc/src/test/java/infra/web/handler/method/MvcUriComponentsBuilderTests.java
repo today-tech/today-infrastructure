@@ -59,8 +59,8 @@ import infra.web.config.annotation.EnableWebMvc;
 import infra.web.config.annotation.PathMatchConfigurer;
 import infra.web.config.annotation.WebMvcConfigurer;
 import infra.web.handler.method.support.UriComponentsContributor;
-import infra.web.util.UriComponents;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 import infra.web.view.ModelAndView;
 
 import static infra.web.handler.method.MvcUriComponentsBuilder.fromController;

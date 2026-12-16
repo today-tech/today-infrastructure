@@ -41,6 +41,8 @@ import infra.http.MediaType;
 import infra.http.ResponseEntity;
 import infra.http.ServerSentEvent;
 import infra.http.StreamingHttpOutputMessage;
+import infra.http.client.ApiVersionFormatter;
+import infra.http.client.ApiVersionInserter;
 import infra.http.client.ClientHttpRequest;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInitializer;
@@ -48,14 +50,12 @@ import infra.http.client.ClientHttpRequestInterceptor;
 import infra.http.client.ClientHttpResponse;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.HttpMessageConverters;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
 import infra.lang.CheckReturnValue;
 import infra.util.MultiValueMap;
 import infra.util.concurrent.Future;
-import infra.web.client.ApiVersionFormatter;
-import infra.web.client.ApiVersionInserter;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.UriBuilder;
-import infra.web.util.UriBuilderFactory;
 
 /**
  * Client to perform HTTP requests, exposing a fluent, synchronous API over

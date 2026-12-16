@@ -39,10 +39,10 @@ import infra.web.DelegatingServerHttpExchange;
 import infra.web.Filter;
 import infra.web.FilterChain;
 import infra.web.ServerHttpExchange;
-import infra.web.util.ForwardedHeaderUtils;
+import infra.http.server.ForwardedHeaderUtils;
 import infra.web.util.HttpExchangeUriComponentsBuilder;
-import infra.web.util.UriComponents;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponents;
+import infra.http.uri.UriComponentsBuilder;
 import infra.web.util.WebUtils;
 
 /**

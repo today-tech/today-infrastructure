@@ -5,7 +5,6 @@ description = "Reactive HTTP server request, response, and handler contracts."
 dependencies {
   api(project(":infra-http-reactive"))
   api(project(":infra-http-server"))
-  implementation(project(":infra-web-core"))
   optional(project(":infra-http-codec"))
 
   testImplementation(project(":infra-test-support"))
@@ -16,5 +15,4 @@ dependencies {
 
   testFixturesApi(testFixtures(project(":infra-core")))
   testFixturesApi(testFixtures(project(":infra-http")))
-  testFixturesApi(project(":infra-web-core"))
 }

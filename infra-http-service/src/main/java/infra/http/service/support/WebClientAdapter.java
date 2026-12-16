@@ -35,9 +35,9 @@ import infra.http.service.invoker.HttpServiceProxyFactory;
 import infra.http.service.invoker.ReactiveHttpRequestValues;
 import infra.http.service.invoker.ReactorHttpExchangeAdapter;
 import infra.http.service.invoker.RequestExecution;
+import infra.http.uri.UriBuilderFactory;
 import infra.util.Assert;
 import infra.util.concurrent.Future;
-import infra.web.util.UriBuilderFactory;
 import infra.webclient.ClientResponse;
 import infra.webclient.WebClient;
 import reactor.core.publisher.Flux;
@@ -129,6 +129,7 @@ public final class WebClientAdapter extends AbstractReactorHttpExchangeAdapter {
 
   /**
    * Build a request from the given {@code HttpRequestValues}.
+   *
    * @param values the values to use
    * @return the request spec
    */

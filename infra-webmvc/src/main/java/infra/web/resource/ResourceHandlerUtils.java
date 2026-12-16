@@ -37,7 +37,7 @@ import infra.util.Assert;
 import infra.util.LogFormatUtils;
 import infra.util.ResourceUtils;
 import infra.util.StringUtils;
-import infra.web.util.UriUtils;
+import infra.http.uri.UriUtils;
 
 /**
  * Resource handling utility methods to share common logic between

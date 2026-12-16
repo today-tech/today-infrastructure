@@ -13,16 +13,15 @@ graph BT
 
     subgraph "Web / HTTP Layer"
         WEB["infra-web<br/>Web APIs, Path Matching"]
-        WEBCORE["infra-web-core<br/>Shared URI and Web Utilities"]
         WMVC["infra-webmvc<br/>DispatcherHandler, MVC Pattern"]
         WREACT["infra-http-reactive<br/>Shared Reactive HTTP Messages"]
         REACTCLIENT["infra-http-reactive-client<br/>Reactive Client Connectors"]
         REACTSERVER["infra-http-reactive-server<br/>Reactive Server Handlers,<br/>ServerHttpMessageWriter"]
         WBSOCK["infra-websocket<br/>WebSocket Client / Server"]
-        HTTP["infra-http<br/>Shared HTTP Types and Transport Support"]
-        CLIENTSUPPORT["infra-http-client-support<br/>Shared Client Settings and Builders"]
+        HTTP["infra-http<br/>Shared HTTP Types and URI Utilities"]
+        CLIENTSUPPORT["infra-http-client-support<br/>Client Settings, Builders, and API Versioning"]
         HTTPCLIENT["infra-http-client<br/>Synchronous Request Factories"]
-        HTTPSERVER["infra-http-server<br/>Server Request / Response, Path Models"]
+        HTTPSERVER["infra-http-server<br/>Server Request / Response, Paths, and Forwarded Headers"]
         HTTPSERVICE["infra-http-service<br/>Declarative HTTP Interfaces"]
         RESTCLIENT["infra-restclient<br/>RestClient / RestTemplate"]
         WEBCLIENT["infra-webclient<br/>WebClient"]
@@ -95,17 +94,13 @@ graph BT
 
     CORE --> HTTP
     CTX --> WSERV
-    HTTP --> WEBCORE
     HTTP --> CLIENTSUPPORT
     HTTP --> HTTPSERVER
     HTTP --> WREACT
     HTTP --> WCONV
+    HTTP --> RESTCLIENT
     HTTPSERVER --> WEB
     HTTPSERVER --> REACTSERVER
-    WEBCORE --> WEB
-    WEBCORE --> RESTCLIENT
-    WEBCORE --> WEBCLIENT
-    WEBCORE --> REACTSERVER
     WEB --> WMVC
     WEB --> WSERV
     WEB --> WBSOCK

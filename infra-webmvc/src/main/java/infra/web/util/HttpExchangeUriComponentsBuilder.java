@@ -20,6 +20,8 @@ package infra.web.util;
 
 import org.jspecify.annotations.Nullable;
 
+import infra.http.uri.UriComponentsBuilder;
+import infra.http.uri.UriUtils;
 import infra.util.StringUtils;
 import infra.web.HttpExchangeHolder;
 import infra.web.ServerHttpExchange;

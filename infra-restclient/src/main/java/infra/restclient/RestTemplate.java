@@ -48,12 +48,12 @@ import infra.http.converter.GenericHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.HttpMessageConverters;
 import infra.http.converter.SmartHttpMessageConverter;
+import infra.http.uri.AbstractUriTemplateHandler;
+import infra.http.uri.DefaultUriBuilderFactory;
+import infra.http.uri.DefaultUriBuilderFactory.EncodingMode;
+import infra.http.uri.UriTemplateHandler;
 import infra.util.Assert;
 import infra.util.MimeTypeUtils;
-import infra.web.util.AbstractUriTemplateHandler;
-import infra.web.util.DefaultUriBuilderFactory;
-import infra.web.util.DefaultUriBuilderFactory.EncodingMode;
-import infra.web.util.UriTemplateHandler;
 
 /**
  * Synchronous client to perform HTTP requests, exposing a simple, template
@@ -219,7 +219,7 @@ public class RestTemplate extends InterceptingHttpAccessor implements RestOperat
    *
    * @param handler the URI template handler to use
    * @see DefaultUriBuilderFactory
-   * @see infra.web.util.DefaultUriTemplateHandler
+   * @see infra.http.uri.DefaultUriTemplateHandler
    */
   public void setUriTemplateHandler(UriTemplateHandler handler) {
     Assert.notNull(handler, "UriTemplateHandler is required");

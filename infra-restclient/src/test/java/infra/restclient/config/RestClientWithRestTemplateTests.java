@@ -24,7 +24,7 @@ import infra.test.web.client.MockRestServiceServer;
 import infra.restclient.RestClient;
 import infra.restclient.RestClient.Builder;
 import infra.restclient.RestTemplate;
-import infra.web.util.DefaultUriBuilderFactory;
+import infra.http.uri.DefaultUriBuilderFactory;
 
 import static infra.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static infra.test.web.client.response.MockRestResponseCreators.withSuccess;

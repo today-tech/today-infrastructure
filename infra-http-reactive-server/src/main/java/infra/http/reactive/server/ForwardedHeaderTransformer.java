@@ -25,8 +25,8 @@ import java.net.URI;
 import java.util.function.Function;
 
 import infra.http.HttpHeaders;
+import infra.http.server.ForwardedHeaderUtils;
 import infra.util.StringUtils;
-import infra.web.util.ForwardedHeaderUtils;
 
 /**
  * Extract values from "Forwarded" and "X-Forwarded-*" headers to override

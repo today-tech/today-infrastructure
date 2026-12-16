@@ -25,8 +25,8 @@ import java.net.URI;
 
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
+import infra.http.server.ForwardedHeaderUtils;
 import infra.web.testfixture.http.server.reactive.MockServerHttpRequest;
-import infra.web.util.ForwardedHeaderUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

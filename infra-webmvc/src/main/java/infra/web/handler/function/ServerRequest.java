@@ -54,7 +54,7 @@ import infra.web.bind.WebDataBinder;
 import infra.web.multipart.MultipartRequest;
 import infra.web.multipart.Part;
 import infra.web.server.NotMultipartRequestException;
-import infra.web.util.UriBuilder;
+import infra.http.uri.UriBuilder;
 
 /**
  * Represents a server-side HTTP request, as handled by a {@code HandlerFunction}.

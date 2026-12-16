@@ -65,7 +65,7 @@ import infra.web.HttpMediaTypeNotAcceptableException;
 import infra.web.ReturnValueHandler;
 import infra.web.ServerHttpExchange;
 import infra.web.accept.ContentNegotiationManager;
-import infra.web.util.UriUtils;
+import infra.http.uri.UriUtils;
 import infra.web.util.pattern.PathPattern;
 import infra.web.view.ModelAndView;
 import infra.web.view.ViewReturnValueHandler;

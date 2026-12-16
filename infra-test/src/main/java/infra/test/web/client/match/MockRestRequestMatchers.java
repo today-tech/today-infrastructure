@@ -29,11 +29,11 @@ import javax.xml.xpath.XPathExpressionException;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.client.ClientHttpRequest;
-import infra.util.Assert;
+import infra.http.uri.UriComponentsBuilder;
 import infra.test.web.client.MockRestServiceServer;
 import infra.test.web.client.RequestMatcher;
+import infra.util.Assert;
 import infra.util.MultiValueMap;
-import infra.web.util.UriComponentsBuilder;
 
 import static infra.test.util.AssertionErrors.assertEquals;
 import static infra.test.util.AssertionErrors.fail;

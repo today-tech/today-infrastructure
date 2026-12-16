@@ -22,6 +22,8 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 
+import infra.http.uri.DefaultUriTemplateHandler;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**

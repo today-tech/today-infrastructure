@@ -46,7 +46,7 @@ import infra.web.ServerHttpExchange;
 import infra.web.accept.ContentNegotiationManager;
 import infra.web.accept.ContentNegotiationManagerFactoryBean;
 import infra.web.accept.PathExtensionContentNegotiationStrategy;
-import infra.web.util.UriUtils;
+import infra.http.uri.UriUtils;
 
 /**
  * Implementation of {@link ViewResolver} that resolves a view based on the request file name

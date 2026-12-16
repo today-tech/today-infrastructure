@@ -38,11 +38,11 @@ import infra.http.service.invoker.HttpExchangeAdapter;
 import infra.http.service.invoker.HttpRequestValues;
 import infra.http.service.invoker.HttpServiceProxyFactory;
 import infra.http.service.invoker.RequestExecution;
-import infra.util.Assert;
-import infra.util.concurrent.Future;
+import infra.http.uri.UriBuilderFactory;
 import infra.restclient.ClientResponse;
 import infra.restclient.RestClient;
-import infra.web.util.UriBuilderFactory;
+import infra.util.Assert;
+import infra.util.concurrent.Future;
 
 /**
  * {@link HttpExchangeAdapter} that enables an {@link HttpServiceProxyFactory}
@@ -121,6 +121,7 @@ public final class RestClientAdapter implements HttpExchangeAdapter {
 
   /**
    * Build a request from the given {@code HttpRequestValues}.
+   *
    * @param values the values to use
    * @return the request spec
    */

@@ -22,7 +22,7 @@ import infra.web.ServerHttpExchange;
 import infra.web.handler.method.HandlerParameter;
 import infra.web.handler.method.ParameterResolvingStrategy;
 import infra.web.util.HttpExchangeUriComponentsBuilder;
-import infra.web.util.UriComponentsBuilder;
+import infra.http.uri.UriComponentsBuilder;
 
 /**
  * Resolves argument values of type {@link UriComponentsBuilder} or
