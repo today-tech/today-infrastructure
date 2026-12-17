@@ -29,9 +29,6 @@ dependencies {
   jarmode(project(":infra-build:infra-jarmode-layertools"))
   testImplementation(project(":infra-app"))
 
-  testImplementation("org.assertj:assertj-core")
-  testImplementation("org.junit.jupiter:junit-jupiter")
-  testImplementation("org.mockito:mockito-core")
   testImplementation("org.zeroturnaround:zt-zip:1.13")
 }
 

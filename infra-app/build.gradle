@@ -70,7 +70,6 @@ dependencies {
   testImplementation 'org.aspectj:aspectjweaver'
 
   testFixturesApi project(':infra-webmvc-mock')
-  testFixturesImplementation("org.junit.platform:junit-platform-suite-api")
 
   testFixturesApi project(":infra-test")
   testFixturesApi project(':infra-test-support')
@@ -81,6 +80,5 @@ dependencies {
   testFixturesApi("org.mockito:mockito-core")
   testFixturesApi("org.mockito:mockito-junit-jupiter")
   testFixturesApi("org.assertj:assertj-core")
-  testFixturesApi 'org.junit.platform:junit-platform-launcher'
 
 }

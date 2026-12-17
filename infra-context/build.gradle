@@ -65,10 +65,8 @@ dependencies {
   testFixturesImplementation(testFixtures(project(":infra-beans")))
   testFixturesImplementation("com.google.code.findbugs:jsr305")
   testFixturesImplementation("org.assertj:assertj-core")
-  testFixturesImplementation("io.projectreactor:reactor-test")
 
   testImplementation project(":infra-test")
-  testImplementation project(':infra-test-support')
   testImplementation project(":module:infra-freemarker")
 
 }

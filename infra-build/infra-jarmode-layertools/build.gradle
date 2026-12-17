@@ -8,11 +8,6 @@ description = "JAR mode for listing and extracting layers from executable applic
 dependencies {
   implementation(project(":infra-build:infra-app-loader"))
   implementation(project(":infra-core"))
-
-  testImplementation("org.assertj:assertj-core")
-  testImplementation("org.junit.jupiter:junit-jupiter")
-  testImplementation("org.mockito:mockito-core")
-  testImplementation("org.mockito:mockito-junit-jupiter")
 }
 
 jar {

@@ -24,7 +24,8 @@ dependencies {
   testImplementation testFixtures(project(":infra-beans"))
 
   testImplementation("tools.jackson.core:jackson-databind")
-  testImplementation("io.projectreactor.tools:blockhound")
+  // Mockito inspects ReactiveAdapterRegistry's nested BlockHound integration.
+  testRuntimeOnly("io.projectreactor.tools:blockhound")
   testImplementation("com.squareup.okhttp3:mockwebserver")
   testImplementation("io.projectreactor:reactor-test")
 
@@ -33,6 +34,5 @@ dependencies {
 
   testImplementation project(":infra-webmvc-mock")
   testImplementation "org.apache.httpcomponents.client5:httpclient5"
-  testImplementation "org.hamcrest:hamcrest"
 
 }
