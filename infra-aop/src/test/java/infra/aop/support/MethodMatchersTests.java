@@ -154,16 +154,23 @@ public class MethodMatchersTests {
     assertThat(MethodMatcher.matches(awareUnion, ITESTBEAN_GETAGE, TestBean.class, true)).isTrue();
     assertThat(MethodMatcher.matches(awareUnion, ITESTBEAN_GETAGE, TestBean.class, false)).isTrue();
     assertThat(MethodMatcher.matches(awareUnion, ITESTBEAN_SETAGE, TestBean.class, false)).isFalse();
+    assertThat(MethodMatcher.matches(MethodMatcher.union(getter, aware), ITESTBEAN_SETAGE, TestBean.class, true)).isTrue();
 
     MethodMatcher filteredAwareUnion = MethodMatcher.union(aware, onlyTestBean, getter, ClassFilter.TRUE);
     assertThat(MethodMatcher.matches(filteredAwareUnion, ITESTBEAN_SETAGE, TestBean.class, true)).isTrue();
     assertThat(MethodMatcher.matches(filteredAwareUnion, ITESTBEAN_SETAGE, String.class, true)).isFalse();
     assertThat(MethodMatcher.matches(filteredAwareUnion, ITESTBEAN_GETAGE, String.class, false)).isTrue();
+    assertThat(MethodMatcher.matches(MethodMatcher.union(getter, never, aware, onlyTestBean),
+            ITESTBEAN_SETAGE, TestBean.class, true)).isTrue();
+    assertThat(MethodMatcher.matches(MethodMatcher.union(aware, never, getter, never),
+            ITESTBEAN_GETAGE, TestBean.class, true)).isFalse();
 
     MethodMatcher awareIntersection = MethodMatcher.intersection(aware, getter);
     assertThat(MethodMatcher.matches(awareIntersection, ITESTBEAN_GETAGE, TestBean.class, true)).isTrue();
     assertThat(MethodMatcher.matches(awareIntersection, ITESTBEAN_GETAGE, TestBean.class, false)).isFalse();
     assertThat(MethodMatcher.matches(awareIntersection, ITESTBEAN_SETAGE, TestBean.class, true)).isFalse();
+    assertThat(MethodMatcher.matches(MethodMatcher.intersection(getter, aware),
+            ITESTBEAN_GETAGE, TestBean.class, true)).isTrue();
   }
 
   @Test
@@ -174,6 +181,41 @@ public class MethodMatchersTests {
     assertThatExceptionOfType(UnsupportedOperationException.class)
             .isThrownBy(() -> matcher.matches(mock(MethodInvocation.class)))
             .withMessage("Illegal MethodMatcher usage");
+  }
+
+  @Test
+  void simplifiesComposedMatchersForTheTargetClass() {
+    MethodMatcher getter = new StartsWithMatcher("get");
+    MethodMatcher setter = new StartsWithMatcher("set");
+    ClassFilter never = type -> false;
+    MethodMatcher noMatch = MethodMatcher.union(getter, never, setter, never);
+    MethodMatcher filtered = MethodMatcher.union(getter, ClassFilter.TRUE, setter, never);
+
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.union(getter, MethodMatcher.TRUE), TestBean.class))
+            .isSameAs(MethodMatcher.TRUE);
+    var unfiltered = MethodMatcher.union(getter, setter);
+    assertThat(MethodMatcher.forTargetClass(unfiltered, TestBean.class)).isSameAs(unfiltered);
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.union(getter, filtered), TestBean.class))
+            .isEqualTo(MethodMatcher.union(getter, getter));
+    assertThat(MethodMatcher.forTargetClass(
+            MethodMatcher.union(getter, ClassFilter.TRUE, setter, ClassFilter.TRUE), TestBean.class))
+            .isEqualTo(unfiltered);
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.intersection(noMatch, getter), TestBean.class)).isNull();
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.intersection(getter, noMatch), TestBean.class)).isNull();
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.intersection(MethodMatcher.TRUE, getter), TestBean.class))
+            .isSameAs(getter);
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.intersection(getter, MethodMatcher.TRUE), TestBean.class))
+            .isSameAs(getter);
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.negate(noMatch), TestBean.class)).isSameAs(MethodMatcher.TRUE);
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.negate(MethodMatcher.TRUE), TestBean.class)).isNull();
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.negate(filtered), TestBean.class))
+            .isEqualTo(MethodMatcher.negate(getter));
+    var negate = MethodMatcher.negate(getter);
+    assertThat(MethodMatcher.forTargetClass(negate, TestBean.class)).isSameAs(negate);
+    var intersection = MethodMatcher.intersection(getter, setter);
+    assertThat(MethodMatcher.forTargetClass(intersection, TestBean.class)).isSameAs(intersection);
+    assertThat(MethodMatcher.forTargetClass(MethodMatcher.intersection(getter, filtered), TestBean.class))
+            .isEqualTo(MethodMatcher.intersection(getter, getter));
   }
 
   @Test
@@ -191,6 +233,8 @@ public class MethodMatchersTests {
     MethodMatcher negate = MethodMatcher.negate(union);
     assertThat(negate.isRuntime()).isTrue();
     assertThat(negate.matches(invocation)).isFalse();
+    assertThat(MethodMatcher.union(second, first).matches(invocation)).isTrue();
+    assertThat(MethodMatcher.negate(first).matches(invocation)).isTrue();
   }
 
   @Test
@@ -208,6 +252,9 @@ public class MethodMatchersTests {
             .isNotEqualTo(MethodMatcher.union(getter, ClassFilter.TRUE, setter, type -> false));
     assertThat(filtered.toString()).contains(getter.toString(), setter.toString(), ClassFilter.TRUE.toString());
     assertThat(union.equals(union)).isTrue();
+    assertThat(union).isNotEqualTo(getter).isNotEqualTo(MethodMatcher.union(setter, getter))
+            .isNotEqualTo(MethodMatcher.union(getter, getter));
+    assertThat(filtered).isNotEqualTo(MethodMatcher.union(setter, getter));
     assertThat(union.toString()).contains(getter.toString(), setter.toString());
     assertThat(intersection.equals(intersection)).isTrue();
     var sameIntersection = MethodMatcher.intersection(getter, setter);

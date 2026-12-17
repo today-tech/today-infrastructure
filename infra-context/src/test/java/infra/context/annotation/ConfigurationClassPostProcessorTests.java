@@ -72,6 +72,7 @@ import infra.core.type.MethodMetadata;
 import infra.util.Assert;
 import infra.stereotype.Component;
 import infra.util.ClassUtils;
+import infra.util.ReflectionUtils;
 import jakarta.annotation.PostConstruct;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -140,6 +141,14 @@ class ConfigurationClassPostProcessorTests {
 
     assertThatIllegalStateException().isThrownBy(() -> processor.postProcessBeanDefinitionRegistry(beanFactory))
             .withMessageContaining("Context-level ConfigurationBeanNameGenerator", "must not be overridden");
+  }
+
+  @Test
+  void fullyQualifiedNameGeneratorKeepsAnExplicitBeanName() {
+    var generator = FullyQualifiedConfigurationBeanNameGenerator.INSTANCE;
+    var method = MethodMetadata.introspect(ReflectionUtils.findMethod(SingletonBeanConfig.class, "foo"));
+    assertThat(generator.deriveBeanName(method, "customFoo")).isEqualTo("customFoo");
+    assertThat(generator.deriveBeanName(method, null)).isEqualTo(SingletonBeanConfig.class.getName() + ".foo");
   }
 
   /**

@@ -22,8 +22,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.util.Objects;
 
@@ -31,6 +33,7 @@ import infra.util.ClassUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Tests for {@link StandardStackTracePrinter}.
@@ -39,6 +42,18 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
  * @author Raunak Kumar Pandey
  */
 class StandardStackTracePrinterTests {
+
+  @Test
+  void printStackTraceToStringWrapsIOException() {
+    var failure = new IOException("Cannot print stack trace");
+    StackTracePrinter printer = (throwable, out) -> {
+      throw failure;
+    };
+
+    assertThatThrownBy(() -> printer.printStackTraceToString(new IllegalStateException()))
+            .isInstanceOf(UncheckedIOException.class)
+            .hasCause(failure);
+  }
 
   @Test
   void rootLastPrintsStackTrace() {

@@ -23,6 +23,9 @@ import org.apache.logging.log4j.core.config.DefaultConfiguration;
 import org.apache.logging.log4j.core.impl.Log4jLogEvent;
 import org.apache.logging.log4j.core.pattern.LogEventPatternConverter;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,12 +47,17 @@ class WhitespaceThrowablePatternConverterTests {
     assertThat(builder).isEmpty();
   }
 
-  @Test
-  void withStackTrace() {
-    LogEvent event = Log4jLogEvent.newBuilder().setThrown(new Exception()).build();
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = "short")
+  void withStackTrace(String option) {
+    String[] options = option == null ? null : (option.isEmpty() ? new String[0] : new String[] { option });
+    var converter = WhitespaceThrowablePatternConverter.newInstance(new DefaultConfiguration(), options);
+    LogEvent event = Log4jLogEvent.newBuilder().setThrown(new Exception("test failure")).build();
     StringBuilder builder = new StringBuilder();
-    this.converter.format(event, builder);
-    assertThat(builder.toString()).startsWith(System.lineSeparator()).endsWith(System.lineSeparator());
+    converter.format(event, builder);
+    assertThat(builder.toString()).startsWith(System.lineSeparator()).contains("test failure")
+            .endsWith(System.lineSeparator());
   }
 
 }

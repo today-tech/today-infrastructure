@@ -51,6 +51,12 @@ class DockerComposeOriginTests {
   }
 
   @Test
+  void hasToStringWithDefaultComposeFile() {
+    var origin = new DockerComposeOrigin(null, "service-1");
+    assertThat(origin.toString()).isEqualTo("Docker compose service 'service-1' defined in default compose file");
+  }
+
+  @Test
   void hasToStringWithMultipleFiles() throws IOException {
     File file1 = createTempFile("1.yaml");
     File file2 = createTempFile("2.yaml");
