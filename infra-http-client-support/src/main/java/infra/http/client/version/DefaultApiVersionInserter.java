@@ -40,17 +40,13 @@ import infra.util.Assert;
  */
 public final class DefaultApiVersionInserter implements ApiVersionInserter {
 
-  @Nullable
-  private final String header;
+  private final @Nullable String header;
 
-  @Nullable
-  private final String queryParam;
+  private final @Nullable String queryParam;
 
-  @Nullable
-  private final String mediaTypeParam;
+  private final @Nullable String mediaTypeParam;
 
-  @Nullable
-  private final Integer pathSegmentIndex;
+  private final @Nullable Integer pathSegmentIndex;
 
   private final ApiVersionFormatter versionFormatter;
 
@@ -59,6 +55,8 @@ public final class DefaultApiVersionInserter implements ApiVersionInserter {
           @Nullable ApiVersionFormatter formatter) {
     Assert.isTrue(header != null || queryParam != null || mediaTypeParam != null || pathSegmentIndex != null,
             "Expected 'header', 'queryParam', 'mediaTypeParam', or 'pathSegmentIndex' to be configured");
+    Assert.isTrue(pathSegmentIndex == null || pathSegmentIndex >= 0,
+            () -> "Path segment index must be non-negative: " + pathSegmentIndex);
 
     this.header = header;
     this.queryParam = queryParam;
@@ -78,21 +76,21 @@ public final class DefaultApiVersionInserter implements ApiVersionInserter {
       builder.queryParam(this.queryParam, formattedVersion);
     }
     if (this.pathSegmentIndex != null) {
-      var pathSegments = new ArrayList<>(builder.build().getPathSegments());
-      assertPathSegmentIndex(this.pathSegmentIndex, pathSegments.size(), uri);
+      Assert.isTrue(!uri.isOpaque(), "Cannot insert a version path segment into an opaque URI");
+      var uriComponents = builder.build();
+      var pathSegments = new ArrayList<>(uriComponents.getPathSegments());
+      Assert.state(this.pathSegmentIndex <= pathSegments.size(),
+              () -> "Cannot insert version into '%s' at path segment index %d".formatted(uri.getRawPath(), this.pathSegmentIndex));
       pathSegments.add(this.pathSegmentIndex, formattedVersion);
       builder.replacePath(null);
-      for (String segment : pathSegments) {
-        builder.pathSegment(segment);
+      pathSegments.forEach(builder::pathSegment);
+
+      String path = uriComponents.getPath();
+      if (path != null && path.length() > 1 && path.endsWith("/")) {
+        builder.path("/");
       }
     }
     return builder.build(true).toURI();
-  }
-
-  private void assertPathSegmentIndex(Integer index, int pathSegmentsSize, URI uri) {
-    if (index > pathSegmentsSize) {
-      throw new IllegalStateException("Cannot insert version into '%s' at path segment index %d".formatted(uri.getPath(), index));
-    }
   }
 
   @Override

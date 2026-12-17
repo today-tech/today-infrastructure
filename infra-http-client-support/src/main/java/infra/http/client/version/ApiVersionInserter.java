@@ -84,9 +84,19 @@ public interface ApiVersionInserter {
   }
 
   /**
-   * Create an inserter that inserts a path segment.
+   * Create an inserter that inserts a version as a path segment in a hierarchical URI.
+   * <p>The zero-based index counts only non-empty path segments. The version is
+   * inserted just before the segment at that index, or just after the last
+   * segment if the index equals the segment count. The path is rebuilt with
+   * {@link infra.http.uri.UriComponentsBuilder}, which collapses repeated slashes.
+   * A trailing slash on a non-root path is retained.
+   * <p>The formatted version must already be encoded as a single path segment.
+   * <p>At insertion time, an index greater than the segment count is rejected
+   * with {@link IllegalStateException}, and an opaque URI is rejected with
+   * {@link IllegalArgumentException} because it has no hierarchical path.
    *
    * @param pathSegmentIndex the index of the path segment to hold the version
+   * @throws IllegalArgumentException if the index is negative
    */
   static ApiVersionInserter forPathSegment(@Nullable Integer pathSegmentIndex) {
     return new DefaultApiVersionInserterBuilder(null, null, null, pathSegmentIndex).build();
@@ -126,9 +136,11 @@ public interface ApiVersionInserter {
     Builder useMediaTypeParam(@Nullable String param);
 
     /**
-     * Configure the inserter to insert a path segment.
+     * Configure the inserter to insert a path segment, using the index rules
+     * of {@link ApiVersionInserter#forPathSegment(Integer)}.
      *
-     * @param pathSegmentIndex the index of the path segment to hold the version
+     * @param pathSegmentIndex the index of the path segment to hold the version,
+     * or {@code null} to disable path insertion
      */
     Builder usePathSegment(@Nullable Integer pathSegmentIndex);
 
@@ -142,6 +154,8 @@ public interface ApiVersionInserter {
 
     /**
      * Build the {@link ApiVersionInserter} instance.
+     *
+     * @throws IllegalArgumentException if the configured path segment index is negative
      */
     ApiVersionInserter build();
 
