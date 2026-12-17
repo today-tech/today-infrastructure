@@ -55,59 +55,62 @@ import static org.mockito.Mockito.mock;
  * @author Juergen Hoeller
  * @since 1.0
  */
-@SuppressWarnings("resource")
 class ScheduledAndTransactionalAnnotationIntegrationTests {
 
   @Test
   void failsWhenJdkProxyAndScheduledMethodNotPresentOnInterface() {
-    AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
-    ctx.register(Config.class, JdkProxyTxConfig.class, RepoConfigA.class);
-    assertThatExceptionOfType(BeanCreationException.class)
-            .isThrownBy(ctx::refresh)
-            .withCauseInstanceOf(IllegalStateException.class);
+    try (var ctx = new AnnotationConfigApplicationContext()) {
+      ctx.register(Config.class, JdkProxyTxConfig.class, RepoConfigA.class);
+      assertThatExceptionOfType(BeanCreationException.class)
+              .isThrownBy(ctx::refresh)
+              .withCauseInstanceOf(IllegalStateException.class);
+    }
   }
 
   @Test
   void succeedsWhenSubclassProxyAndScheduledMethodNotPresentOnInterface() throws InterruptedException {
-    AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
-    ctx.register(Config.class, SubclassProxyTxConfig.class, RepoConfigA.class);
-    ctx.refresh();
+    try (var ctx = new AnnotationConfigApplicationContext()) {
+      ctx.register(Config.class, SubclassProxyTxConfig.class, RepoConfigA.class);
+      ctx.refresh();
 
-    Thread.sleep(100);  // allow @Scheduled method to be called several times
+      Thread.sleep(100);  // allow @Scheduled method to be called several times
 
-    MyRepository repository = ctx.getBean(MyRepository.class);
-    CallCountingTransactionManager txManager = ctx.getBean(CallCountingTransactionManager.class);
-    assertThat(AopUtils.isCglibProxy(repository)).isTrue();
-    assertThat(repository.getInvocationCount()).isGreaterThan(0);
-    assertThat(txManager.commits).isGreaterThan(0);
+      MyRepository repository = ctx.getBean(MyRepository.class);
+      CallCountingTransactionManager txManager = ctx.getBean(CallCountingTransactionManager.class);
+      assertThat(AopUtils.isCglibProxy(repository)).isTrue();
+      assertThat(repository.getInvocationCount()).isGreaterThan(0);
+      assertThat(txManager.commits).isGreaterThan(0);
+    }
   }
 
   @Test
   void succeedsWhenJdkProxyAndScheduledMethodIsPresentOnInterface() throws InterruptedException {
-    AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
-    ctx.register(Config.class, JdkProxyTxConfig.class, RepoConfigB.class);
-    ctx.refresh();
+    try (var ctx = new AnnotationConfigApplicationContext()) {
+      ctx.register(Config.class, JdkProxyTxConfig.class, RepoConfigB.class);
+      ctx.refresh();
 
-    Thread.sleep(100);  // allow @Scheduled method to be called several times
+      Thread.sleep(100);  // allow @Scheduled method to be called several times
 
-    MyRepositoryWithScheduledMethod repository = ctx.getBean(MyRepositoryWithScheduledMethod.class);
-    CallCountingTransactionManager txManager = ctx.getBean(CallCountingTransactionManager.class);
-    assertThat(AopUtils.isJdkDynamicProxy(repository)).isTrue();
-    assertThat(repository.getInvocationCount()).isGreaterThan(0);
-    assertThat(txManager.commits).isGreaterThan(0);
+      MyRepositoryWithScheduledMethod repository = ctx.getBean(MyRepositoryWithScheduledMethod.class);
+      CallCountingTransactionManager txManager = ctx.getBean(CallCountingTransactionManager.class);
+      assertThat(AopUtils.isJdkDynamicProxy(repository)).isTrue();
+      assertThat(repository.getInvocationCount()).isGreaterThan(0);
+      assertThat(txManager.commits).isGreaterThan(0);
+    }
   }
 
   @Test
   void withAspectConfig() throws InterruptedException {
-    var ctx = new AnnotationConfigApplicationContext();
-    ctx.register(AspectConfig.class, MyRepositoryWithScheduledMethodImpl.class);
-    ctx.refresh();
+    try (var ctx = new AnnotationConfigApplicationContext()) {
+      ctx.register(AspectConfig.class, MyRepositoryWithScheduledMethodImpl.class);
+      ctx.refresh();
 
-    Thread.sleep(100);  // allow @Scheduled method to be called several times
+      Thread.sleep(100);  // allow @Scheduled method to be called several times
 
-    MyRepositoryWithScheduledMethod repository = ctx.getBean(MyRepositoryWithScheduledMethod.class);
-    assertThat(AopUtils.isCglibProxy(repository)).isTrue();
-    assertThat(repository.getInvocationCount()).isGreaterThan(0);
+      MyRepositoryWithScheduledMethod repository = ctx.getBean(MyRepositoryWithScheduledMethod.class);
+      assertThat(AopUtils.isCglibProxy(repository)).isTrue();
+      assertThat(repository.getInvocationCount()).isGreaterThan(0);
+    }
   }
 
   @Configuration
