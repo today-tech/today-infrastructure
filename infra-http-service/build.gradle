@@ -8,10 +8,7 @@ dependencies {
   optional(project(":infra-restclient"))
   optional(project(":infra-webclient"))
 
-  optional("io.projectreactor.netty:reactor-netty-http")
-
-  optional("io.reactivex.rxjava3:rxjava")
-  optional("io.smallrye.reactive:mutiny")
+  optional("io.projectreactor:reactor-core")
 
   annotationProcessor(project(":infra-build:infra-configuration-processor"))
   annotationProcessor(project(":infra-build:infra-annotation-config-processor"))
@@ -28,6 +25,8 @@ dependencies {
   testRuntimeOnly("io.projectreactor.tools:blockhound")
   testImplementation("com.squareup.okhttp3:mockwebserver")
   testImplementation("io.projectreactor:reactor-test")
+  testImplementation("io.reactivex.rxjava3:rxjava")
+  testRuntimeOnly("io.projectreactor.netty:reactor-netty-http")
 
   testImplementation project(":infra-test")
   testImplementation project(':infra-test-support')

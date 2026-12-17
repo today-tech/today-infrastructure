@@ -51,6 +51,20 @@ class ConditionalOnEnabledResourceChainTests {
   }
 
   @Test
+  @ClassPathExclusions("webjars-locator-core-*.jar")
+  void enabledWhenOnlyLiteWebJarsLocatorIsPresent() {
+    load();
+    assertThat(this.context.containsBean("foo")).isTrue();
+  }
+
+  @Test
+  @ClassPathExclusions("webjars-locator-lite-*.jar")
+  void enabledWhenOnlyCoreWebJarsLocatorIsPresent() {
+    load();
+    assertThat(this.context.containsBean("foo")).isTrue();
+  }
+
+  @Test
   void disabledExplicitly() {
     load("web.resources.chain.enabled:false");
     assertThat(this.context.containsBean("foo")).isFalse();

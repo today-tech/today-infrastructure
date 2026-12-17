@@ -21,26 +21,10 @@ dependencies {
   optional(project(":infra-oxm"))
   optional(project(":infra-http-service"))
   optional("org.apache.groovy:groovy-templates")
-  optional('io.micrometer:context-propagation')
 
-  optional("jakarta.json.bind:jakarta.json.bind-api")
   optional("jakarta.validation:jakarta.validation-api")
   optional("jakarta.xml.bind:jakarta.xml.bind-api")
-  optional("io.reactivex.rxjava3:rxjava")
 
-  optional("io.netty:netty-buffer")
-  optional("io.netty:netty-handler")
-  optional("io.netty:netty-transport")
-  optional("io.netty:netty-codec-http")
-  optional("io.netty:netty-transport-native-kqueue")
-  optional("io.projectreactor.netty:reactor-netty-http")
-
-  optional('org.apache.httpcomponents.client5:httpclient5')
-  optional('org.apache.httpcomponents.core5:httpcore5-reactive')
-  optional("com.fasterxml.woodstox:woodstox-core")
-  optional("com.fasterxml:aalto-xml")
-  optional("com.google.code.gson:gson")
-  optional("com.google.protobuf:protobuf-java-util")
   optional("com.rometools:rome")
   optional("org.apache.groovy:groovy")
   optional("org.freemarker:freemarker")
@@ -52,11 +36,7 @@ dependencies {
   optional("org.webjars:webjars-locator-lite")
 
   optional("tools.jackson.core:jackson-databind")
-  optional("tools.jackson.dataformat:jackson-dataformat-smile")
-  optional("tools.jackson.dataformat:jackson-dataformat-cbor")
-  optional("tools.jackson.dataformat:jackson-dataformat-smile")
   optional("tools.jackson.dataformat:jackson-dataformat-xml")
-  optional("tools.jackson.dataformat:jackson-dataformat-yaml")
 
 
   annotationProcessor(project(":infra-build:infra-configuration-processor"))
@@ -66,6 +46,7 @@ dependencies {
 
   testImplementation('com.google.code.findbugs:findbugs')
   testImplementation("io.projectreactor:reactor-test")
+  testImplementation("io.reactivex.rxjava3:rxjava")
 
   testImplementation("com.squareup.okhttp3:mockwebserver")
   testImplementation("org.skyscreamer:jsonassert")

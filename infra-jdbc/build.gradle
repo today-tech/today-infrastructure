@@ -44,8 +44,6 @@ dependencies {
   testImplementation 'ch.qos.logback:logback-classic'
 
   compileOnly 'org.postgresql:postgresql'
-  compileOnly 'com.h2database:h2'
-  compileOnly 'org.apache.commons:commons-dbcp2'
 
   compileOnly("com.fasterxml.jackson.core:jackson-annotations")
   testCompileOnly("com.fasterxml.jackson.core:jackson-annotations")

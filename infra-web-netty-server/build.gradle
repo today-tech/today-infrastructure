@@ -13,7 +13,6 @@ dependencies {
   optional("io.netty:netty-buffer")
   optional("io.netty:netty-handler")
   optional("io.netty:netty-transport")
-  optional("io.netty:netty-codec-http")
   optional("io.netty:netty-transport-native-kqueue")
   optional("io.netty:netty-transport-native-epoll")
 

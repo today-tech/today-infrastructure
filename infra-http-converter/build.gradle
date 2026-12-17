@@ -12,7 +12,6 @@ dependencies {
   optional("tools.jackson.core:jackson-databind")
   optional("tools.jackson.dataformat:jackson-dataformat-smile")
   optional("tools.jackson.dataformat:jackson-dataformat-cbor")
-  optional("tools.jackson.dataformat:jackson-dataformat-smile")
   optional("tools.jackson.dataformat:jackson-dataformat-xml")
   optional("tools.jackson.dataformat:jackson-dataformat-yaml")
   optional("com.google.protobuf:protobuf-java-util")

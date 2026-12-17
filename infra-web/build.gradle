@@ -12,42 +12,13 @@ dependencies {
   api(project(":infra-http-server"))
 
   optional(project(":infra-aop"))
-  optional(project(":infra-oxm"))
-  optional("org.apache.groovy:groovy-templates")
-  optional('io.micrometer:context-propagation')
+  optional("jakarta.validation:jakarta.validation-api")
 
   annotationProcessor(project(":infra-build:infra-configuration-processor"))
 
-  optional("jakarta.validation:jakarta.validation-api")
-  optional("io.reactivex.rxjava3:rxjava")
-  optional("io.netty:netty-buffer")
-  optional("io.netty:netty-handler")
-  optional("io.netty:netty-transport")
-  optional 'io.netty:netty-codec-http'
-  optional 'io.netty:netty-transport-native-kqueue'
-
-  optional("io.projectreactor.netty:reactor-netty-http")
-
-  optional("com.fasterxml.woodstox:woodstox-core")
-  optional("com.fasterxml:aalto-xml")
-  optional("com.google.protobuf:protobuf-java-util")
-  optional("org.apache.groovy:groovy")
-  optional("org.freemarker:freemarker")
-  optional("org.webjars:webjars-locator-core")
-  optional("org.webjars:webjars-locator-lite")
-  optional("com.github.librepdf:openpdf")
-  optional("org.apache.poi:poi-ooxml")
-  optional("org.reactivestreams:reactive-streams")
-
-  optional("tools.jackson.core:jackson-databind")
-  optional("tools.jackson.dataformat:jackson-dataformat-smile")
-  optional("tools.jackson.dataformat:jackson-dataformat-cbor")
-  optional("tools.jackson.dataformat:jackson-dataformat-smile")
-  optional("tools.jackson.dataformat:jackson-dataformat-xml")
-  optional("tools.jackson.dataformat:jackson-dataformat-yaml")
-
   testImplementation('com.google.code.findbugs:findbugs')
   testImplementation("io.projectreactor:reactor-test")
+  testImplementation("io.projectreactor.netty:reactor-netty-http")
 
   testImplementation("com.squareup.okhttp3:mockwebserver")
   testImplementation("jakarta.annotation:jakarta.annotation-api")
@@ -57,6 +28,8 @@ dependencies {
   testRuntimeOnly("com.sun.xml.bind:jaxb-impl")
   testRuntimeOnly("jakarta.json:jakarta.json-api")
   testRuntimeOnly("org.eclipse:yasson")
+  testRuntimeOnly("org.webjars:webjars-locator-core")
+  testRuntimeOnly("org.webjars:webjars-locator-lite")
   testFixturesApi("org.junit.jupiter:junit-jupiter-api")
   testFixturesApi("org.junit.jupiter:junit-jupiter-params")
   testFixturesImplementation("org.assertj:assertj-core")
