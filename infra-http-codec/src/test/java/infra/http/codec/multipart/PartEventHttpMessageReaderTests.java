@@ -43,6 +43,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.singletonMap;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.AssertionsForClassTypes.entry;
 
 /**
@@ -84,7 +85,11 @@ class PartEventHttpMessageReaderTests extends AbstractLeakCheckingTests {
     Flux<PartEvent> result = this.reader.read(forClass(PartEvent.class), request, emptyMap());
 
     StepVerifier.create(result)
-            .assertNext(data(headers -> assertThat(headers.isEmpty()).isTrue(), bodyText("a"), true))
+            .assertNext(event -> {
+              data(headers -> assertThat(headers.isEmpty()).isTrue(), bodyText("a"), true).accept(event);
+              assertThatIllegalStateException()
+                      .isThrownBy(event::name).withMessage("No name available");
+            })
             .verifyComplete();
   }
 
@@ -167,7 +172,10 @@ class PartEventHttpMessageReaderTests extends AbstractLeakCheckingTests {
 
     Flux<PartEvent> result = this.reader.read(forClass(PartEvent.class), request, emptyMap());
     StepVerifier.create(result)
-            .assertNext(data(headersFormField("text1"), bodyText("a"), true))
+            .assertNext(event -> {
+              data(headersFormField("text1"), bodyText("a"), true).accept(event);
+              assertThat(event.name()).isEqualTo("text1");
+            })
             .assertNext(data(headersFormField("text2"), bodyText("b"), true))
             .assertNext(data(headersFile("file1", "a.txt"), DataBuffer.RELEASE_CONSUMER, false))
             .assertNext(data(headersFile("file1", "a.txt"), DataBuffer.RELEASE_CONSUMER, false))

@@ -32,6 +32,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -270,12 +271,20 @@ class TypeHandlerTests {
             call(new LongTypeHandler(), CallableStatement::getLong, 1L),
             call(new IntegerTypeHandler(), CallableStatement::getInt, 1),
             call(new DoubleTypeHandler(), CallableStatement::getDouble, 1D),
+            call(new DoubleTypeHandler(), CallableStatement::getDouble, 0D),
+            call(new DoubleTypeHandler(), CallableStatement::getDouble, 0D, null, true),
             call(new FloatTypeHandler(), CallableStatement::getFloat, 1f),
+            call(new FloatTypeHandler(), CallableStatement::getFloat, 0f),
+            call(new FloatTypeHandler(), CallableStatement::getFloat, 0f, null, true),
             call(new BooleanTypeHandler(), CallableStatement::getBoolean, true),
             call(new ByteArrayTypeHandler(), CallableStatement::getBytes, new byte[] { 1 }),
             call(new ByteTypeHandler(), CallableStatement::getByte, (byte) 1),
+            call(new ByteTypeHandler(), CallableStatement::getByte, (byte) 0),
+            call(new ByteTypeHandler(), CallableStatement::getByte, (byte) 0, null, true),
             call(new ObjectTypeHandler(), CallableStatement::getObject, 1),
             call(new ShortTypeHandler(), CallableStatement::getShort, (short) 1),
+            call(new ShortTypeHandler(), CallableStatement::getShort, (short) 0),
+            call(new ShortTypeHandler(), CallableStatement::getShort, (short) 0, null, true),
             call(new StringTypeHandler(), CallableStatement::getString, "0001"),
             call(new SqlTimeTypeHandler(), CallableStatement::getTime, Time.valueOf(LocalTime.now())),
             call(new SqlDateTypeHandler(), CallableStatement::getDate, Date.valueOf(LocalDate.now())),
@@ -302,6 +311,7 @@ class TypeHandlerTests {
             call(new UUIDTypeHandler(), CallableStatement::getString, "", null),
 
             call(new YearTypeHandler(), CallableStatement::getInt, Year.MIN_VALUE, Year.of(Year.MIN_VALUE)),
+            call(new YearTypeHandler(), CallableStatement::getInt, 0, Year.of(0)),
             call(new YearTypeHandler(), CallableStatement::getInt, 0, null, true),
 
             call(new YearMonthTypeHandler(), CallableStatement::getString, YearMonth.of(2000, Month.JANUARY).toString(),
@@ -353,12 +363,20 @@ class TypeHandlerTests {
             stringArgs(new LongTypeHandler(), ResultSet::getLong, 1L),
             stringArgs(new IntegerTypeHandler(), ResultSet::getInt, 1),
             stringArgs(new DoubleTypeHandler(), ResultSet::getDouble, 1D),
+            stringArgs(new DoubleTypeHandler(), ResultSet::getDouble, 0D),
+            stringArgs(new DoubleTypeHandler(), ResultSet::getDouble, 0D, null, true),
             stringArgs(new FloatTypeHandler(), ResultSet::getFloat, 1f),
+            stringArgs(new FloatTypeHandler(), ResultSet::getFloat, 0f),
+            stringArgs(new FloatTypeHandler(), ResultSet::getFloat, 0f, null, true),
             stringArgs(new BooleanTypeHandler(), ResultSet::getBoolean, true),
             stringArgs(new ByteArrayTypeHandler(), ResultSet::getBytes, new byte[] { 1 }),
             stringArgs(new ByteTypeHandler(), ResultSet::getByte, (byte) 1),
+            stringArgs(new ByteTypeHandler(), ResultSet::getByte, (byte) 0),
+            stringArgs(new ByteTypeHandler(), ResultSet::getByte, (byte) 0, null, true),
             stringArgs(new ObjectTypeHandler(), ResultSet::getObject, 1),
             stringArgs(new ShortTypeHandler(), ResultSet::getShort, (short) 1),
+            stringArgs(new ShortTypeHandler(), ResultSet::getShort, (short) 0),
+            stringArgs(new ShortTypeHandler(), ResultSet::getShort, (short) 0, null, true),
             stringArgs(new StringTypeHandler(), ResultSet::getString, "0001"),
             stringArgs(new SqlTimeTypeHandler(), ResultSet::getTime, Time.valueOf(LocalTime.now())),
             stringArgs(new SqlDateTypeHandler(), ResultSet::getDate, Date.valueOf(LocalDate.now())),
@@ -385,6 +403,7 @@ class TypeHandlerTests {
             stringArgs(new UUIDTypeHandler(), ResultSet::getString, "", null),
 
             stringArgs(new YearTypeHandler(), ResultSet::getInt, Year.MIN_VALUE, Year.of(Year.MIN_VALUE)),
+            stringArgs(new YearTypeHandler(), ResultSet::getInt, 0, Year.of(0)),
             stringArgs(new YearTypeHandler(), ResultSet::getInt, 0, null, true),
 
             stringArgs(new YearMonthTypeHandler(), ResultSet::getString, YearMonth.of(2000, Month.JANUARY).toString(),
@@ -435,12 +454,20 @@ class TypeHandlerTests {
             args(new LongTypeHandler(), ResultSet::getLong, 1L),
             args(new IntegerTypeHandler(), ResultSet::getInt, 1),
             args(new DoubleTypeHandler(), ResultSet::getDouble, 1D),
+            args(new DoubleTypeHandler(), ResultSet::getDouble, 0D),
+            args(new DoubleTypeHandler(), ResultSet::getDouble, 0D, null, true),
             args(new FloatTypeHandler(), ResultSet::getFloat, 1f),
+            args(new FloatTypeHandler(), ResultSet::getFloat, 0f),
+            args(new FloatTypeHandler(), ResultSet::getFloat, 0f, null, true),
             args(new BooleanTypeHandler(), ResultSet::getBoolean, true),
             args(new ByteArrayTypeHandler(), ResultSet::getBytes, new byte[] { 1 }),
             args(new ByteTypeHandler(), ResultSet::getByte, (byte) 1),
+            args(new ByteTypeHandler(), ResultSet::getByte, (byte) 0),
+            args(new ByteTypeHandler(), ResultSet::getByte, (byte) 0, null, true),
             args(new ObjectTypeHandler(), (resultSet1, integer) -> resultSet1.getObject(integer), 1),
             args(new ShortTypeHandler(), ResultSet::getShort, (short) 1),
+            args(new ShortTypeHandler(), ResultSet::getShort, (short) 0),
+            args(new ShortTypeHandler(), ResultSet::getShort, (short) 0, null, true),
             args(new StringTypeHandler(), ResultSet::getString, "0001"),
             args(new SqlTimeTypeHandler(), (rs, idx) -> rs.getTime(idx), Time.valueOf(LocalTime.now())),
             args(new SqlDateTypeHandler(), (rs, idx) -> rs.getDate(idx), Date.valueOf(LocalDate.now())),
@@ -467,6 +494,7 @@ class TypeHandlerTests {
             args(new UUIDTypeHandler(), ResultSet::getString, "", null),
 
             args(new YearTypeHandler(), ResultSet::getInt, Year.MIN_VALUE, Year.of(Year.MIN_VALUE)),
+            args(new YearTypeHandler(), ResultSet::getInt, 0, Year.of(0)),
             args(new YearTypeHandler(), ResultSet::getInt, 0, null, true),
 
             args(new YearMonthTypeHandler(), ResultSet::getString, YearMonth.of(2000, Month.JANUARY).toString(),
@@ -554,6 +582,17 @@ class TypeHandlerTests {
 
             args(new BigDecimalTypeHandler(), PreparedStatement::setBigDecimal, BigDecimal.valueOf(1))
     );
+  }
+
+  @Test
+  void monthHandlerRejectsNonNullZeroFromEachJdbcAccessor() throws SQLException {
+    var handler = new MonthTypeHandler();
+    var resultSet = mock(ResultSet.class);
+    var statement = mock(CallableStatement.class);
+
+    assertThatThrownBy(() -> handler.getResult(resultSet, "month")).isInstanceOf(DateTimeException.class);
+    assertThatThrownBy(() -> handler.getResult(resultSet, 1)).isInstanceOf(DateTimeException.class);
+    assertThatThrownBy(() -> handler.getResult(statement, 1)).isInstanceOf(DateTimeException.class);
   }
 
   static <T> Arguments call(TypeHandler<T> typeHandler, ThrowingBiFunction<CallableStatement, Integer, T> consumer, @Nullable T value) {

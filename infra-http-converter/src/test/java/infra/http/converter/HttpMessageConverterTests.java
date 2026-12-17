@@ -51,6 +51,19 @@ import static org.mockito.BDDMockito.given;
 public class HttpMessageConverterTests {
 
   @Test
+  @SuppressWarnings("unchecked")
+  void supportedMediaTypesIncludeReadOnlyAndWriteOnlyTypes() {
+    HttpMessageConverter<Object> converter = mock(HttpMessageConverter.class, CALLS_REAL_METHODS);
+    given(converter.getSupportedMediaTypes()).willReturn(List.of(MediaType.TEXT_PLAIN));
+    given(converter.canRead(String.class, null)).willReturn(true);
+    given(converter.canWrite(Integer.class, null)).willReturn(true);
+
+    assertThat(converter.getSupportedMediaTypes(String.class)).containsExactly(MediaType.TEXT_PLAIN);
+    assertThat(converter.getSupportedMediaTypes(Integer.class)).containsExactly(MediaType.TEXT_PLAIN);
+    assertThat(converter.getSupportedMediaTypes(Double.class)).isEmpty();
+  }
+
+  @Test
   void handlesAnEmptyMediaTypeListAndUnsupportedClasses() throws IOException {
     var converter = new MyHttpMessageConverter<MyType>(MediaType.TEXT_PLAIN);
     assertThat(converter.canRead(String.class, MediaType.TEXT_PLAIN)).isFalse();

@@ -19,6 +19,7 @@
 package infra.app.logging.log4j2;
 
 import org.apache.logging.log4j.Logger;
+import org.apache.logging.log4j.core.config.DefaultConfiguration;
 import org.apache.logging.log4j.util.PropertiesUtil;
 import org.apache.logging.log4j.util.PropertySource;
 import org.junit.jupiter.api.AfterEach;
@@ -90,6 +91,17 @@ class InfraProfileArbiterTests {
     assertThat(sources).isNotNull();
     sources.removeIf((candidate) -> candidate instanceof InfraEnvironmentPropertySource
             || candidate instanceof InfraLog4j2PropertySource);
+  }
+
+  @Test
+  void programmaticallyConfiguredProfileDoesNotMatchWithoutAnInfraEnvironment() {
+    var builder = InfraProfileArbiter.newBuilder().setName("production");
+    var loggerContext = this.loggingSystem.getLoggerContext();
+    loggerContext.removeObject(Log4J2LoggingSystem.ENVIRONMENT_KEY);
+    ReflectionTestUtils.setField(builder, "loggerContext", loggerContext);
+    ReflectionTestUtils.setField(builder, "configuration", new DefaultConfiguration());
+
+    assertThat(builder.build().isCondition()).isFalse();
   }
 
   @Test

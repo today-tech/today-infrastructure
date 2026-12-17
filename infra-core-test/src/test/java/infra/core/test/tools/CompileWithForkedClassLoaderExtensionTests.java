@@ -26,6 +26,7 @@ import org.junit.jupiter.api.extension.InvocationInterceptor.Invocation;
 import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
 
 import java.lang.reflect.Method;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
@@ -60,6 +61,47 @@ class CompileWithForkedClassLoaderExtensionTests {
 
     assertThat(Thread.currentThread().getContextClassLoader()).isSameAs(loader);
     then(invocation).should().skip();
+  }
+
+  @Test
+  void lifecycleCallbacksRunOnlyForTheForkedTestClass() throws Throwable {
+    var extension = new CompileWithForkedClassLoaderExtension();
+    var originalLoader = LifecycleFixture.class.getClassLoader();
+    var forkedLoader = new CompileWithForkedClassLoaderClassLoader(originalLoader);
+    var forkedFixture = forkedLoader.loadClass(LifecycleFixture.class.getName());
+    assertThat(forkedFixture.getClassLoader()).isSameAs(forkedLoader);
+
+    ExtensionContext originalContext = mock(ExtensionContext.class);
+    ExtensionContext forkedContext = mock(ExtensionContext.class);
+    willReturn(LifecycleFixture.class).given(originalContext).getRequiredTestClass();
+    willReturn(forkedFixture).given(forkedContext).getRequiredTestClass();
+
+    assertLifecycleCallbacks(extension, originalContext, false);
+    assertLifecycleCallbacks(extension, forkedContext, true);
+  }
+
+  private static void assertLifecycleCallbacks(CompileWithForkedClassLoaderExtension extension,
+          ExtensionContext context, boolean forked) throws Throwable {
+    ReflectiveInvocationContext<Method> method = mock();
+    Invocation<Void> beforeAll = mock();
+    Invocation<Void> beforeEach = mock();
+    Invocation<Void> afterEach = mock();
+    Invocation<Void> afterAll = mock();
+
+    extension.interceptBeforeAllMethod(beforeAll, method, context);
+    extension.interceptBeforeEachMethod(beforeEach, method, context);
+    extension.interceptAfterEachMethod(afterEach, method, context);
+    extension.interceptAfterAllMethod(afterAll, method, context);
+
+    for (Invocation<Void> callback : List.of(beforeAll, beforeEach, afterEach, afterAll)) {
+      if (forked) {
+        then(callback).should().proceed();
+      }
+      else {
+        then(callback).should().skip();
+      }
+      then(callback).shouldHaveNoMoreInteractions();
+    }
   }
 
   @CompileWithForkedClassLoader

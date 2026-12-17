@@ -31,6 +31,8 @@ import infra.format.annotation.Delimiter;
 import infra.util.ReflectionUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 /**
  * Tests for {@link CollectionToDelimitedStringConverter}.
@@ -71,6 +73,30 @@ class CollectionToDelimitedStringConverterTests {
     List<String> list = null;
     String converted = conversionService.convert(list, String.class);
     assertThat(converted).isNull();
+  }
+
+  @Test
+  void converterHandlesNullAndEmptyCollections() {
+    var converter = new CollectionToDelimitedStringConverter(new ApplicationConversionService());
+    var sourceType = TypeDescriptor.collection(List.class, TypeDescriptor.valueOf(String.class));
+    var targetType = TypeDescriptor.valueOf(String.class);
+
+    assertThat(converter.convert(null, sourceType, targetType)).isNull();
+    assertThat(converter.convert(List.of(), sourceType, targetType)).isEqualTo("");
+  }
+
+  @Test
+  void matchesUnknownOrCompatibleElementTypes() {
+    var conversionService = mock(ConversionService.class);
+    var converter = new CollectionToDelimitedStringConverter(conversionService);
+    var string = TypeDescriptor.valueOf(String.class);
+    var integer = TypeDescriptor.valueOf(Integer.class);
+    given(conversionService.canConvert(integer, string)).willReturn(true);
+
+    assertThat(converter.matches(TypeDescriptor.collection(List.class, (TypeDescriptor) null), string)).isTrue();
+    assertThat(converter.matches(TypeDescriptor.collection(List.class, integer), string)).isTrue();
+    assertThat(converter.matches(TypeDescriptor.collection(List.class, TypeDescriptor.valueOf(CharSequence.class)), string)).isTrue();
+    assertThat(converter.matches(TypeDescriptor.collection(List.class, TypeDescriptor.valueOf(Object[].class)), string)).isFalse();
   }
 
   @Test

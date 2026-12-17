@@ -151,6 +151,17 @@ class MapSessionTests {
     assertThat(session.getCreationTime()).isEqualTo(newTime);
   }
 
+  @Test
+  void updateLastAccessTimeRefreshesTimestampWithoutChangingNewStatus() {
+    session.setLastAccessTime(Instant.EPOCH);
+    boolean wasNew = session.isNew();
+
+    session.updateLastAccessTime();
+
+    assertThat(session.getLastAccessTime()).isAfter(Instant.EPOCH);
+    assertThat(session.isNew()).isEqualTo(wasNew);
+  }
+
   // 过期时间测试
   @Test
   void getMaxIdleTime_shouldReturnDefault() {

@@ -20,12 +20,15 @@ package infra.beans;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
 
 import infra.beans.testfixture.beans.TestBean;
+import infra.core.MethodParameter;
+import infra.core.TypeDescriptor;
 import infra.core.conversion.support.DefaultConversionService;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,10 +71,25 @@ class BeanWrapperTests extends AbstractPropertyAccessorTests {
   }
 
   @Test
+  void convertsWithOrWithoutMemberMetadata() throws ReflectiveOperationException {
+    var converter = new SimpleTypeConverter();
+    var setter = TestBean.class.getMethod("setAge", int.class);
+    var parameter = new MethodParameter(setter, 0);
+
+    assertThat(converter.convertIfNecessary("42", int.class)).isEqualTo(42);
+    assertThat(converter.convertIfNecessary("42", int.class, parameter)).isEqualTo(42);
+    assertThat(converter.convertIfNecessary("42", int.class, (MethodParameter) null)).isEqualTo(42);
+    assertThat(converter.convertIfNecessary("42", int.class, (Field) null)).isEqualTo(42);
+    assertThat(converter.convertIfNecessary("42", int.class, TypeDescriptor.valueOf(int.class))).isEqualTo(42);
+    assertThatExceptionOfType(TypeMismatchException.class)
+            .isThrownBy(() -> converter.convertIfNecessary("not a number", int.class, parameter));
+  }
+
+  @Test
   void typeConverterDefaultRejectsTypeDescriptorResolution() {
     var converter = mock(TypeConverter.class, org.mockito.Answers.CALLS_REAL_METHODS);
     assertThatExceptionOfType(UnsupportedOperationException.class).isThrownBy(() ->
-            converter.convertIfNecessary("1", Integer.class, infra.core.TypeDescriptor.valueOf(Integer.class)))
+            converter.convertIfNecessary("1", Integer.class, TypeDescriptor.valueOf(Integer.class)))
             .withMessage("TypeDescriptor resolution not supported");
   }
 

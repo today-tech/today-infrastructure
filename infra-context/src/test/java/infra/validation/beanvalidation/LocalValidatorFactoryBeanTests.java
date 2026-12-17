@@ -16,7 +16,10 @@
 
 package infra.validation.beanvalidation;
 
+import org.hibernate.validator.HibernateValidatorConfiguration;
+import org.hibernate.validator.spi.bean.BeanProvider;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,6 +27,7 @@ import java.util.Properties;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import infra.context.ApplicationContext;
 import infra.context.MessageSource;
 import infra.core.ParameterNameDiscoverer;
 import infra.core.io.ClassPathResource;
@@ -40,6 +44,7 @@ import jakarta.validation.ValidatorFactory;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -49,6 +54,33 @@ import static org.mockito.Mockito.verify;
  * @since 1.0
  */
 class LocalValidatorFactoryBeanTests {
+
+  @Test
+  void hibernateValidatorBeanProviderResolvesContextBeansByTypeAndName() {
+    var configuration = mock(HibernateValidatorConfiguration.class);
+    var context = mock(ApplicationContext.class);
+    var classLoader = getClass().getClassLoader();
+    given(context.getClassLoader()).willReturn(classLoader);
+    given(context.getBean(String.class)).willReturn("by type");
+    given(context.getBean("named", String.class)).willReturn("by name");
+
+    assertThat(HibernateValidator92Delegate.adaptClassLoaderAndBeanProvider(configuration, context)).isTrue();
+    verify(configuration).externalClassLoader(classLoader);
+    var captor = ArgumentCaptor.forClass(BeanProvider.class);
+    verify(configuration).beanProvider(captor.capture());
+    try (var provider = captor.getValue();
+            var byType = provider.forType(String.class);
+            var byName = provider.forTypeAndName(String.class, "named")) {
+      assertThat(byType.get()).isEqualTo("by type");
+      assertThat(byName.get()).isEqualTo("by name");
+    }
+  }
+
+  @Test
+  void hibernateValidatorDelegateLeavesOtherProvidersAlone() {
+    assertThat(HibernateValidator92Delegate.adaptClassLoaderAndBeanProvider(
+            mock(Configuration.class), mock(ApplicationContext.class))).isFalse();
+  }
 
   @Test
   void defaultFactoryConfiguration() {

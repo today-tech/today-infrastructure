@@ -29,6 +29,7 @@ import infra.core.io.Resource;
 import static infra.core.testfixture.io.ResourceTestUtils.qualifiedResource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
@@ -44,6 +45,41 @@ class PropertyPathFactoryBeanTests {
     factory.setBeanName(".age");
     assertThatIllegalArgumentException().isThrownBy(() -> factory.setBeanFactory(new StandardBeanFactory()))
             .withMessageContaining("does not follow 'beanName.property' syntax");
+  }
+
+  @Test
+  void rejectsProvidingBothTargetObjectAndTargetBeanName() {
+    var factory = new PropertyPathFactoryBean();
+    factory.setTargetObject(new TestBean());
+    factory.setTargetBeanName("person");
+    assertThatIllegalArgumentException().isThrownBy(() -> factory.setBeanFactory(new StandardBeanFactory()))
+            .withMessage("Specify either 'targetObject' or 'targetBeanName', not both");
+  }
+
+  @Test
+  void rejectsPropertyPathWithoutTarget() {
+    var factory = new PropertyPathFactoryBean();
+    factory.setPropertyPath("age");
+    assertThatIllegalArgumentException().isThrownBy(() -> factory.setBeanFactory(new StandardBeanFactory()))
+            .withMessage("Specify 'targetObject' or 'targetBeanName' in combination with 'propertyPath'");
+  }
+
+  @Test
+  void rejectsTargetWithoutPropertyPath() {
+    var factory = new PropertyPathFactoryBean();
+    factory.setTargetObject(new TestBean());
+    assertThatIllegalArgumentException().isThrownBy(() -> factory.setBeanFactory(new StandardBeanFactory()))
+            .withMessage("'propertyPath' is required");
+    assertThatIllegalStateException().isThrownBy(factory::getObject).withMessage("No property path specified");
+  }
+
+  @Test
+  void rejectsMissingConfigurationBeforeReadingProperty() {
+    var factory = new PropertyPathFactoryBean();
+    assertThatIllegalStateException().isThrownBy(factory::getObject).withMessage("No BeanFactory available");
+    assertThatIllegalArgumentException().isThrownBy(() -> factory.setBeanFactory(new StandardBeanFactory()))
+            .withMessageContaining("does not follow 'beanName.property' syntax");
+    assertThatIllegalStateException().isThrownBy(factory::getObject).withMessage("No target bean name specified");
   }
 
   @Test
