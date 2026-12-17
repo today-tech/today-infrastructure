@@ -22,7 +22,8 @@ import java.net.InetSocketAddress;
 import java.util.concurrent.atomic.AtomicReference;
 
 import infra.http.reactive.server.ReactorHttpHandlerAdapter;
-import io.netty.handler.ssl.util.SelfSignedCertificate;
+import io.netty.pkitesting.CertificateBuilder;
+import io.netty.pkitesting.X509Bundle;
 import reactor.netty.DisposableServer;
 import reactor.netty.http.Http11SslContextSpec;
 
@@ -35,12 +36,18 @@ public class ReactorHttpsServer extends AbstractHttpServer {
 
   private reactor.netty.http.server.HttpServer reactorServer;
 
-  private AtomicReference<DisposableServer> serverRef = new AtomicReference<>();
+  private final AtomicReference<DisposableServer> serverRef = new AtomicReference<>();
 
   @Override
   protected void initServer() throws Exception {
-    SelfSignedCertificate cert = new SelfSignedCertificate();
-    Http11SslContextSpec http11SslContextSpec = Http11SslContextSpec.forServer(cert.certificate(), cert.privateKey());
+    X509Bundle certificate = new CertificateBuilder()
+            .subject("CN=localhost")
+            .addSanDnsName("localhost")
+            .addSanIpAddress("127.0.0.1")
+            .setIsCertificateAuthority(true)
+            .buildSelfSigned();
+    Http11SslContextSpec http11SslContextSpec = Http11SslContextSpec.forServer(
+            certificate.getKeyPair().getPrivate(), certificate.getCertificate());
 
     this.reactorHandler = createHttpHandlerAdapter();
     this.reactorServer = reactor.netty.http.server.HttpServer.create()

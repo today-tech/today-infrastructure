@@ -72,6 +72,7 @@ dependencies {
   optional 'org.apache.commons:commons-fileupload2-core'
 
   testFixturesImplementation(testFixtures(project(":infra-web")))
+  testFixturesImplementation("io.netty:netty-pkitesting")
   testFixturesApi(project(":infra-web-reactor-server"))
 
   testImplementation(project(":infra-core-test"))
