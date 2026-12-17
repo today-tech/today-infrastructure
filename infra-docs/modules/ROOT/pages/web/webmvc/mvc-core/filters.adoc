@@ -45,6 +45,29 @@ public class FilterConfiguration {
 过滤器 Bean 通常由多个请求共享，不要将当前请求、响应或计时状态保存在实例字段中；
 请求相关状态应保存在局部变量或 `ServerHttpExchange` 属性中。
 
+[[mvc-filters-url-handler]]
+== 尾斜线处理
+
+`UrlHandlerFilter` 在路由匹配前移除指定路径上的一个尾斜线。
+例如，下面的配置让 `/api/users/` 按 `/api/users` 处理，客户端无需重新发送请求：
+
+[source,java]
+----
+import infra.context.annotation.Bean;
+import infra.web.filter.UrlHandlerFilter;
+
+@Bean
+UrlHandlerFilter trailingSlashFilter() {
+  return UrlHandlerFilter.trailingSlashHandler("/api/**")
+          .wrapRequest()
+          .build();
+}
+----
+
+若希望客户端改用规范地址，可以用 `.redirect(HttpStatus.PERMANENT_REDIRECT)` 替换
+`.wrapRequest()`，返回带原始查询参数的 `308` 重定向。模式相对于应用上下文匹配，
+应用根路径 `/` 不受影响。请让该过滤器在建立外部请求 URL 的过滤器之后、依赖请求路径的过滤器之前执行。
+
 == 执行顺序与前后置处理
 
 过滤器通过 `doFilter(ServerHttpExchange, FilterChain)` 处理请求。通常只调用一次

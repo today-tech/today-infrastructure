@@ -127,22 +127,12 @@ public class PathPatternsRequestConditionTests {
   }
 
   @Test
-  void matchTrailingSlash() {
-    MockRequest request = createRequest("/foo/");
+  void matchesTrailingSlashOnlyWhenDeclared() {
+    MockServerHttpExchange request = createContext("/foo/");
 
-    PathPatternsRequestCondition condition = createCondition("/foo");
-    PathPatternsRequestCondition match = condition.getMatchingCondition(new MockServerHttpExchange(null, request, null));
-
-    assertThat(match).isNotNull();
-    assertThat(match.getPatternValues().iterator().next()).as("Should match by default").isEqualTo("/foo");
-
-    PathPatternParser strictParser = new PathPatternParser();
-    strictParser.setMatchOptionalTrailingSeparator(false);
-
-    condition = new PathPatternsRequestCondition(strictParser, "/foo");
-    match = condition.getMatchingCondition(new MockServerHttpExchange(null, request, null));
-
-    assertThat(match).isNull();
+    assertThat(createCondition("/foo").getMatchingCondition(request)).isNull();
+    assertThat(createCondition("/foo/").getMatchingCondition(request)).isNotNull();
+    assertThat(createCondition("/foo/").getMatchingCondition(createContext("/foo"))).isNull();
   }
 
   @Test

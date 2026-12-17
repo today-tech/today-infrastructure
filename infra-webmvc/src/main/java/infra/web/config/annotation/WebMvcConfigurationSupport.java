@@ -737,11 +737,6 @@ public class WebMvcConfigurationSupport extends ApplicationObjectSupport impleme
 
       PathMatchConfigurer configurer = getPathMatchConfigurer();
 
-      Boolean useTrailingSlashMatch = configurer.isUseTrailingSlashMatch();
-      if (useTrailingSlashMatch != null) {
-        mapping.setUseTrailingSlashMatch(useTrailingSlashMatch);
-      }
-
       Boolean useCaseSensitiveMatch = configurer.isUseCaseSensitiveMatch();
       if (useCaseSensitiveMatch != null) {
         mapping.setUseCaseSensitiveMatch(useCaseSensitiveMatch);

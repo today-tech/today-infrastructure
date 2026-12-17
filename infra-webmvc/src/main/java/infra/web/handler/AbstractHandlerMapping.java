@@ -92,19 +92,6 @@ public abstract class AbstractHandlerMapping extends ApplicationObjectSupport
   private @Nullable ApiVersionStrategy apiVersionStrategy;
 
   /**
-   * Shortcut method for setting the same property on the underlying pattern
-   * parser in use. For more details see:
-   * <ul>
-   * <li>{@link #getPatternParser()} -- the underlying pattern parser
-   * <li>{@link PathPatternParser#setMatchOptionalTrailingSeparator(boolean)} --
-   * the trailing slash option, including its default value.
-   * </ul>
-   */
-  public void setUseTrailingSlashMatch(boolean trailingSlashMatch) {
-    this.patternParser.setMatchOptionalTrailingSeparator(trailingSlashMatch);
-  }
-
-  /**
    * Set the interceptors to apply for all handlers mapped by this handler registry.
    *
    * @param interceptors array of handler interceptors

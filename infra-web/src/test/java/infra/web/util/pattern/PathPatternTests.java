@@ -77,6 +77,23 @@ class PathPatternTests {
     }
 
     @Test
+    void trailingSlashMustBeExplicitInSingleSegmentPatterns() {
+      for (String pattern : List.of("/api/users", "/api/use?s", "/api/*", "/api/{name}", "/api/{name}s")) {
+        PathPattern withoutSlash = parse(pattern);
+        PathPattern withSlash = parse(pattern + '/');
+        PathContainer path = PathContainer.parsePath("/api/users");
+        PathContainer pathWithSlash = PathContainer.parsePath("/api/users/");
+
+        assertThat(withoutSlash.matches(path)).isTrue();
+        assertThat(withoutSlash.matches(pathWithSlash)).isFalse();
+        assertThat(withoutSlash.matchAndExtract(pathWithSlash)).isNull();
+        assertThat(withSlash.matches(path)).isFalse();
+        assertThat(withSlash.matches(pathWithSlash)).isTrue();
+        assertThat(withSlash.matchAndExtract(pathWithSlash)).isNotNull();
+      }
+    }
+
+    @Test
     void questionMarks() {
       checkNoMatch("a", "ab");
       checkMatches("/f?o/bar", "/foo/bar");
@@ -233,7 +250,6 @@ class PathPatternTests {
       checkMatches("test*aaa", "testblaaaa");
       checkNoMatch("test*", "tst");
       checkNoMatch("test*", "tsttest");
-      checkMatches("test*", "test"); // trailing slash is optional
       checkNoMatch("test*", "test/t");
       checkNoMatch("test/*", "test");
       checkNoMatch("*test*", "tsttst");

@@ -20,8 +20,8 @@ package infra.test.web.mock.client;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.Arrays;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.function.Supplier;
 
 import infra.format.support.FormattingConversionService;
@@ -146,12 +146,6 @@ class StandaloneMockMvcSpec extends AbstractMockMvcServerSpec<MockMvcWebTestClie
   @Override
   public StandaloneMockMvcSpec redirectModelManager(RedirectModelManager redirectModelManager) {
     this.mockMvcBuilder.setRedirectModelManager(redirectModelManager);
-    return this;
-  }
-
-  @Override
-  public StandaloneMockMvcSpec useTrailingSlashPatternMatch(boolean useTrailingSlashPatternMatch) {
-    this.mockMvcBuilder.setUseTrailingSlashPatternMatch(useTrailingSlashPatternMatch);
     return this;
   }
 

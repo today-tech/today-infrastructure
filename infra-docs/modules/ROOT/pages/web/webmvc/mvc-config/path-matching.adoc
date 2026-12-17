@@ -4,6 +4,10 @@
 可以定制与路径匹配和URL处理相关的选项。
 有关各个选项的详细信息，请参阅 {today-framework-api}/web/config/annotation/PathMatchConfigurer.html[`PathMatchConfigurer`] javadoc。
 
+路由匹配区分尾斜线。例如，`/api/users` 不会自动匹配 `/api/users/`。
+升级后需要继续接受两种写法时，可以显式声明两个路径，或注册
+xref:web/webmvc/mvc-core/filters.adoc#mvc-filters-url-handler[`UrlHandlerFilter`]。
+
 以下示例展示了如何定制路径匹配：
 
 [source,java]

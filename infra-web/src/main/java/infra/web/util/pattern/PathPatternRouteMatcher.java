@@ -50,7 +50,6 @@ public class PathPatternRouteMatcher implements RouteMatcher {
   public PathPatternRouteMatcher() {
     this.parser = new PathPatternParser();
     this.parser.setPathOptions(PathContainer.Options.MESSAGE_ROUTE);
-    this.parser.setMatchOptionalTrailingSeparator(false);
   }
 
   /**

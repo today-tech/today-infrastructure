@@ -56,17 +56,16 @@ import infra.validation.Validator;
 import infra.validation.beanvalidation.LocalValidatorFactoryBean;
 import infra.web.HandlerExceptionHandler;
 import infra.web.HandlerInterceptor;
-import infra.web.ServerHttpExchange;
 import infra.web.LocaleResolver;
 import infra.web.RedirectModelManager;
 import infra.web.ReturnValueHandler;
+import infra.web.ServerHttpExchange;
 import infra.web.accept.ApiVersionStrategy;
 import infra.web.accept.ContentNegotiationManager;
 import infra.web.config.annotation.AsyncSupportConfigurer;
 import infra.web.config.annotation.DelegatingWebMvcConfiguration;
 import infra.web.config.annotation.InterceptorRegistration;
 import infra.web.config.annotation.InterceptorRegistry;
-import infra.web.config.annotation.PathMatchConfigurer;
 import infra.web.config.annotation.WebMvcConfigurer;
 import infra.web.handler.MappedInterceptor;
 import infra.web.handler.ReturnValueHandlerManager;
@@ -141,8 +140,6 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
 
   @Nullable
   private LocaleResolver localeResolver;
-
-  private boolean useTrailingSlashPatternMatch = true;
 
   private final Map<String, Object> placeholderValues = new HashMap<>();
 
@@ -333,15 +330,6 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
   }
 
   /**
-   * Whether to match to URLs irrespective of the presence of a trailing slash.
-   * If enabled a method mapped to "/users" also matches to "/users/".
-   */
-  public StandaloneMockMvcBuilder setUseTrailingSlashPatternMatch(boolean useTrailingSlashPatternMatch) {
-    this.useTrailingSlashPatternMatch = useTrailingSlashPatternMatch;
-    return this;
-  }
-
-  /**
    * In a standalone setup there is no support for placeholder values embedded in
    * request mappings. This method allows manually provided placeholder values so they
    * can be resolved. Alternatively consider creating a test that initializes a
@@ -486,12 +474,6 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
         return versionStrategy;
       }
       return super.mvcApiVersionStrategy();
-    }
-
-    @Override
-    protected void configurePathMatch(PathMatchConfigurer configurer) {
-      super.configurePathMatch(configurer);
-      configurer.setUseTrailingSlashMatch(useTrailingSlashPatternMatch);
     }
 
     @Override

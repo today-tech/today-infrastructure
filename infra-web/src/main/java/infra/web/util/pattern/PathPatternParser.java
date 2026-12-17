@@ -39,29 +39,7 @@ public class PathPatternParser {
 
   private boolean caseSensitive = true;
 
-  private boolean matchOptionalTrailingSeparator = true;
-
   private PathContainer.Options pathOptions = PathContainer.Options.HTTP_PATH;
-
-  /**
-   * Whether a {@link PathPattern} produced by this parser should
-   * automatically match request paths with a trailing slash.
-   * <p>If set to {@code true} a {@code PathPattern} without a trailing slash
-   * will also match request paths with a trailing slash. If set to
-   * {@code false} a {@code PathPattern} will only match request paths with
-   * a trailing slash.
-   * <p>The default is {@code true}.
-   */
-  public void setMatchOptionalTrailingSeparator(boolean matchOptionalTrailingSeparator) {
-    this.matchOptionalTrailingSeparator = matchOptionalTrailingSeparator;
-  }
-
-  /**
-   * Whether optional trailing slashing match is enabled.
-   */
-  public boolean isMatchOptionalTrailingSeparator() {
-    return this.matchOptionalTrailingSeparator;
-  }
 
   /**
    * Whether path pattern matching should be case-sensitive.
@@ -113,17 +91,11 @@ public class PathPatternParser {
   /**
    * Shared, read-only instance of {@code PathPatternParser}. Uses default settings:
    * <ul>
-   * <li>{@code matchOptionalTrailingSeparator=true}
    * <li>{@code caseSensitive=true}
    * <li>{@code pathOptions=PathContainer.Options.HTTP_PATH}
    * </ul>
    */
   public static final PathPatternParser defaultInstance = new PathPatternParser() {
-
-    @Override
-    public void setMatchOptionalTrailingSeparator(boolean matchOptionalTrailingSeparator) {
-      raiseError();
-    }
 
     @Override
     public void setCaseSensitive(boolean caseSensitive) {

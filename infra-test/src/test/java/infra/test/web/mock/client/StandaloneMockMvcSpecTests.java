@@ -48,7 +48,7 @@ class StandaloneMockMvcSpecTests {
             .contentNegotiationManager(new ContentNegotiationManager()).asyncRequestTimeout(Duration.ofSeconds(2))
             .customArgumentResolvers().customReturnValueHandlers().handlerExceptionHandlers()
             .viewResolvers().singleView(mock(View.class)).localeResolver(new AcceptHeaderLocaleResolver())
-            .useTrailingSlashPatternMatch(false).placeholderValue("path", "hello").customHandlerMapping(() -> {
+            .placeholderValue("path", "hello").customHandlerMapping(() -> {
               mappings.incrementAndGet();
               return new RequestMappingHandlerMapping();
             })).isSameAs(spec);

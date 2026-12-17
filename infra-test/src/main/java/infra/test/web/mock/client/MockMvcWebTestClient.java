@@ -327,13 +327,6 @@ public interface MockMvcWebTestClient {
     ControllerSpec redirectModelManager(RedirectModelManager redirectModelManager);
 
     /**
-     * Whether to match trailing slashes.
-     * <p>This is delegated to
-     * {@link StandaloneMockMvcBuilder#setUseTrailingSlashPatternMatch(boolean)}.
-     */
-    ControllerSpec useTrailingSlashPatternMatch(boolean useTrailingSlashPatternMatch);
-
-    /**
      * Configure placeholder values to use.
      * <p>This is delegated to
      * {@link StandaloneMockMvcBuilder#addPlaceholderValue(String, Object)}.

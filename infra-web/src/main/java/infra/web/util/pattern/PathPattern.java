@@ -113,9 +113,6 @@ public class PathPattern implements Comparable<PathPattern> {
   /** The options to use to parse a pattern. */
   private final PathContainer.Options pathOptions;
 
-  /** If this pattern has no trailing slash, allow candidates to include one and still match successfully. */
-  private final boolean matchOptionalTrailingSeparator;
-
   /** Will this match candidates in a case sensitive way? (case sensitivity  at parse time). */
   private final boolean caseSensitive;
 
@@ -161,7 +158,6 @@ public class PathPattern implements Comparable<PathPattern> {
     this.patternString = patternText;
     this.pathOptions = parser.getPathOptions();
     this.caseSensitive = parser.isCaseSensitive();
-    this.matchOptionalTrailingSeparator = parser.isMatchOptionalTrailingSeparator();
 
     // Compute fields for fast comparison
     PathElement elem = head;
@@ -203,8 +199,7 @@ public class PathPattern implements Comparable<PathPattern> {
    */
   public boolean matches(PathContainer pathContainer) {
     if (head == null) {
-      return !hasLength(pathContainer)
-              || (matchOptionalTrailingSeparator && pathContainerIsJustSeparator(pathContainer));
+      return !hasLength(pathContainer);
     }
     else if (!hasLength(pathContainer)) {
       if (head instanceof WildcardSegmentsPathElement || head instanceof CaptureSegmentsPathElement) {
@@ -228,9 +223,7 @@ public class PathPattern implements Comparable<PathPattern> {
   @Nullable
   public PathMatchInfo matchAndExtract(PathContainer pathContainer) {
     if (this.head == null) {
-      return hasLength(pathContainer) &&
-              !(this.matchOptionalTrailingSeparator && pathContainerIsJustSeparator(pathContainer))
-              ? null : PathMatchInfo.EMPTY;
+      return hasLength(pathContainer) && !pathContainerIsJustSeparator(pathContainer) ? null : PathMatchInfo.EMPTY;
     }
     else if (!hasLength(pathContainer)) {
       if (this.head instanceof WildcardSegmentsPathElement || this.head instanceof CaptureSegmentsPathElement) {
@@ -672,7 +665,7 @@ public class PathPattern implements Comparable<PathPattern> {
    * candidate currently being considered for a match but also some accumulators for
    * extracted variables.
    */
-  class MatchingContext {
+  static class MatchingContext {
 
     public final PathContainer candidate;
 
@@ -707,10 +700,6 @@ public class PathPattern implements Comparable<PathPattern> {
 
     public void setMatchAllowExtraPath() {
       this.determineRemainingPath = true;
-    }
-
-    public boolean isMatchOptionalTrailingSeparator() {
-      return matchOptionalTrailingSeparator;
     }
 
     public void set(String key, String value, @Nullable MultiValueMap<String, String> parameters) {

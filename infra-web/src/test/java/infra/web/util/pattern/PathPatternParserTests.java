@@ -46,8 +46,6 @@ class PathPatternParserTests {
   void sharedParserRejectsChangesToItsDefaults() {
     var parser = PathPatternParser.defaultInstance;
 
-    assertThatThrownBy(() -> parser.setMatchOptionalTrailingSeparator(false))
-            .isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("read-only");
     assertThatThrownBy(() -> parser.setCaseSensitive(false))
             .isInstanceOf(UnsupportedOperationException.class).hasMessageContaining("read-only");
     assertThatThrownBy(() -> parser.setPathOptions(parser.getPathOptions()))

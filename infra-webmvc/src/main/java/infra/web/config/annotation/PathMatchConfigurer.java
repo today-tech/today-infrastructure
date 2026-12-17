@@ -36,8 +36,6 @@ import infra.web.handler.method.HandlerTypePredicate;
  */
 public class PathMatchConfigurer {
 
-  private @Nullable Boolean trailingSlashMatch;
-
   private @Nullable Boolean caseSensitiveMatch;
 
   private @Nullable Map<String, Predicate<Class<?>>> pathPrefixes;
@@ -49,16 +47,6 @@ public class PathMatchConfigurer {
    */
   public PathMatchConfigurer setUseCaseSensitiveMatch(@Nullable Boolean caseSensitiveMatch) {
     this.caseSensitiveMatch = caseSensitiveMatch;
-    return this;
-  }
-
-  /**
-   * Whether to match to URLs irrespective of the presence of a trailing slash.
-   * If enabled a method mapped to "/users" also matches to "/users/".
-   * <p>The default value is {@code true}.
-   */
-  public PathMatchConfigurer setUseTrailingSlashMatch(@Nullable Boolean trailingSlashMatch) {
-    this.trailingSlashMatch = trailingSlashMatch;
     return this;
   }
 
@@ -84,11 +72,6 @@ public class PathMatchConfigurer {
   @Nullable
   protected Map<String, Predicate<Class<?>>> getPathPrefixes() {
     return this.pathPrefixes;
-  }
-
-  @Nullable
-  public Boolean isUseTrailingSlashMatch() {
-    return this.trailingSlashMatch;
   }
 
   @Nullable

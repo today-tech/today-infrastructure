@@ -84,7 +84,7 @@ class ChangePathPatternParserVisitorTests {
   @Test
   void routeChangesParser() {
     PathPatternParser newParser = new PathPatternParser();
-    newParser.setMatchOptionalTrailingSeparator(true);
+    newParser.setCaseSensitive(false);
 
     ChangePathPatternParserVisitor visitor = new ChangePathPatternParserVisitor(newParser);
 
@@ -96,8 +96,8 @@ class ChangePathPatternParserVisitorTests {
 
     // Test that the predicate still works
     ServerRequest request = mock();
-    given(request.path()).willReturn("/route/test");
-    given(request.requestPath()).willReturn(RequestPath.parse("/route/test", null));
+    given(request.path()).willReturn("/ROUTE/test");
+    given(request.requestPath()).willReturn(RequestPath.parse("/ROUTE/test", null));
     assertThat(predicate.test(request)).isTrue();
   }
 

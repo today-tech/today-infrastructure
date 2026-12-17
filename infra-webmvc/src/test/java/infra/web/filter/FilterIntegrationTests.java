@@ -36,7 +36,9 @@ import infra.web.RequestCompletedListener;
 import infra.web.ServerHttpExchange;
 import infra.web.handler.ReturnValueHandlerManager;
 import infra.web.mock.MockDispatcherHandler;
+import infra.web.mock.MockRequest;
 import infra.web.mock.MockServerHttpExchange;
+import infra.web.util.pattern.PathPatternParser;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -79,6 +81,33 @@ class FilterIntegrationTests {
     handler.handleRequest(request);
 
     assertThat(request.getAttribute("filterCalled")).isEqualTo(Boolean.TRUE);
+  }
+
+  @Test
+  void urlHandlerFilterMakesTrailingSlashRequestsReachStrictPathMapping() throws Exception {
+    var pattern = PathPatternParser.defaultInstance.parse("/api/users");
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.register(BaseConfig.class);
+      context.registerBean(UrlHandlerFilter.class,
+              () -> UrlHandlerFilter.trailingSlashHandler("/api/**").wrapRequest().build());
+      context.refresh();
+
+      DispatcherHandler handler = new DispatcherHandler(context);
+      handler.setHandlerMapping(exchange -> {
+        if (pattern.matches(exchange.getRequestPath())) {
+          exchange.setAttribute("matchedPath", exchange.getRequestURI());
+          return "testHandler";
+        }
+        return null;
+      });
+      handler.setHandlerAdapter(mockHandlerAdapter());
+      handler.start();
+
+      MockServerHttpExchange exchange = new MockServerHttpExchange(new MockRequest("GET", "/api/users/"));
+      assertThat(pattern.matches(exchange.getRequestPath())).isFalse();
+      handler.handleRequest(exchange);
+      assertThat(exchange.getAttribute("matchedPath")).isEqualTo("/api/users");
+    }
   }
 
   @Test

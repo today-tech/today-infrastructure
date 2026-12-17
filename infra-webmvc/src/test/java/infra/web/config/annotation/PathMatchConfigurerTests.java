@@ -50,26 +50,6 @@ class PathMatchConfigurerTests {
   }
 
   @Test
-  void setUseTrailingSlashMatchStoresValue() {
-    PathMatchConfigurer configurer = new PathMatchConfigurer();
-
-    PathMatchConfigurer result = configurer.setUseTrailingSlashMatch(false);
-
-    assertThat(result).isSameAs(configurer);
-    assertThat(configurer.isUseTrailingSlashMatch()).isFalse();
-  }
-
-  @Test
-  void setUseTrailingSlashMatchWithNullValue() {
-    PathMatchConfigurer configurer = new PathMatchConfigurer();
-
-    PathMatchConfigurer result = configurer.setUseTrailingSlashMatch(null);
-
-    assertThat(result).isSameAs(configurer);
-    assertThat(configurer.isUseTrailingSlashMatch()).isNull();
-  }
-
-  @Test
   void addPathPrefixAddsSinglePrefix() {
     PathMatchConfigurer configurer = new PathMatchConfigurer();
     Predicate<Class<?>> predicate = clazz -> true;
@@ -125,7 +105,6 @@ class PathMatchConfigurerTests {
   void defaultValuesAreNull() {
     PathMatchConfigurer configurer = new PathMatchConfigurer();
 
-    assertThat(configurer.isUseTrailingSlashMatch()).isNull();
     assertThat(configurer.isUseCaseSensitiveMatch()).isNull();
     assertThat(configurer.getPathPrefixes()).isNull();
   }
@@ -136,15 +115,12 @@ class PathMatchConfigurerTests {
     Predicate<Class<?>> predicate = clazz -> true;
 
     PathMatchConfigurer result1 = configurer.setUseCaseSensitiveMatch(true);
-    PathMatchConfigurer result2 = result1.setUseTrailingSlashMatch(false);
-    PathMatchConfigurer result3 = result2.addPathPrefix("/api", predicate);
+    PathMatchConfigurer result2 = result1.addPathPrefix("/api", predicate);
 
     assertThat(result1).isSameAs(configurer);
     assertThat(result2).isSameAs(configurer);
-    assertThat(result3).isSameAs(configurer);
 
     assertThat(configurer.isUseCaseSensitiveMatch()).isTrue();
-    assertThat(configurer.isUseTrailingSlashMatch()).isFalse();
     assertThat(configurer.getPathPrefixes()).containsKey("/api");
   }
 
