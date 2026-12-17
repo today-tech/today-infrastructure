@@ -398,8 +398,6 @@ public class SqlStatementLogger {
    *
    * @param statement the executed JDBC statement
    * @param startTimeNanos execution start time obtained from {@link System#nanoTime()}
-   * @throws IllegalArgumentException if slow-query logging is enabled and
-   * {@code startTimeNanos} is not positive
    * @see #logSlowQuery(String, long)
    */
   public void logSlowQuery(Statement statement, long startTimeNanos) {
@@ -413,24 +411,18 @@ public class SqlStatementLogger {
    * Log a query at INFO level through {@code infra.SQL_SLOW} if its elapsed
    * execution time, converted to whole milliseconds, strictly exceeds the configured
    * threshold. Also writes to standard output when {@code logToStdout} is enabled.
-   * Does nothing, including skipping start-time validation, if the threshold is
-   * non-positive. SQL formatting, highlighting, and the standard-output prefix
-   * are not applied to slow-query messages.
+   * Does nothing if the threshold is non-positive. SQL formatting, highlighting,
+   * and the standard-output prefix are not applied to slow-query messages.
    *
    * @param sql the executed SQL query
-   * @param startTimeNanos execution start time obtained from {@link System#nanoTime()}
-   * @throws IllegalArgumentException if slow-query logging is enabled and
-   * {@code startTimeNanos} is not positive
+   * @param startTimeNanos execution start time obtained from {@link System#nanoTime()},
+   * which may be zero or negative
    */
   public void logSlowQuery(String sql, long startTimeNanos) {
     if (logSlowQuery < 1) {
       return;
     }
-    if (startTimeNanos <= 0) {
-      throw new IllegalArgumentException("startTimeNanos [%d] should be greater than 0!".formatted(startTimeNanos));
-    }
-
-    long queryExecutionMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTimeNanos);
+    long queryExecutionMillis = TimeUnit.NANOSECONDS.toMillis(nanoTime() - startTimeNanos);
 
     if (queryExecutionMillis > logSlowQuery) {
       String logData = "SlowQuery: %d milliseconds. SQL: '%s'".formatted(queryExecutionMillis, sql);
@@ -439,6 +431,10 @@ public class SqlStatementLogger {
         System.out.println(logData);
       }
     }
+  }
+
+  long nanoTime() {
+    return System.nanoTime();
   }
 
   @Override

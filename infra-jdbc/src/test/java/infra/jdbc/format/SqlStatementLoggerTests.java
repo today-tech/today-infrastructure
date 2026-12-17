@@ -17,14 +17,16 @@
 package infra.jdbc.format;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.sql.Statement;
 import java.util.concurrent.TimeUnit;
 
 import infra.logging.LoggerFactory;
+import infra.test.stdio.CapturedOutput;
+import infra.test.stdio.OutputCaptureExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
@@ -137,12 +139,18 @@ class SqlStatementLoggerTests {
   }
 
   @Test
-  void shouldThrowExceptionForInvalidStartTimeNanos() {
-    SqlStatementLogger logger = new SqlStatementLogger(false, false, false, 100);
+  @ExtendWith(OutputCaptureExtension.class)
+  void shouldLogSlowQueryWithNegativeStartTime(CapturedOutput output) {
+    SqlStatementLogger logger = new SqlStatementLogger(true, false, false, 100) {
+      @Override
+      long nanoTime() {
+        return -TimeUnit.MILLISECONDS.toNanos(50);
+      }
+    };
 
-    assertThatThrownBy(() -> logger.logSlowQuery("SELECT * FROM users", -1))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("startTimeNanos");
+    logger.logSlowQuery("SELECT * FROM users", -TimeUnit.MILLISECONDS.toNanos(200));
+
+    assertThat(output.getOut()).contains("SlowQuery: 150 milliseconds. SQL: 'SELECT * FROM users'");
   }
 
   @Test
