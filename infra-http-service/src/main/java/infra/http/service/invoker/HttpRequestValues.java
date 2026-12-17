@@ -36,7 +36,7 @@ import infra.http.HttpEntity;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
-import infra.http.client.ApiVersionFormatter;
+import infra.http.client.version.ApiVersionFormatter;
 import infra.http.service.annotation.HttpExchange;
 import infra.http.uri.UriBuilderFactory;
 import infra.http.uri.UriComponentsBuilder;

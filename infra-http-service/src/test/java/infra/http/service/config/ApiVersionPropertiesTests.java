@@ -24,7 +24,7 @@ import java.net.URI;
 
 import infra.http.HttpHeaders;
 import infra.http.MediaType;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.service.config.ApiVersionProperties.Insert;
 
 import static org.assertj.core.api.Assertions.assertThat;

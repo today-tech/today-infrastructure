@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 import infra.context.properties.ConfigurationPropertiesSource;
 import infra.context.properties.bind.Name;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 
 /**
  * API Version properties for both reactive and imperative HTTP Clients.

@@ -30,7 +30,7 @@ import infra.web.accept.PathApiVersionResolver;
 import infra.web.accept.SemanticApiVersionParser;
 import infra.web.annotation.GetMapping;
 import infra.web.annotation.RestController;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

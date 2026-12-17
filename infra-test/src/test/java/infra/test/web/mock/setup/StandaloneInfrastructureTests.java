@@ -32,7 +32,7 @@ import infra.web.RedirectModelManager;
 import infra.web.accept.ApiVersionStrategy;
 import infra.web.annotation.GET;
 import infra.web.annotation.RestController;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.web.handler.ReturnValueHandlerManager;
 import infra.web.handler.method.ParameterResolvingRegistry;
 import infra.web.mock.api.MockContext;

@@ -26,7 +26,7 @@ import java.io.IOException;
 import java.util.function.Consumer;
 
 import infra.http.MediaType;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.client.JdkClientHttpRequestFactory;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;

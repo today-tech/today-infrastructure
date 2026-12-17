@@ -48,7 +48,7 @@ import infra.http.MediaType;
 import infra.http.ResponseEntity;
 import infra.http.ServerSentEvent;
 import infra.http.StreamingHttpOutputMessage;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.client.ClientHttpRequest;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpResponse;

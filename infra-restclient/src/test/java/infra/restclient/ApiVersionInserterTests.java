@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 import java.net.URI;
 
 import infra.http.HttpHeaders;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

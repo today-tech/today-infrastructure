@@ -1,4 +1,4 @@
-package infra.http.client;
+package infra.http.client.version;
 
 import org.junit.jupiter.api.Test;
 

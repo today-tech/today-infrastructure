@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 
 import infra.context.ApplicationContext;
 import infra.http.HttpHeaders;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInterceptor;
 import infra.http.converter.HttpMessageConverters;

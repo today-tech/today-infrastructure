@@ -16,14 +16,14 @@
 
 // Modifications Copyright 2017 - 2026 the TODAY authors.
 
-package infra.http.client;
+package infra.http.client.version;
 
 /**
  * Contract to format the API version for a request.
  *
  * @author Rossen Stoyanchev
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
- * @see DefaultApiVersionInserter.Builder#withVersionFormatter(ApiVersionFormatter)
+ * @see ApiVersionInserter.Builder#withVersionFormatter(ApiVersionFormatter)
  * @since 1.0
  */
 @FunctionalInterface

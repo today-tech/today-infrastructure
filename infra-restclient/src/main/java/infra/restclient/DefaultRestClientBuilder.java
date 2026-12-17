@@ -32,7 +32,7 @@ import java.util.function.Predicate;
 import infra.http.HttpHeaders;
 import infra.http.HttpRequest;
 import infra.http.HttpStatusCode;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInitializer;
 import infra.http.client.ClientHttpRequestInterceptor;

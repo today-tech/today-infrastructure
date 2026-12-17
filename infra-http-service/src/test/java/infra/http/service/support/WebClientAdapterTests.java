@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 import infra.core.io.Resource;
 import infra.http.MediaType;
 import infra.http.ResponseEntity;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.service.annotation.GetExchange;
 import infra.http.service.annotation.PostExchange;
 import infra.http.service.invoker.HttpServiceProxyFactory;

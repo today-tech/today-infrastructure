@@ -29,7 +29,7 @@ import infra.web.accept.SemanticApiVersionParser;
 import infra.web.annotation.RequestMapping;
 import infra.web.annotation.RequestParam;
 import infra.web.annotation.ResponseBody;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 
 import static infra.test.web.mock.request.MockMvcRequestBuilders.get;
 import static infra.test.web.mock.result.MockMvcResultMatchers.content;

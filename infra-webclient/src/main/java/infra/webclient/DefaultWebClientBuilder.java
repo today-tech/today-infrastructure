@@ -41,7 +41,7 @@ import infra.util.ClassUtils;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.uri.DefaultUriBuilderFactory;
 import infra.http.uri.UriBuilderFactory;
 import infra.http.uri.UriComponentsBuilder;

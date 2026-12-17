@@ -42,7 +42,7 @@ import infra.http.HttpMethod;
 import infra.http.HttpStatusCode;
 import infra.http.MediaType;
 import infra.http.ResponseEntity;
-import infra.http.client.ApiVersionInserter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.codec.BodyExtractor;
 import infra.http.codec.BodyInserter;
 import infra.http.codec.BodyInserters;
