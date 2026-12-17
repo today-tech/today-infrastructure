@@ -21,40 +21,60 @@ package infra.scheduling.concurrent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 
 import java.time.Clock;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.concurrent.RejectedExecutionHandler;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadFactory;
 
 import infra.scheduling.support.CronTrigger;
 
+import static java.util.concurrent.TimeUnit.MILLISECONDS;
+import static java.util.concurrent.TimeUnit.NANOSECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 /**
  * @author Juergen Hoeller
  */
-@DisabledOnOs(OS.MAC)
 class CronTriggerExecutionTests {
 
-  ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
+  private static final String EVERY_SECOND = "*/1 * * * * *";
 
-  AtomicInteger count = new AtomicInteger();
+  private final Queue<ScheduledTask> scheduledTasks = new ArrayDeque<>();
 
-  Runnable quick = count::incrementAndGet;
+  private final ScheduledExecutorService executor = mock(ScheduledExecutorService.class);
 
-  Runnable slow = () -> {
-    count.incrementAndGet();
-    try {
-      Thread.sleep(1000);
-    }
-    catch (InterruptedException e) {
-      throw new RuntimeException(e);
+  private final ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler() {
+    @Override
+    protected ScheduledExecutorService createExecutor(int size, ThreadFactory factory, RejectedExecutionHandler handler) {
+      return executor;
     }
   };
 
+  private Instant now = Instant.parse("2026-01-01T00:00:00.250Z");
+
+  private int count;
+
   @BeforeEach
   void initialize() {
+    Clock clock = mock(Clock.class);
+    given(clock.getZone()).willReturn(ZoneOffset.UTC);
+    given(clock.instant()).willAnswer(call -> now);
+    given(executor.schedule(any(Runnable.class), anyLong(), eq(NANOSECONDS))).willAnswer(call -> {
+      scheduledTasks.add(new ScheduledTask(call.getArgument(0), call.getArgument(1)));
+      return mock(ScheduledFuture.class);
+    });
+    scheduler.setClock(clock);
     scheduler.initialize();
   }
 
@@ -64,47 +84,71 @@ class CronTriggerExecutionTests {
   }
 
   @Test
-  void forLenientExecutionQuick() throws Exception {
-    scheduler.schedule(quick, CronTrigger.forLenientExecution("*/1 * * * * *"));
-    Thread.sleep(2000);
-    assertThat(count.get()).isEqualTo(2);
+  void forLenientExecutionQuick() {
+    scheduler.schedule(() -> count++, CronTrigger.forLenientExecution(EVERY_SECOND));
+    runNextTask(750);
+    runNextTask(1000);
+    assertThat(count).isEqualTo(2);
   }
 
   @Test
-  void forLenientExecutionSlow() throws Exception {
-    scheduler.schedule(slow, CronTrigger.forLenientExecution("*/1 * * * * *"));
-    Thread.sleep(2000);
-    assertThat(count.get()).isEqualTo(1);
+  void forLenientExecutionSlow() {
+    scheduler.schedule(this::runSlowTask, CronTrigger.forLenientExecution(EVERY_SECOND));
+    runNextTask(750);
+    // The first task finishes at 2.250s, so the trigger skips the 2s firing.
+    assertThat(scheduledTasks).singleElement().satisfies(task ->
+            assertThat(task.delayNanos()).isEqualTo(MILLISECONDS.toNanos(750)));
+    assertThat(count).isEqualTo(1);
   }
 
   @Test
-  void forFixedExecutionQuick() throws Exception {
-    scheduler.schedule(quick, CronTrigger.forFixedExecution("*/1 * * * * *"));
-    Thread.sleep(2000);
-    assertThat(count.get()).isEqualTo(2);
+  void forFixedExecutionQuick() {
+    scheduler.schedule(() -> count++, CronTrigger.forFixedExecution(EVERY_SECOND));
+    runNextTask(750);
+    runNextTask(1000);
+    assertThat(count).isEqualTo(2);
   }
 
   @Test
-  void forFixedExecutionSlow() throws Exception {
-    scheduler.schedule(slow, CronTrigger.forFixedExecution("*/1 * * * * *"));
-    Thread.sleep(2000);
-    assertThat(count.get()).isEqualTo(2);
+  void forFixedExecutionSlow() {
+    scheduler.schedule(this::runSlowTask, CronTrigger.forFixedExecution(EVERY_SECOND));
+    runNextTask(750);
+    runNextTask(-250);
+    assertThat(count).isEqualTo(2);
   }
 
   @Test
-  void resumeLenientExecution() throws Exception {
-    scheduler.schedule(quick, CronTrigger.resumeLenientExecution("*/1 * * * * *",
-            Clock.systemDefaultZone().instant().minusSeconds(2)));
-    Thread.sleep(1000);
-    assertThat(count.get()).isEqualTo(2);
+  void resumeLenientExecution() {
+    scheduler.schedule(() -> count++, CronTrigger.resumeLenientExecution(EVERY_SECOND, now.minusSeconds(2)));
+    runNextTask(-1250);
+    runNextTask(750);
+    assertThat(count).isEqualTo(2);
   }
 
   @Test
-  void resumeFixedExecution() throws Exception {
-    scheduler.schedule(quick, CronTrigger.resumeFixedExecution("*/1 * * * * *",
-            Clock.systemDefaultZone().instant().minusSeconds(2)));
-    Thread.sleep(1000);
-    assertThat(count.get()).isEqualTo(3);
+  void resumeFixedExecution() {
+    scheduler.schedule(() -> count++, CronTrigger.resumeFixedExecution(EVERY_SECOND, now.minusSeconds(2)));
+    runNextTask(-1250);
+    runNextTask(-250);
+    runNextTask(750);
+    assertThat(count).isEqualTo(3);
+  }
+
+  private void runSlowTask() {
+    count++;
+    now = now.plusMillis(1250);
+  }
+
+  private void runNextTask(long expectedDelayMillis) {
+    assertThat(scheduledTasks).hasSize(1);
+    ScheduledTask task = scheduledTasks.remove();
+    assertThat(task.delayNanos()).isEqualTo(MILLISECONDS.toNanos(expectedDelayMillis));
+    // The executor treats overdue tasks as ready to run immediately.
+    now = now.plusNanos(Math.max(0, task.delayNanos()));
+    task.command().run();
+  }
+
+  private record ScheduledTask(Runnable command, long delayNanos) {
   }
 
 }
