@@ -99,12 +99,15 @@ entityManager.update(user);   // UPDATE t_user SET age = ? WHERE name = ?
 ----
 entityManager.delete(User.class, 1L);   // 按主键删除
 entityManager.delete(example);          // 按实体 / 示例条件删除
+entityManager.deleteAll(User.class);    // 显式执行整表 DELETE，返回删除行数
 entityManager.truncate(User.class);     // 清空整张表，保留表结构
 ----
 
-`delete` 返回受影响行数；`truncate` 没有实体级回调参数，且其事务行为取决于数据库平台和当前事务。
-`delete(entityOrExample)` 优先使用实体中非空的主键，否则由示例生成条件。若示例没有生成任何条件，
-会执行不带 `WHERE` 的 DELETE；使用动态条件删除前，应在应用中确认至少有一个有效条件。
+`delete` 返回受影响行数。`delete(entityOrExample)` 优先使用实体中非空的主键，否则由示例生成条件。
+若示例未生成 `WHERE` 子句，将在执行 SQL 前抛出 `InvalidDataAccessApiUsageException`。
+
+需要删除所有行时，显式调用 `deleteAll(User.class)`。它执行不带 `WHERE` 的 `DELETE` 并返回删除行数，
+删除监听器收到的实体和主键均为 `null`。`truncate(User.class)` 执行 `TRUNCATE TABLE`，其事务行为取决于数据库平台和当前事务。
 
 == 查询
 

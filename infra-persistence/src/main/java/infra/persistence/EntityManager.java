@@ -25,6 +25,7 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import infra.dao.DataAccessException;
+import infra.dao.InvalidDataAccessApiUsageException;
 import infra.persistence.query.QueryCondition;
 import infra.persistence.query.QueryStatement;
 import infra.util.StreamIterable;
@@ -611,6 +612,9 @@ public interface EntityManager {
    * This method accepts either an entity instance representing a row
    * in the database or an example object used for matching records.
    *
+   * <p>If the entity has no ID value, the example must produce a WHERE clause.
+   * To intentionally delete all rows, use {@link #deleteAll(Class)}.
+   *
    * <p>Example usage:</p>
    * <pre>{@code
    *  // Deleting an entity
@@ -627,9 +631,23 @@ public interface EntityManager {
    * @param entityOrExample the entity instance or example object
    * to be deleted; must not be null
    * @return the number of rows affected (deleted) in the data store
+   * @throws InvalidDataAccessApiUsageException if the example produces no WHERE clause
    * @throws DataAccessException if there is any problem accessing the data store
    */
   int delete(Object entityOrExample) throws DataAccessException;
+
+  /**
+   * Delete all rows from the table associated with the given entity class using
+   * an unconditional {@code DELETE} statement.
+   *
+   * <p>Delete listeners are invoked for the operation with no entity or ID.
+   *
+   * @param entityClass the entity class whose table is to be emptied
+   * @return the number of rows deleted
+   * @throws DataAccessException if a data access error occurs
+   * @see #truncate(Class)
+   */
+  int deleteAll(Class<?> entityClass) throws DataAccessException;
 
   /**
    * Truncates all records from the table associated with the specified entity class.

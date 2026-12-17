@@ -594,7 +594,18 @@ class DefaultEntityManagerTests extends AbstractRepositoryManagerTests {
     }
 
     @ParameterizedRepositoryManagerTest
-    void deleteByExampleUsesRegisteredEntityQueryFactory(DbType dbType, RepositoryManager repositoryManager) {
+    void deleteByExampleRejectsEmptyExample(DbType dbType, RepositoryManager repositoryManager) {
+      DefaultEntityManager entityManager = new DefaultEntityManager(repositoryManager);
+      createData(entityManager);
+
+      assertThatThrownBy(() -> entityManager.delete(new UserModel()))
+              .isInstanceOf(InvalidDataAccessApiUsageException.class)
+              .hasMessageContaining("use deleteAll(Class)");
+      assertThat(entityManager.count(UserModel.class).intValue()).isEqualTo(11);
+    }
+
+    @ParameterizedRepositoryManagerTest
+    void deleteByExampleRejectsEmptyConditionFromRegisteredFactory(DbType dbType, RepositoryManager repositoryManager) {
       DefaultEntityManager entityManager = new DefaultEntityManager(repositoryManager);
       createData(entityManager);
 
@@ -613,9 +624,19 @@ class DefaultEntityManagerTests extends AbstractRepositoryManagerTests {
       UserModel example = new UserModel();
       example.name = "NOT_EXISTING";
 
-      // NoConditionsQuery drops the where clause, so every row is deleted.
-      int deleteRows = entityManager.delete(example);
-      assertThat(deleteRows).isEqualTo(11);
+      assertThatThrownBy(() -> entityManager.delete(example))
+              .isInstanceOf(InvalidDataAccessApiUsageException.class)
+              .hasMessageContaining("requires a WHERE clause");
+      assertThat(entityManager.count(UserModel.class).intValue()).isEqualTo(11);
+    }
+
+    @ParameterizedRepositoryManagerTest
+    void deleteAll(DbType dbType, RepositoryManager repositoryManager) {
+      DefaultEntityManager entityManager = new DefaultEntityManager(repositoryManager);
+      createData(entityManager);
+
+      assertThat(entityManager.deleteAll(UserModel.class)).isEqualTo(11);
+      assertThat(entityManager.count(UserModel.class).intValue()).isZero();
     }
 
     @ParameterizedRepositoryManagerTest

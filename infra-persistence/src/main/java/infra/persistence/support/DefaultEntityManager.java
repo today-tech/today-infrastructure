@@ -783,7 +783,15 @@ public class DefaultEntityManager implements EntityManager {
   public int delete(Class<?> entityClass, Object id) throws DataAccessException {
     EntityMetadata metadata = entityMetadataFactory.getEntityMetadata(entityClass);
     EntityProperty idProperty = idProperty(metadata, "Deleting an entity, Id property not found");
+    return deleteRows(metadata, idProperty, id);
+  }
 
+  @Override
+  public int deleteAll(Class<?> entityClass) throws DataAccessException {
+    return deleteRows(entityMetadataFactory.getEntityMetadata(entityClass), null, null);
+  }
+
+  private int deleteRows(EntityMetadata metadata, @Nullable EntityProperty idProperty, @Nullable Object id) {
     StringBuilder sql = new StringBuilder();
     Connection con = null;
     PreparedStatement statement = null;
@@ -793,17 +801,22 @@ public class DefaultEntityManager implements EntityManager {
       phase = EntityOperationPhase.PREPARATION;
       sql.append("DELETE FROM ");
       sql.append(metadata.getTableName().render(platform));
-      sql.append(" WHERE ");
-      sql.append(idProperty.getColumnName().render(platform));
-      sql.append(" = ? ");
+      if (idProperty != null) {
+        sql.append(" WHERE ");
+        sql.append(idProperty.getColumnName().render(platform));
+        sql.append(" = ? ");
+      }
 
       if (stmtLogger.isDebugEnabled()) {
-        stmtLogger.logStatement(LogMessage.format("Deleting entity using ID: {}", id), sql);
+        stmtLogger.logStatement(idProperty != null ? LogMessage.format("Deleting entity using ID: {}", id)
+                : LogMessage.format("Deleting all rows for entity type: {}", metadata.getEntityClass()), sql);
       }
 
       con = DataSourceUtils.getConnection(dataSource);
       statement = prepareStatement(con, sql.toString(), false);
-      idProperty.setParameter(statement, 1, id);
+      if (idProperty != null) {
+        idProperty.setParameter(statement, 1, id);
+      }
       phase = EntityOperationPhase.EXECUTION;
       int updateCount = statement.executeUpdate();
       phase = EntityOperationPhase.POST_PROCESSING;
@@ -812,7 +825,8 @@ public class DefaultEntityManager implements EntityManager {
     }
     catch (Throwable ex) {
       eventMulticaster.onDeleteFailed(null, metadata, phase, id, ex);
-      throw handleEntityException("Delete entity by ID", metadata, phase, sql.toString(), ex);
+      throw handleEntityException(idProperty != null ? "Delete entity by ID" : "Delete all rows",
+              metadata, phase, sql.toString(), ex);
     }
     finally {
       closeResource(con, statement);
@@ -856,7 +870,12 @@ public class DefaultEntityManager implements EntityManager {
       }
       else {
         conditionStmt = entityQueryFactories.createCondition(entityOrExample);
-        conditionStmt.appendWhereClause(platform, metadata, sql);
+        List<Restriction> restrictions = conditionStmt.collectRestrictions(metadata);
+        if (restrictions.isEmpty()) {
+          throw new InvalidDataAccessApiUsageException(
+                  "Deleting by example requires a WHERE clause; use deleteAll(Class) to delete all rows explicitly");
+        }
+        Restrictions.append(platform, restrictions, sql);
       }
 
       if (stmtLogger.isDebugEnabled()) {

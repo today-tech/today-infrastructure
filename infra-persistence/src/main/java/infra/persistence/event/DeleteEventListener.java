@@ -53,8 +53,8 @@ public interface DeleteEventListener<T> extends EntityEventListener<T> {
    * Invoked before an entity of the observed type is deleted, before the delete
    * statement is built and executed.
    *
-   * @param entity the entity to be deleted, or {@code null} if the entity was
-   * deleted by id and no instance is available
+   * @param entity the entity to be deleted, or {@code null} when deleting by ID
+   * without an instance or deleting all rows
    * @param id the id of the entity to be deleted, or {@code null} if not available
    * (e.g. when deleting by example)
    * @param metadata the entity metadata; must not be {@code null}
@@ -65,8 +65,8 @@ public interface DeleteEventListener<T> extends EntityEventListener<T> {
   /**
    * Invoked after an entity of the observed type was successfully deleted.
    *
-   * @param entity the deleted entity, or {@code null} if the entity was deleted by
-   * id and no instance was available
+   * @param entity the deleted entity, or {@code null} when deleting by ID
+   * without an instance or deleting all rows
    * @param id the id of the deleted entity, or {@code null} if not available (e.g.
    * when deleting by example)
    * @param metadata the entity metadata; must not be {@code null}
@@ -82,8 +82,8 @@ public interface DeleteEventListener<T> extends EntityEventListener<T> {
    * before the exception is propagated to the caller. Failure listener exceptions
    * are suppressed on the original failure.
    *
-   * @param entity the entity that failed to be deleted, or {@code null} if the
-   * entity was deleted by id and no instance is available
+   * @param entity the entity that failed to be deleted, or {@code null} when
+   * deleting by ID without an instance or deleting all rows
    * @param context the failure snapshot, including operation ID, phase and original
    * exception; does not imply rollback or absence of database changes
    */
