@@ -64,13 +64,11 @@ import infra.persistence.LockOptions;
 import infra.persistence.LockOptionsSource;
 import infra.persistence.LockWait;
 import infra.persistence.NewEntityIndicator;
-import infra.persistence.Order;
 import infra.persistence.Page;
 import infra.persistence.Pageable;
 import infra.persistence.PropertyUpdateStrategy;
 import infra.persistence.Scroll;
 import infra.persistence.ScrollPageable;
-import infra.persistence.ScrollPosition;
 import infra.persistence.Slice;
 import infra.persistence.UpdateStrategySource;
 import infra.persistence.VersionIncrementStrategy;
@@ -91,7 +89,6 @@ import infra.persistence.query.QueryCondition;
 import infra.persistence.query.QueryStatement;
 import infra.persistence.query.QueryStatement.RenderContext;
 import infra.persistence.sql.Insert;
-import infra.persistence.sql.OrderSpec;
 import infra.persistence.sql.Restriction;
 import infra.persistence.sql.Restrictions;
 import infra.persistence.sql.SimpleSelect;
@@ -1313,53 +1310,19 @@ public class DefaultEntityManager implements EntityManager {
       condition = NoConditionsQuery.instance;
     }
 
-    int pageSize = pageable.pageSize();
     EntityMetadata metadata = entityMetadataFactory.getEntityMetadata(entityClass);
-    ScrollPosition examplePosition = condition.scrollPosition(metadata);
-    ScrollPosition position = pageable.position();
-    if (examplePosition != null) {
-      if (position != null) {
-        throw new IllegalArgumentException("Scroll position must be supplied by either the example or ScrollPageable, not both");
-      }
-      position = examplePosition;
-    }
-    OrderSpec orderSpec = condition.resolveOrderByClause(metadata);
-    KeysetOrder keysetOrder = KeysetOrder.resolve(metadata, orderSpec, position);
-    List<ScrollPosition.Entry> cursor = position == null || position.isInitial() ? null : position.cursor();
-    if (cursor != null) {
-      keysetOrder.validateCursor(cursor);
-    }
-
-    List<Restriction> restrictions = condition.collectRestrictions(metadata);
-    if (cursor != null) {
-      restrictions.add(keysetOrder.afterCursor());
-    }
-
-    SimpleSelect select = new SimpleSelect(metadata.getTableName(),
-            Arrays.asList(metadata.getColumnNames(true)), restrictions)
-            .limit(pageSize + 1);
-    keysetOrder.applyTo(select);
-    String statement = select.toStatementString(platform);
+    KeysetScrollPlan plan = KeysetScrollPlan.create(metadata, condition, pageable);
+    String statement = plan.render(platform);
     Connection con = DataSourceUtils.getConnection(dataSource);
     PreparedStatement stmt = null;
     try {
       stmt = prepareStatement(con, statement, false);
-      int index = condition.setParameter(metadata, stmt);
-      if (cursor != null) {
-        keysetOrder.bindCursor(stmt, index, cursor);
-      }
+      plan.bind(stmt);
       if (stmtLogger.isDebugEnabled()) {
         stmtLogger.logStatement(getDebugLogMessage(condition), statement);
       }
-      List<T> rows = new DefaultEntityIterator<T>(con, stmt, entityClass, metadata).list(pageSize + 1);
-      for (T row : rows) {
-        keysetOrder.validateRow(row);
-      }
-      boolean hasNext = rows.size() > pageSize;
-      if (hasNext) {
-        rows = rows.subList(0, pageSize);
-      }
-      return new ListScroll<>(rows, !hasNext, keysetOrder::positionFrom);
+      List<T> rows = new DefaultEntityIterator<T>(con, stmt, entityClass, metadata).list(plan.rowLimit());
+      return plan.window(rows);
     }
     catch (Throwable ex) {
       closeResource(con, stmt);
@@ -1880,151 +1843,6 @@ public class DefaultEntityManager implements EntityManager {
   }
 
   private record VersionSnapshot(Object entity, EntityMetadata metadata, Object oldVersion) {
-  }
-
-  private record KeysetSort(EntityProperty property, Order direction) {
-  }
-
-  private record KeysetOrder(List<KeysetSort> keys) {
-
-    static KeysetOrder resolve(EntityMetadata metadata, OrderSpec orderSpec, @Nullable ScrollPosition position) {
-      ArrayList<KeysetSort> keys = new ArrayList<>();
-      if (!orderSpec.isEmpty()) {
-        for (OrderSpec.Part part : orderSpec.parts()) {
-          if (!(part instanceof OrderSpec.Item item)) {
-            throw new IllegalArgumentException("Keyset pagination requires mapped sort columns, not raw SQL fragments");
-          }
-          EntityProperty property = metadata.findProperty(item.column());
-          if (property == null) {
-            throw new IllegalArgumentException("Unknown keyset sort property: " + item.column());
-          }
-          for (KeysetSort key : keys) {
-            if (key.property() == property) {
-              throw new IllegalArgumentException("Duplicate keyset sort property: " + item.column());
-            }
-          }
-          keys.add(new KeysetSort(property, item.direction()));
-        }
-      }
-      else if (position != null) {
-        for (ScrollPosition.Entry entry : position.cursor()) {
-          EntityProperty property = metadata.findProperty(entry.property());
-          if (property == null) {
-            throw new IllegalArgumentException("Unknown keyset sort property: " + entry.property());
-          }
-          for (KeysetSort key : keys) {
-            if (key.property() == property) {
-              throw new IllegalArgumentException("Duplicate keyset sort property: " + entry.property());
-            }
-          }
-          keys.add(new KeysetSort(property, entry.direction()));
-        }
-      }
-      EntityProperty idProperty = metadata.findIdProperty();
-      if (idProperty != null && keys.stream().noneMatch(key -> key.property() == idProperty)) {
-        keys.add(new KeysetSort(idProperty, keys.isEmpty() ? Order.ASC : keys.get(keys.size() - 1).direction()));
-      }
-      if (keys.isEmpty()) {
-        throw new IllegalArgumentException("Keyset pagination requires an entity ID or explicit unique ordering");
-      }
-      return new KeysetOrder(Collections.unmodifiableList(keys));
-    }
-
-    void validateCursor(List<ScrollPosition.Entry> cursor) {
-      if (cursor.size() != keys.size()) {
-        throw new IllegalArgumentException("Scroll position does not match the query ordering: cursor must contain every keyset sort property");
-      }
-      for (int i = 0; i < keys.size(); i++) {
-        KeysetSort key = keys.get(i);
-        ScrollPosition.Entry entry = cursor.get(i);
-        if (!key.property().getName().equals(entry.property())) {
-          throw new IllegalArgumentException("Scroll position does not match the query ordering: expected keyset property '%s' at index %d, but got '%s'"
-                  .formatted(key.property().getName(), i, entry.property()));
-        }
-        if (key.direction() != entry.direction()) {
-          throw new IllegalArgumentException("Scroll position does not match the query ordering: expected keyset direction '%s' for property '%s', but got '%s'"
-                  .formatted(key.direction(), key.property().getName(), entry.direction()));
-        }
-      }
-    }
-
-    Restriction afterCursor() {
-      Restriction comparison = null;
-      for (int i = keys.size() - 1; i >= 0; i--) {
-        KeysetSort key = keys.get(i);
-        var column = key.property().getColumnName();
-        Restriction next = key.direction() == Order.ASC
-                ? Restrictions.greaterThan(column) : Restrictions.lessThan(column);
-        comparison = comparison == null ? next : Restrictions.or(next, Restrictions.and(Restrictions.equal(column), comparison));
-      }
-      return comparison;
-    }
-
-    void applyTo(SimpleSelect select) {
-      for (KeysetSort key : keys) {
-        select.orderBy().orderBy(key.property().getColumnName(), key.direction());
-      }
-    }
-
-    void bindCursor(PreparedStatement stmt, int index, List<ScrollPosition.Entry> cursor) throws SQLException {
-      for (int i = 0; i < keys.size(); i++) {
-        EntityProperty property = keys.get(i).property();
-        Object value = cursor.get(i).value();
-        property.setParameter(stmt, index++, value);
-        if (i < keys.size() - 1) {
-          property.setParameter(stmt, index++, value);
-        }
-      }
-    }
-
-    void validateRow(Object row) {
-      for (KeysetSort key : keys) {
-        if (key.property().getValue(row) == null) {
-          throw new IllegalArgumentException("Keyset columns must not contain null values");
-        }
-      }
-    }
-
-    ScrollPosition positionFrom(Object row) {
-      ArrayList<ScrollPosition.Entry> cursor = new ArrayList<>(keys.size());
-      for (KeysetSort key : this.keys) {
-        Object value = key.property().getValue(row);
-        cursor.add(new ScrollPosition.Entry(key.property().getName(), value, key.direction()));
-      }
-      return ScrollPosition.keyset(cursor);
-    }
-
-  }
-
-  private static final class ListScroll<T> implements Scroll<T> {
-
-    private final List<T> rows;
-
-    private final boolean last;
-
-    private final Function<T, ScrollPosition> positionExtractor;
-
-    private ListScroll(List<T> rows, boolean last, Function<T, ScrollPosition> positionExtractor) {
-      this.rows = rows;
-      this.last = last;
-      this.positionExtractor = positionExtractor;
-    }
-
-    @Override
-    public List<T> rows() {
-      return rows;
-    }
-
-    @Override
-    public ScrollPosition positionAt(int index) {
-      return positionExtractor.apply(rows.get(index));
-    }
-
-    @Override
-    public boolean isLast() {
-      return last;
-    }
-
   }
 
 }
