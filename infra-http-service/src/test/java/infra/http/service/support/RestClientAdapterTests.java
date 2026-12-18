@@ -211,6 +211,24 @@ class RestClientAdapterTests {
     assertThat(request.getHeader("Cookie")).isEqualTo("firstCookie=test1; secondCookie=test2");
   }
 
+  @Test
+  void putWithCookiesAndDefaultCookie() throws Exception {
+    prepareResponse(response -> response.setResponseCode(200));
+
+    RestClient restClient = RestClient.builder()
+            .baseURI(this.anotherServer.url("/").toString())
+            .defaultCookie("defaultCookie", "test0")
+            .build();
+    RestClientAdapter adapter = RestClientAdapter.create(restClient);
+    Service service = HttpServiceProxyFactory.forAdapter(adapter).build().createClient(Service.class);
+
+    service.putWithCookies("test1", "test2");
+
+    RecordedRequest request = this.anotherServer.takeRequest();
+    assertThat(request.getHeader("Cookie"))
+            .isEqualTo("defaultCookie=test0; firstCookie=test1; secondCookie=test2");
+  }
+
   @ParameterizedAdapterTest
   void putWithSameNameCookies(MockWebServer server, Service service) throws Exception {
     service.putWithSameNameCookies("test1", "test2");
