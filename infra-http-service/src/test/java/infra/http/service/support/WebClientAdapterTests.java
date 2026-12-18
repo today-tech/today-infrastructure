@@ -18,6 +18,8 @@
 
 package infra.http.service.support;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +30,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -268,6 +271,20 @@ class WebClientAdapterTests {
     return anotherServer;
   }
 
+  @Test
+  void postPublisherBodyWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).postPublisherBody(Mono.just(List.of(new Cat("Tom")))).block(Duration.ofSeconds(5));
+    assertThat(this.server.takeRequest().getBody().readUtf8()).isEqualTo("[{\"@type\":\"cat\",\"name\":\"Tom\"}]");
+  }
+
+  @Test
+  void postPublisherPartWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).postPublisherPart(Mono.just(List.of(new Cat("Tom")))).block(Duration.ofSeconds(5));
+    assertThat(this.server.takeRequest().getBody().readUtf8()).contains("[{\"@type\":\"cat\",\"name\":\"Tom\"}]");
+  }
+
   private Service initService() {
     WebClient webClient = WebClient.create(this.server.url("/").toString());
     return initService(webClient, Service.class);
@@ -344,6 +361,26 @@ class WebClientAdapterTests {
   }
 
   private interface PersonClient extends BaseClient<Person> {
+  }
+
+  @JsonTypeInfo(use = JsonTypeInfo.Id.NAME)
+  @JsonSubTypes(@JsonSubTypes.Type(value = Cat.class, name = "cat"))
+  interface Animal {
+  }
+
+  record Cat(String name) implements Animal {
+  }
+
+  private interface GenericClient<T> {
+
+    @PostExchange("/animals")
+    Mono<Void> postPublisherBody(@RequestBody Mono<List<T>> body);
+
+    @PostExchange("/animals")
+    Mono<Void> postPublisherPart(@RequestPart("animals") Mono<List<T>> animals);
+  }
+
+  private interface AnimalClient extends GenericClient<Animal> {
   }
 
 }

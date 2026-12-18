@@ -20,6 +20,9 @@ package infra.http.service.invoker;
 
 import org.jspecify.annotations.Nullable;
 
+import java.lang.reflect.Type;
+
+import infra.core.GenericTypeResolver;
 import infra.core.MethodParameter;
 import infra.core.ParameterizedTypeReference;
 import infra.core.ReactiveAdapter;
@@ -89,8 +92,13 @@ public class RequestBodyArgumentResolver implements HttpServiceArgumentResolver 
     return true;
   }
 
-  private static ParameterizedTypeReference<Object> asParameterizedTypeRef(MethodParameter nestedParam) {
-    return ParameterizedTypeReference.forType(nestedParam.getNestedGenericParameterType());
+  /**
+   * Resolve the generic type of the parameter against its containing class,
+   * for example, a type variable declared by a generic super-interface.
+   */
+  private static ParameterizedTypeReference<Object> asParameterizedTypeRef(MethodParameter parameter) {
+    Type type = GenericTypeResolver.resolveType(parameter.getNestedGenericParameterType(), parameter.getContainingClass());
+    return ParameterizedTypeReference.forType(type);
   }
 
 }

@@ -22,8 +22,10 @@ import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.nio.file.Files;
 
+import infra.core.GenericTypeResolver;
 import infra.core.MethodParameter;
 import infra.core.ParameterizedTypeReference;
 import infra.core.ReactiveAdapter;
@@ -112,7 +114,8 @@ public class RequestPartArgumentResolver extends AbstractNamedValueArgumentResol
   }
 
   private static ParameterizedTypeReference<Object> asParameterizedTypeRef(MethodParameter nestedParam) {
-    return ParameterizedTypeReference.forType(nestedParam.getNestedGenericParameterType());
+    Type type = GenericTypeResolver.resolveType(nestedParam.getNestedGenericParameterType(), nestedParam.getContainingClass());
+    return ParameterizedTypeReference.forType(type);
   }
 
   private static Object toHttpEntity(String name, Resource part) {

@@ -50,6 +50,15 @@ class UrlArgumentResolverTests {
   }
 
   @Test
+  void urlWithGenericType() {
+    URI dynamicUrl = URI.create("dynamic-path");
+    HttpServiceProxyFactory.forAdapter(this.client).build().createClient(UriService.class).execute(dynamicUrl);
+
+    assertThat(getRequestValues().getURI()).isEqualTo(dynamicUrl);
+    assertThat(getRequestValues().getUriTemplate()).isEqualTo("/path");
+  }
+
+  @Test
   void notUrl() {
     assertThatIllegalStateException()
             .isThrownBy(() -> this.service.executeNotUri("test"))
@@ -78,6 +87,15 @@ class UrlArgumentResolverTests {
 
     @GetExchange
     void executeNotUri(String other);
+  }
+
+  private interface GenericService<U> {
+
+    @GetExchange("/path")
+    void execute(U uri);
+  }
+
+  private interface UriService extends GenericService<URI> {
   }
 
 }

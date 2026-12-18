@@ -57,10 +57,7 @@ class NamedValueArgumentResolverTests {
 
   private final TestNamedValueArgumentResolver argumentResolver = new TestNamedValueArgumentResolver();
 
-  private final Service service = HttpServiceProxyFactory.forAdapter(this.client)
-          .customArgumentResolver(this.argumentResolver)
-          .build()
-          .createClient(Service.class);
+  private final Service service = initClient(Service.class);
 
   @Test
   void stringTestValue() {
@@ -126,6 +123,18 @@ class NamedValueArgumentResolverTests {
   void arrayWithDateTimeFormat() {
     this.service.executeArrayWithDateTimeFormat(LocalDate.of(2026, 12, 16), LocalDate.of(2026, 12, 17));
     assertTestValue("testValues", "16.12.2026", "17.12.2026");
+  }
+
+  @Test
+  void genericTestValue() {
+    initClient(IntegerService.class).executeGeneric(7);
+    assertTestValue("testValue", "007");
+  }
+
+  @Test
+  void genericListTestValue() {
+    initClient(IntegerService.class).executeGenericList(List.of(7, 8));
+    assertTestValue("testValues", "007", "008");
   }
 
   @Test
@@ -206,6 +215,13 @@ class NamedValueArgumentResolverTests {
     assertTestValue("value", "test");
   }
 
+  private <S> S initClient(Class<S> serviceType) {
+    return HttpServiceProxyFactory.forAdapter(this.client)
+            .customArgumentResolver(this.argumentResolver)
+            .build()
+            .createClient(serviceType);
+  }
+
   private void assertTestValue(String key, String... values) {
     List<String> actualValues = this.argumentResolver.getTestValues().get(key);
     if (ObjectUtils.isEmpty(values)) {
@@ -273,6 +289,18 @@ class NamedValueArgumentResolverTests {
     @GetExchange
     void executeMapWithOptionalValue(@TestValue Map<String, Optional<String>> values);
 
+  }
+
+  private interface GenericService<V> {
+
+    @GetExchange
+    void executeGeneric(@TestValue @NumberFormat(pattern = "000") V testValue);
+
+    @GetExchange
+    void executeGenericList(@TestValue @NumberFormat(pattern = "000") List<V> testValues);
+  }
+
+  private interface IntegerService extends GenericService<Integer> {
   }
 
   private static class TestNamedValueArgumentResolver extends AbstractNamedValueArgumentResolver {
