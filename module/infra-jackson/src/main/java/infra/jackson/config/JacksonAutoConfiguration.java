@@ -176,8 +176,8 @@ public final class JacksonAutoConfiguration {
 
     @Component
     static StandardJsonMapperBuilderCustomizer standardJsonMapperBuilderCustomizer(JacksonProperties properties,
-            @NonOrdered List<JacksonModule> modules, HandlerInstantiator handlerInstantiator) {
-      return new StandardJsonMapperBuilderCustomizer(properties, modules, handlerInstantiator);
+            @NonOrdered List<JacksonModule> modules, HandlerInstantiator handlerInstantiator, ApplicationContext context) {
+      return new StandardJsonMapperBuilderCustomizer(properties, modules, handlerInstantiator, context);
     }
 
     static final class StandardJsonFactoryBuilderCustomizer extends AbstractFactoryBuilderCustomizer<JsonFactoryBuilder>
@@ -198,8 +198,8 @@ public final class JacksonAutoConfiguration {
             extends AbstractMapperBuilderCustomizer<JsonMapper.Builder> implements JsonMapperBuilderCustomizer {
 
       StandardJsonMapperBuilderCustomizer(JacksonProperties jacksonProperties,
-              Collection<JacksonModule> modules, HandlerInstantiator handlerInstantiator) {
-        super(jacksonProperties, modules, handlerInstantiator);
+              Collection<JacksonModule> modules, HandlerInstantiator handlerInstantiator, ApplicationContext context) {
+        super(jacksonProperties, modules, handlerInstantiator, context);
       }
 
       @Override
@@ -272,8 +272,8 @@ public final class JacksonAutoConfiguration {
     @Component
     static StandardCborMapperBuilderCustomizer standardCborMapperBuilderCustomizer(
             JacksonProperties properties, @NonOrdered List<JacksonModule> modules,
-            JacksonCborProperties cborProperties, HandlerInstantiator handlerInstantiator) {
-      return new StandardCborMapperBuilderCustomizer(properties, modules, cborProperties, handlerInstantiator);
+            JacksonCborProperties cborProperties, HandlerInstantiator handlerInstantiator, ApplicationContext context) {
+      return new StandardCborMapperBuilderCustomizer(properties, modules, cborProperties, handlerInstantiator, context);
     }
 
     static final class StandardCborFactoryBuilderCustomizer extends AbstractFactoryBuilderCustomizer<CBORFactoryBuilder>
@@ -296,8 +296,8 @@ public final class JacksonAutoConfiguration {
       private final JacksonCborProperties cborProperties;
 
       StandardCborMapperBuilderCustomizer(JacksonProperties properties, Collection<JacksonModule> modules,
-              JacksonCborProperties cborProperties, HandlerInstantiator handlerInstantiator) {
-        super(properties, modules, handlerInstantiator);
+              JacksonCborProperties cborProperties, HandlerInstantiator handlerInstantiator, ApplicationContext context) {
+        super(properties, modules, handlerInstantiator, context);
         this.cborProperties = cborProperties;
       }
 
@@ -351,8 +351,8 @@ public final class JacksonAutoConfiguration {
     @Component
     static StandardXmlMapperBuilderCustomizer standardXmlMapperBuilderCustomizer(
             JacksonProperties properties, @NonOrdered List<JacksonModule> modules,
-            JacksonXmlProperties xmlProperties, HandlerInstantiator handlerInstantiator) {
-      return new StandardXmlMapperBuilderCustomizer(properties, modules, xmlProperties, handlerInstantiator);
+            JacksonXmlProperties xmlProperties, HandlerInstantiator handlerInstantiator, ApplicationContext context) {
+      return new StandardXmlMapperBuilderCustomizer(properties, modules, xmlProperties, handlerInstantiator, context);
     }
 
     @Configuration(proxyBeanMethods = false)
@@ -395,8 +395,8 @@ public final class JacksonAutoConfiguration {
       private final JacksonXmlProperties xmlProperties;
 
       StandardXmlMapperBuilderCustomizer(JacksonProperties properties, Collection<JacksonModule> modules,
-              JacksonXmlProperties xmlProperties, HandlerInstantiator handlerInstantiator) {
-        super(properties, modules, handlerInstantiator);
+              JacksonXmlProperties xmlProperties, HandlerInstantiator handlerInstantiator, ApplicationContext context) {
+        super(properties, modules, handlerInstantiator, context);
         this.xmlProperties = xmlProperties;
       }
 
@@ -457,10 +457,15 @@ public final class JacksonAutoConfiguration {
 
     private final HandlerInstantiator handlerInstantiator;
 
-    AbstractMapperBuilderCustomizer(JacksonProperties properties, Collection<JacksonModule> modules, HandlerInstantiator handlerInstantiator) {
+    private final ClassLoader classLoader;
+
+    AbstractMapperBuilderCustomizer(JacksonProperties properties, Collection<JacksonModule> modules,
+            HandlerInstantiator handlerInstantiator, ApplicationContext context) {
       this.properties = properties;
       this.modules = modules;
       this.handlerInstantiator = handlerInstantiator;
+      ClassLoader classLoader = context.getClassLoader();
+      this.classLoader = classLoader != null ? classLoader : getClass().getClassLoader();
     }
 
     @Override
@@ -470,7 +475,7 @@ public final class JacksonAutoConfiguration {
 
     protected void customize(B builder) {
       if (properties.findAndAddModules) {
-        builder.findAndAddModules(getClass().getClassLoader());
+        builder.findAndAddModules(this.classLoader);
       }
       Include propertyInclusion = properties.defaultPropertyInclusion;
       if (propertyInclusion != null) {
