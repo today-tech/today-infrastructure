@@ -24,7 +24,9 @@ import org.mockito.Mockito;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
+import infra.aop.support.AopUtils;
 import infra.test.context.assertj.AssertableApplicationContext;
 import infra.test.context.runner.ApplicationContextRunner;
 import infra.beans.factory.BeanFactoryUtils;
@@ -33,6 +35,7 @@ import infra.beans.factory.support.BeanDefinitionRegistry;
 import infra.context.annotation.Bean;
 import infra.context.annotation.Configuration;
 import infra.context.annotation.Primary;
+import infra.context.config.ConfigurationPropertiesAutoConfiguration;
 import infra.test.context.runner.AutoConfigurations;
 import infra.core.annotation.Order;
 import infra.test.util.ReflectionTestUtils;
@@ -56,6 +59,7 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.mock;
 
 /**
+ * @author Taha Berk Amca
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
  */
@@ -194,6 +198,20 @@ class ValidationAutoConfigurationTests {
   }
 
   @Test
+  void methodValidationReusesCglibProxyClassAcrossContexts() {
+    assertCglibProxyClassReused(this.contextRunner.withUserConfiguration(SampleService.class));
+  }
+
+  @Test
+  void methodValidationReusesCglibProxyClassWithConfigurationProperties() {
+    ApplicationContextRunner runner = this.contextRunner
+            .withConfiguration(AutoConfigurations.of(ConfigurationPropertiesAutoConfiguration.class))
+            .withUserConfiguration(SampleService.class);
+    runner.run(context -> assertThat(context).hasSingleBean(MethodValidationExcludeFilter.class));
+    assertCglibProxyClassReused(runner);
+  }
+
+  @Test
   void validationCanBeConfiguredToUseJdkProxy() {
     this.contextRunner.withUserConfiguration(AnotherSampleServiceConfiguration.class)
             .withPropertyValues("infra.aop.proxy-target-class=false").run((context) -> {
@@ -271,6 +289,20 @@ class ValidationAutoConfigurationTests {
               service.doSomething(42);
               assertThatExceptionOfType(MethodValidationException.class).isThrownBy(() -> service.doSomething(2));
             });
+  }
+
+  private void assertCglibProxyClassReused(ApplicationContextRunner runner) {
+    assertThat(getSampleServiceProxyClass(runner)).isSameAs(getSampleServiceProxyClass(runner));
+  }
+
+  private Class<?> getSampleServiceProxyClass(ApplicationContextRunner runner) {
+    AtomicReference<Class<?>> proxyClass = new AtomicReference<>();
+    runner.run(context -> {
+      SampleService bean = context.getBean(SampleService.class);
+      assertThat(AopUtils.isCglibProxy(bean)).isTrue();
+      proxyClass.set(bean.getClass());
+    });
+    return proxyClass.get();
   }
 
   private boolean isPrimaryBean(AssertableApplicationContext context, String beanName) {

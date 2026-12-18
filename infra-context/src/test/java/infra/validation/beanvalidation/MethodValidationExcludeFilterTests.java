@@ -20,8 +20,11 @@ package infra.validation.beanvalidation;
 
 import org.junit.jupiter.api.Test;
 
+import java.lang.annotation.Inherited;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+
+import infra.core.annotation.MergedAnnotations.SearchStrategy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,6 +46,32 @@ class MethodValidationExcludeFilterTests {
     assertThat(filter.isExcluded(Plain.class)).isFalse();
   }
 
+  @Test
+  void byAnnotationWhenSuperclassIsAnnotatedWithInheritedAnnotationExcludes() {
+    MethodValidationExcludeFilter filter = MethodValidationExcludeFilter.byAnnotation(Indicator.class);
+    assertThat(filter.isExcluded(AnnotatedSuperClass.class)).isTrue();
+  }
+
+  @Test
+  void byAnnotationWithDirectSearchStrategyWhenSuperclassIsAnnotatedWithInheritedAnnotationIncludes() {
+    MethodValidationExcludeFilter filter = MethodValidationExcludeFilter.byAnnotation(Indicator.class, SearchStrategy.DIRECT);
+    assertThat(filter.isExcluded(AnnotatedSuperClass.class)).isFalse();
+  }
+
+  @Test
+  void byAnnotationWithSameArgumentsReturnsEqualFilters() {
+    MethodValidationExcludeFilter filter = MethodValidationExcludeFilter.byAnnotation(Indicator.class);
+    MethodValidationExcludeFilter other = MethodValidationExcludeFilter.byAnnotation(Indicator.class);
+    assertThat(filter).isEqualTo(other).hasSameHashCodeAs(other).hasToString(other.toString());
+  }
+
+  @Test
+  void byAnnotationWithDifferentSearchStrategyReturnsDifferentFilters() {
+    MethodValidationExcludeFilter filter = MethodValidationExcludeFilter.byAnnotation(Indicator.class);
+    MethodValidationExcludeFilter other = MethodValidationExcludeFilter.byAnnotation(Indicator.class, SearchStrategy.DIRECT);
+    assertThat(filter).isNotEqualTo(other).doesNotHaveToString(other.toString());
+  }
+
   static class Plain {
 
   }
@@ -52,8 +81,13 @@ class MethodValidationExcludeFilterTests {
 
   }
 
+  @Inherited
   @Retention(RetentionPolicy.RUNTIME)
   @interface Indicator {
+
+  }
+
+  static class AnnotatedSuperClass extends Annotated {
 
   }
 

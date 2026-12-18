@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.stream.Stream;
 
+import infra.aop.ClassFilter;
+import infra.aop.Pointcut;
 import infra.aop.support.ComposablePointcut;
 import infra.aop.support.DefaultPointcutAdvisor;
 
@@ -31,6 +33,7 @@ import infra.aop.support.DefaultPointcutAdvisor;
  * {@link MethodValidationExcludeFilter exclusion filters}.
  *
  * @author Andy Wilkinson
+ * @author Taha Berk Amca
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
  */
@@ -48,8 +51,8 @@ public class FilteredMethodValidationPostProcessor extends MethodValidationPostP
    *
    * @param excludeFilters filters to apply
    */
-  public FilteredMethodValidationPostProcessor(Stream<MethodValidationExcludeFilter> excludeFilters) {
-    this.excludeFilters = excludeFilters.toList();
+  public FilteredMethodValidationPostProcessor(Stream<? extends MethodValidationExcludeFilter> excludeFilters) {
+    this.excludeFilters = excludeFilters.map(MethodValidationExcludeFilter.class::cast).toList();
   }
 
   /**
@@ -59,7 +62,7 @@ public class FilteredMethodValidationPostProcessor extends MethodValidationPostP
    *
    * @param excludeFilters filters to apply
    */
-  public FilteredMethodValidationPostProcessor(Collection<MethodValidationExcludeFilter> excludeFilters) {
+  public FilteredMethodValidationPostProcessor(Collection<? extends MethodValidationExcludeFilter> excludeFilters) {
     this.excludeFilters = new ArrayList<>(excludeFilters);
   }
 
@@ -67,18 +70,24 @@ public class FilteredMethodValidationPostProcessor extends MethodValidationPostP
   public void afterPropertiesSet() {
     super.afterPropertiesSet();
     if (advisor instanceof DefaultPointcutAdvisor advisor) {
-      advisor.setPointcut(new ComposablePointcut(advisor.getPointcut())
-              .intersection(this::isIncluded));
+      Pointcut pointcut = advisor.getPointcut();
+      advisor.setPointcut(new ComposablePointcut(pointcut.getClassFilter(), pointcut.getMethodMatcher())
+              .intersection(new MethodValidationClassFilter(this.excludeFilters)));
     }
   }
 
-  private boolean isIncluded(Class<?> candidate) {
-    for (MethodValidationExcludeFilter exclusionFilter : this.excludeFilters) {
-      if (exclusionFilter.isExcluded(candidate)) {
-        return false;
+  private record MethodValidationClassFilter(Collection<MethodValidationExcludeFilter> excludeFilters) implements ClassFilter {
+
+    @Override
+    public boolean matches(Class<?> candidate) {
+      for (MethodValidationExcludeFilter exclusionFilter : this.excludeFilters) {
+        if (exclusionFilter.isExcluded(candidate)) {
+          return false;
+        }
       }
+      return true;
     }
-    return true;
+
   }
 
 }
