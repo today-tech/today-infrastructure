@@ -37,6 +37,7 @@ import infra.util.MultiValueMap;
 import infra.http.uri.UriComponentsBuilder.ParserType;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 /**
@@ -374,6 +375,36 @@ class UriComponentsBuilderTests {
   void fromHttpUrlInvalidIPv6Host(ParserType parserType) {
     assertThatIllegalArgumentException().isThrownBy(() ->
             UriComponentsBuilder.forURIString("http://[1abc:2abc:3abc::5ABC:6abc:8080/resource", parserType));
+  }
+
+  @ParameterizedTest
+  @EnumSource
+  void forURIStringWithColonsInUserInfo(ParserType parserType) {
+    String userInfo = "foo:bar:baz";
+    UriComponents result = UriComponentsBuilder.forURIString("https://" + userInfo + "@example.com/", parserType).build();
+    assertThat(result.getUserInfo()).isEqualTo(userInfo);
+    assertThat(result.getHost()).isEqualTo("example.com");
+    assertThat(result.getPort()).isEqualTo(-1);
+
+    String userInfoStartingWithDigits = "foo:123:baz";
+    result = UriComponentsBuilder.forURIString("https://" + userInfoStartingWithDigits + "@example.com/", parserType).build();
+    assertThat(result.getUserInfo()).isEqualTo(userInfoStartingWithDigits);
+    assertThat(result.getHost()).isEqualTo("example.com");
+    assertThat(result.getPort()).isEqualTo(-1);
+
+    result = UriComponentsBuilder.forURIString("https://" + userInfo + "@example.com:8080/", parserType).build();
+    assertThat(result.getUserInfo()).isEqualTo(userInfo);
+    assertThat(result.getHost()).isEqualTo("example.com");
+    assertThat(result.getPort()).isEqualTo(8080);
+  }
+
+  @ParameterizedTest
+  @EnumSource
+  void forURIStringWithColonsButNoUserInfo(ParserType parserType) {
+    assertThatExceptionOfType(InvalidUrlException.class).isThrownBy(() ->
+            UriComponentsBuilder.forURIString("https://foo:bar:baz", parserType));
+    assertThatExceptionOfType(InvalidUrlException.class).isThrownBy(() ->
+            UriComponentsBuilder.forURIString("https://foo:123:456/path", parserType));
   }
 
   @ParameterizedTest

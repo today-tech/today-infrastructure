@@ -160,7 +160,11 @@ abstract class RfcUriParser {
       public void handleNext(InternalParser parser, char c, int i) {
         switch (c) {
           case '/' -> parser.captureHost().advanceTo(PATH, i);
-          case ':' -> parser.captureHostIfNotEmpty().advanceTo(PORT, i + 1);
+          case ':' -> {
+            if (!parser.inPassword) {
+              parser.captureHostIfNotEmpty().advanceTo(PORT, i + 1);
+            }
+          }
           case '?' -> parser.captureHostIfNotEmpty().advanceTo(QUERY, i + 1);
           case '#' -> parser.captureHostIfNotEmpty().advanceTo(FRAGMENT, i + 1);
           case '@' -> parser.captureUser().componentIndex(i + 1);
@@ -227,6 +231,11 @@ abstract class RfcUriParser {
         }
         else if (c == '?' || c == '#') {
           parser.capturePort().advanceTo((c == '?' ? QUERY : FRAGMENT), i + 1);
+        }
+        else if (c == ':') {
+          // Another ':' likely belongs to a password, not a port.
+          verify(!parser.hasUser(), parser, "Bad authority");
+          parser.switchPortForPassword().advanceTo(HOST);
         }
         else if (!Character.isDigit(c)) {
           if (parser.processCurlyBrackets(c)) {
