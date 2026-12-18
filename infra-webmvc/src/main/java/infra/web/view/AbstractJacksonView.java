@@ -35,6 +35,7 @@ import infra.http.HttpHeaders;
 import infra.http.converter.AbstractJacksonHttpMessageConverter;
 import infra.util.Assert;
 import infra.web.ServerHttpExchange;
+import tools.jackson.core.JacksonException;
 import tools.jackson.core.JsonEncoding;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.JacksonModule;
@@ -202,6 +203,13 @@ public abstract class AbstractJacksonView extends AbstractView {
 
       writeSuffix(generator, object);
       generator.flush();
+    }
+    catch (JacksonException ex) {
+      // I/O error wrapped by Jackson, as a DatabindException if within a serializer
+      if (ex.getCause() instanceof IOException ioEx) {
+        throw ioEx;
+      }
+      throw ex;
     }
   }
 

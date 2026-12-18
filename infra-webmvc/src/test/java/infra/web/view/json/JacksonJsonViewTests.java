@@ -27,6 +27,8 @@ import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ContextFactory;
 import org.mozilla.javascript.ScriptableObject;
 
+import java.io.IOException;
+import java.io.OutputStream;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -60,6 +62,7 @@ import tools.jackson.databind.ser.std.SimpleBeanPropertyFilter;
 import tools.jackson.databind.ser.std.SimpleFilterProvider;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIOException;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -330,6 +333,41 @@ class JacksonJsonViewTests {
     assertThat(content).contains("\"property1\":\"value\"");
     assertThat(content).doesNotContain("\"property2\":\"value\"");
     assertThat(content).doesNotContain(FilterProvider.class.getName());
+  }
+
+  @Test
+  void renderWithIOExceptionOnFlush() {
+    IOException ioException = new IOException("Broken pipe");
+    Map<String, Object> model = Map.of("foo", "bar");
+
+    assertThatIOException()
+            .isThrownBy(() -> view.render(model, failingExchange(ioException)))
+            .isSameAs(ioException);
+  }
+
+  @Test
+  void renderWithIOExceptionDuringSerialization() {
+    IOException ioException = new IOException("Broken pipe");
+    // Large enough for the generator to write to the stream within a serializer
+    Map<String, Object> model = Map.of("foo", "a".repeat(100_000));
+
+    assertThatIOException()
+            .isThrownBy(() -> view.render(model, failingExchange(ioException)))
+            .isSameAs(ioException);
+  }
+
+  private static MockServerHttpExchange failingExchange(IOException ex) {
+    return new MockServerHttpExchange(null, new MockRequest(), new MockResponse()) {
+      @Override
+      public OutputStream getOutputStream() {
+        return new OutputStream() {
+          @Override
+          public void write(int b) throws IOException {
+            throw ex;
+          }
+        };
+      }
+    };
   }
 
   private void validateResult() throws Exception {
