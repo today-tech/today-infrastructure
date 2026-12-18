@@ -20,7 +20,6 @@ package infra.validation.beanvalidation;
 
 import java.lang.annotation.Annotation;
 
-import infra.core.annotation.MergedAnnotations;
 import infra.core.annotation.MergedAnnotations.SearchStrategy;
 
 /**
@@ -44,7 +43,8 @@ public interface MethodValidationExcludeFilter {
 
   /**
    * Factory method to create a {@link MethodValidationExcludeFilter} that excludes
-   * classes by annotation.
+   * classes by annotation found using an {@link SearchStrategy#INHERITED_ANNOTATIONS
+   * inherited annotations search strategy}.
    *
    * @param annotationType the annotation to check
    * @return a {@link MethodValidationExcludeFilter} instance
@@ -55,7 +55,7 @@ public interface MethodValidationExcludeFilter {
 
   /**
    * Factory method to create a {@link MethodValidationExcludeFilter} that excludes
-   * classes by annotation.
+   * classes by annotation found using the given search strategy.
    *
    * @param annotationType the annotation to check
    * @param searchStrategy the annotation search strategy
@@ -63,7 +63,7 @@ public interface MethodValidationExcludeFilter {
    */
   static MethodValidationExcludeFilter byAnnotation(
           Class<? extends Annotation> annotationType, SearchStrategy searchStrategy) {
-    return type -> MergedAnnotations.from(type, searchStrategy).isPresent(annotationType);
+    return new AnnotationMethodValidationExcludeFilter(annotationType, searchStrategy);
   }
 
 }

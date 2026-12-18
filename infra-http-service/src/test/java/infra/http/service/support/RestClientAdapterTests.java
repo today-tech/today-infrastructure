@@ -18,6 +18,8 @@
 
 package infra.http.service.support;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,12 +35,15 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.net.URI;
 import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 import infra.core.io.Resource;
+import infra.format.annotation.NumberFormat;
 import infra.http.HttpStatus;
 import infra.http.MediaType;
 import infra.http.ResponseEntity;
@@ -211,6 +216,24 @@ class RestClientAdapterTests {
     assertThat(request.getHeader("Cookie")).isEqualTo("firstCookie=test1; secondCookie=test2");
   }
 
+  @Test
+  void putWithCookiesAndDefaultCookie() throws Exception {
+    prepareResponse(response -> response.setResponseCode(200));
+
+    RestClient restClient = RestClient.builder()
+            .baseURI(this.anotherServer.url("/").toString())
+            .defaultCookie("defaultCookie", "test0")
+            .build();
+    RestClientAdapter adapter = RestClientAdapter.create(restClient);
+    Service service = HttpServiceProxyFactory.forAdapter(adapter).build().createClient(Service.class);
+
+    service.putWithCookies("test1", "test2");
+
+    RecordedRequest request = this.anotherServer.takeRequest();
+    assertThat(request.getHeader("Cookie"))
+            .isEqualTo("defaultCookie=test0; firstCookie=test1; secondCookie=test2");
+  }
+
   @ParameterizedAdapterTest
   void putWithSameNameCookies(MockWebServer server, Service service) throws Exception {
     service.putWithSameNameCookies("test1", "test2");
@@ -369,6 +392,55 @@ class RestClientAdapterTests {
     this.anotherServer.enqueue(f.apply(builder));
   }
 
+  @Test
+  void postBodyWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).postBody(new Cat("Tom"));
+    assertThat(this.anotherServer.takeRequest().getBody().readUtf8()).isEqualTo("{\"@type\":\"cat\",\"name\":\"Tom\"}");
+  }
+
+  @Test
+  void postListBodyWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).postListBody(List.of(new Cat("Tom")));
+    assertThat(this.anotherServer.takeRequest().getBody().readUtf8()).isEqualTo("[{\"@type\":\"cat\",\"name\":\"Tom\"}]");
+  }
+
+  @Test
+  void requestParamWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).findById(7);
+    assertThat(this.anotherServer.takeRequest().getPath()).isEqualTo("/animals?id=007");
+  }
+
+  @Test
+  void optionalRequestParamWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).findByOptionalId(Optional.of(7));
+    assertThat(this.anotherServer.takeRequest().getPath()).isEqualTo("/animals?id=007");
+  }
+
+  @Test
+  void listRequestParamWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).findByIdList(List.of(7, 8));
+    assertThat(this.anotherServer.takeRequest().getPath()).isEqualTo("/animals?ids=007&ids=008");
+  }
+
+  @Test
+  void mapRequestParamWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).findByIdMap(Map.of("id", 7));
+    assertThat(this.anotherServer.takeRequest().getPath()).isEqualTo("/animals?id=007");
+  }
+
+  @Test
+  void arrayRequestParamWithGenericType() throws Exception {
+    prepareResponse(r -> r.setResponseCode(200));
+    initService(AnimalClient.class).findByIdArray(7, 8);
+    assertThat(this.anotherServer.takeRequest().getPath()).isEqualTo("/animals?ids=007&ids=008");
+  }
+
   private <S> S initService(Class<S> serviceType) {
     String url = this.anotherServer.url("/").toString();
     RestClient restClient = RestClient.builder().baseURI(url).configureMessageConverters(builder -> {
@@ -451,5 +523,41 @@ class RestClientAdapterTests {
 
   private interface PersonClient extends BaseClient<Person> {
 
+  }
+
+  @JsonTypeInfo(use = JsonTypeInfo.Id.NAME)
+  @JsonSubTypes(@JsonSubTypes.Type(value = Cat.class, name = "cat"))
+  interface Animal {
+  }
+
+  record Cat(String name) implements Animal {
+  }
+
+  private interface GenericClient<T, ID extends Number> {
+
+    @PostExchange("/animals")
+    void postBody(@RequestBody T body);
+
+    @PostExchange("/animals")
+    void postListBody(@RequestBody List<T> body);
+
+    @GetExchange("/animals")
+    void findById(@RequestParam @NumberFormat(pattern = "000") ID id);
+
+    @GetExchange("/animals")
+    void findByOptionalId(@RequestParam("id") @NumberFormat(pattern = "000") Optional<ID> id);
+
+    @GetExchange("/animals")
+    void findByIdList(@RequestParam("ids") @NumberFormat(pattern = "000") List<ID> ids);
+
+    @GetExchange("/animals")
+    void findByIdMap(@RequestParam @NumberFormat(pattern = "000") Map<String, ID> params);
+
+    @GetExchange("/animals")
+    @SuppressWarnings("unchecked")
+    void findByIdArray(@RequestParam("ids") @NumberFormat(pattern = "000") ID... ids);
+  }
+
+  private interface AnimalClient extends GenericClient<Animal, Integer> {
   }
 }

@@ -21,8 +21,12 @@ package infra.web.resource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +35,7 @@ import java.util.Map;
 import infra.cache.Cache;
 import infra.cache.concurrent.ConcurrentMapCache;
 import infra.core.io.ClassPathResource;
+import infra.core.io.FileSystemResource;
 import infra.core.io.Resource;
 import infra.http.HttpHeaders;
 import infra.web.mock.MockServerHttpExchange;
@@ -140,6 +145,23 @@ public class EncodedResourceResolverTests {
     assertThat(resolved.getName()).isEqualTo(getResource(file).getName());
     boolean condition1 = resolved instanceof HttpResource;
     assertThat(condition1).isFalse();
+  }
+
+  @Test
+  void resolveWithServerPreferredCoding(@TempDir Path tempDir) throws IOException {
+    Files.writeString(tempDir.resolve("foo.js"), "plain");
+    Files.writeString(tempDir.resolve("foo.js.gz"), "gzip");
+    Files.writeString(tempDir.resolve("foo.js.br"), "brotli");
+    List<Resource> locations = List.of(new FileSystemResource(tempDir.toAbsolutePath() + "/"));
+    MockRequest request = new MockRequest();
+    request.addHeader("Accept-Encoding", "gzip, deflate, br, zstd");
+    MockServerHttpExchange exchange = new MockServerHttpExchange(null, request, null);
+    Resource actual = this.resolver.resolveResource(exchange, "foo.js", locations);
+
+    assertThat(actual.getContentAsString(StandardCharsets.UTF_8)).isEqualTo("brotli");
+    assertThat(actual).isInstanceOf(HttpResource.class);
+    HttpHeaders headers = ((HttpResource) actual).getResponseHeaders();
+    assertThat(headers.getFirst(HttpHeaders.CONTENT_ENCODING)).isEqualTo("br");
   }
 
   @Test

@@ -61,14 +61,14 @@ final class HttpServiceMethod {
           @Nullable StringValueResolver embeddedValueResolver, HttpRequestValues.Processor requestValuesProcessor) {
 
     this.method = method;
-    this.parameters = initMethodParameters(method);
+    this.parameters = initMethodParameters(method, serviceType);
     this.argumentResolvers = argumentResolvers;
     this.requestValuesProcessor = requestValuesProcessor;
     this.requestExecution = factory.createRequestExecution(serviceType, method);
     this.requestValuesInitializer = HttpRequestValuesInitializer.create(method, serviceType, embeddedValueResolver, factory);
   }
 
-  private static MethodParameter[] initMethodParameters(Method method) {
+  private static MethodParameter[] initMethodParameters(Method method, Class<?> serviceType) {
     int count = method.getParameterCount();
     if (count == 0) {
       return MethodParameter.EMPTY_ARRAY;
@@ -77,7 +77,7 @@ final class HttpServiceMethod {
     ParameterNameDiscoverer nameDiscoverer = ParameterNameDiscoverer.getSharedInstance();
     MethodParameter[] parameters = new MethodParameter[count];
     for (int i = 0; i < count; i++) {
-      parameters[i] = new SynthesizingMethodParameter(method, i);
+      parameters[i] = new SynthesizingMethodParameter(method, i).withContainingClass(serviceType);
       parameters[i].initParameterNameDiscovery(nameDiscoverer);
     }
     return parameters;

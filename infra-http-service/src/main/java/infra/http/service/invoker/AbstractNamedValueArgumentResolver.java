@@ -20,6 +20,9 @@ package infra.http.service.invoker;
 
 import org.jspecify.annotations.Nullable;
 
+import java.lang.reflect.GenericArrayType;
+import java.lang.reflect.Type;
+import java.lang.reflect.TypeVariable;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;
@@ -151,7 +154,7 @@ public abstract class AbstractNamedValueArgumentResolver implements HttpServiceA
 
     if (supportsMultiValues) {
       if (ObjectUtils.isArray(value)) {
-        value = Arrays.asList((Object[]) value);
+        value = Arrays.asList(ObjectUtils.toObjectArray(value));
       }
       if (value instanceof Collection<?> elements) {
         parameter = parameter.nested();
@@ -187,9 +190,16 @@ public abstract class AbstractNamedValueArgumentResolver implements HttpServiceA
     if (conversionService != null && !(value instanceof String)) {
       Object beforeValue = value;
       parameter = parameter.nestedIfOptional();
+      TypeDescriptor sourceType = new TypeDescriptor(parameter);
       Class<?> type = parameter.getNestedParameterType();
+      Type genericType = parameter.getNestedGenericParameterType();
+      if (type.isArray() || genericType instanceof TypeVariable<?> || genericType instanceof GenericArrayType) {
+        // Unlike MethodParameter#getNestedParameterType(), TypeDescriptor resolves the
+        // component type for a nested array parameter and type variables of a generic super-interface.
+        type = sourceType.getType();
+      }
       value = (type != Object.class && !type.isArray() ?
-              this.conversionService.convert(value, new TypeDescriptor(parameter), STRING_TARGET_TYPE) :
+              this.conversionService.convert(value, sourceType, STRING_TARGET_TYPE) :
               this.conversionService.convert(value, String.class));
       if (StringUtils.isBlank((String) value) && !required && beforeValue == null) {
         value = null;
