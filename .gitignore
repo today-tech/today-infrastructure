@@ -42,3 +42,5 @@ opencode.jsonc
 .claude
 
 package-lock.json
+
+src/docs/reviews

@@ -16,6 +16,8 @@
 
 package infra.web.server.netty;
 
+import org.jspecify.annotations.Nullable;
+
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.function.IntSupplier;
@@ -61,12 +63,20 @@ final class NettyWebServer implements WebServer, IntSupplier {
 
   private final ServerBootstrap serverBootstrap;
 
+  private final @Nullable HttpTrafficHandler httpTrafficHandler;
+
   private SocketAddress bindAddress;
 
   private volatile boolean shutdownComplete = false;
 
   NettyWebServer(EventLoopGroup parentGroup, EventLoopGroup childGroup, ServerBootstrap serverBootstrap,
           SocketAddress bindAddress, NettyServerProperties.Shutdown shutdownConfig, boolean sslEnabled, boolean http2Enabled) {
+    this(parentGroup, childGroup, serverBootstrap, bindAddress, shutdownConfig, sslEnabled, http2Enabled, null);
+  }
+
+  NettyWebServer(EventLoopGroup parentGroup, EventLoopGroup childGroup, ServerBootstrap serverBootstrap,
+          SocketAddress bindAddress, NettyServerProperties.Shutdown shutdownConfig, boolean sslEnabled, boolean http2Enabled,
+          @Nullable HttpTrafficHandler httpTrafficHandler) {
     this.serverBootstrap = serverBootstrap;
     this.shutdownConfig = shutdownConfig;
     this.bindAddress = bindAddress;
@@ -74,6 +84,7 @@ final class NettyWebServer implements WebServer, IntSupplier {
     this.childGroup = childGroup;
     this.sslEnabled = sslEnabled;
     this.http2Enabled = http2Enabled;
+    this.httpTrafficHandler = httpTrafficHandler;
   }
 
   @Override
@@ -114,9 +125,16 @@ final class NettyWebServer implements WebServer, IntSupplier {
   public void shutdownGracefully(GracefulShutdownCallback callback) {
     log.info("Commencing graceful shutdown. Waiting for active requests to complete");
     try {
+      long start = System.nanoTime();
       shutdown();
       childGroup.terminationFuture().sync();
       parentGroup.terminationFuture().sync();
+      long remaining = shutdownConfig.unit.toNanos(shutdownConfig.timeout) - (System.nanoTime() - start);
+      if (httpTrafficHandler != null && !httpTrafficHandler.awaitContinuations(remaining)) {
+        log.info("Graceful shutdown timed out waiting for MVC request completion");
+        callback.shutdownComplete(GracefulShutdownResult.REQUESTS_ACTIVE);
+        return;
+      }
       shutdownComplete = true;
       callback.shutdownComplete(GracefulShutdownResult.IDLE);
       log.info("Graceful shutdown complete");

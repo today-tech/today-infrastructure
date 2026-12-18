@@ -433,8 +433,11 @@ class PendingResponseFileTests {
   private Http1ServerHttpExchange createContext(Channel responseChannel) {
     NettyRequestConfig config = NettyRequestConfig.forBuilder(false)
             .multipartParser(mock()).sendErrorHandler(mock()).build();
+    ApplicationContext applicationContext = mock();
+    DispatcherHandler dispatcher = mock();
+    var handler = new HttpTrafficHandler(config, applicationContext, dispatcher, (exchange, task) -> task.run());
     return new Http1ServerHttpExchange(responseChannel, new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/"),
-            config, mock(ApplicationContext.class), mock(DispatcherHandler.class), mock(HttpTrafficHandler.class));
+            config, applicationContext, dispatcher, handler);
   }
 
   private static @Nullable Object pendingBody(NettyServerHttpExchange context) throws Exception {

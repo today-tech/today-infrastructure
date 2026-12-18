@@ -48,4 +48,20 @@ public interface HttpRequestExecutor {
    */
   void execute(ServerHttpExchange exchange, Runnable command) throws IOException;
 
+  /**
+   * Submit work for an exchange that has already been admitted, such as an
+   * async timeout or completion callback. Implementations must signal submission
+   * failure by throwing instead of dropping the command or writing a rejection
+   * response. Submission must not wait for capacity or for the task to finish.
+   * Override this method if {@link #execute} handles rejections itself.
+   *
+   * @param exchange the exchange
+   * @param command the continuation to execute
+   * @throws IOException if submission fails with an I/O error
+   * @throws java.util.concurrent.RejectedExecutionException if submission is rejected
+   */
+  default void executeContinuation(ServerHttpExchange exchange, Runnable command) throws IOException {
+    execute(exchange, command);
+  }
+
 }

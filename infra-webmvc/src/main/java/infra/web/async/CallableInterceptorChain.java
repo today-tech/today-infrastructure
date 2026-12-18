@@ -45,14 +45,26 @@ class CallableInterceptorChain {
   public int preProcessIndex = -1;
 
   @Nullable
-  private volatile Future<?> taskFuture;
+  private Future<?> taskFuture;
+
+  private boolean cancelled;
+
+  public synchronized boolean isCancelled() {
+    return this.cancelled;
+  }
 
   public CallableInterceptorChain(ArrayList<CallableProcessingInterceptor> interceptors) {
     this.interceptors = interceptors;
   }
 
   public void setTaskFuture(@Nullable Future<?> taskFuture) {
-    this.taskFuture = taskFuture;
+    synchronized(this) {
+      if (!cancelled) {
+        this.taskFuture = taskFuture;
+        return;
+      }
+    }
+    cancelFuture(taskFuture);
   }
 
   public void applyBeforeConcurrentHandling(ServerHttpExchange request, Callable<?> task) throws Exception {
@@ -109,7 +121,16 @@ class CallableInterceptorChain {
   }
 
   private void cancelTask() {
-    Future<?> future = this.taskFuture;
+    Future<?> future;
+    synchronized(this) {
+      this.cancelled = true;
+      future = this.taskFuture;
+      this.taskFuture = null;
+    }
+    cancelFuture(future);
+  }
+
+  private static void cancelFuture(@Nullable Future<?> future) {
     if (future != null) {
       try {
         future.cancel(true);

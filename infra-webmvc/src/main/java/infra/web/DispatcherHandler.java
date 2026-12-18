@@ -889,21 +889,16 @@ public class DispatcherHandler extends WebLifecycleManager {
       return;
     }
 
-    if (!requestCompletedActions.isEmpty()) {
-      for (RequestCompletedListener action : requestCompletedActions) {
-        try {
-          action.requestCompleted(exchange, notHandled);
-        }
-        catch (Throwable ex) {
-          log.warn("RequestCompletedListener failed", ex);
-          if (notHandled != null && ex != notHandled) {
-            notHandled.addSuppressed(ex);
-          }
-        }
-      }
+    var ashe = WebUtils.requireExchange(exchange, AbstractServerHttpExchange.class);
+    Throwable transportFailure = ashe.getTransportFailure();
+    if (transportFailure != null) {
+      ashe.completeAbortedRequest(transportFailure);
+      return;
     }
 
-    if (notHandled != null && !exchange.isCommitted()) {
+    notifyRequestCompleted(exchange, notHandled);
+
+    if (notHandled != null && !exchange.isCommitted() && ashe.getTransportFailure() == null) {
       try {
         var httpStatus = HttpStatusProvider.getStatusCode(notHandled);
         exchange.sendError(httpStatus.first, httpStatus.second);
@@ -917,8 +912,7 @@ public class DispatcherHandler extends WebLifecycleManager {
     }
 
     try {
-      WebUtils.requireExchange(exchange, AbstractServerHttpExchange.class)
-              .completeRequest(notHandled);
+      ashe.completeRequest(notHandled);
     }
     catch (Throwable ex) {
       if (notHandled == null) {
@@ -931,6 +925,20 @@ public class DispatcherHandler extends WebLifecycleManager {
 
     if (notHandled != null) {
       throw ExceptionUtils.sneakyThrow(notHandled);
+    }
+  }
+
+  void notifyRequestCompleted(ServerHttpExchange exchange, @Nullable Throwable failure) {
+    for (RequestCompletedListener action : requestCompletedActions) {
+      try {
+        action.requestCompleted(exchange, failure);
+      }
+      catch (Throwable ex) {
+        log.warn("RequestCompletedListener failed", ex);
+        if (failure != null && ex != failure) {
+          failure.addSuppressed(ex);
+        }
+      }
     }
   }
 

@@ -419,9 +419,12 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
     @Override
     protected Object writeToInternal(ServerHttpExchange request, Context context) throws Exception {
       DeferredResult<ServerResponse> deferredResult = new DeferredResult<>();
+      var subscriber = new DeferredResultSubscriber(request, context, deferredResult);
+      deferredResult.onTimeout(subscriber::cancel);
+      deferredResult.onCompletion(subscriber::cancel);
       request.asyncManager().startDeferredResultProcessing(deferredResult);
 
-      entity().subscribe(new DeferredResultSubscriber(request, context, deferredResult));
+      entity().subscribe(subscriber);
       return NONE_RETURN_VALUE;
     }
 
@@ -429,7 +432,9 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       private final Context context;
 
-      private @Nullable Subscription subscription;
+      private volatile @Nullable Subscription subscription;
+
+      private boolean stopped;
 
       private final ServerHttpExchange exchange;
 
@@ -444,8 +449,14 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       @Override
       public void onSubscribe(Subscription subscription) {
-        if (this.subscription == null) {
-          this.subscription = subscription;
+        boolean accepted;
+        synchronized(this) {
+          accepted = !stopped && this.subscription == null;
+          if (accepted) {
+            this.subscription = subscription;
+          }
+        }
+        if (accepted) {
           subscription.request(1);
         }
         else {
@@ -455,20 +466,24 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       @Override
       public void onNext(T t) {
-        Assert.state(this.subscription != null, "No subscription");
+        Subscription current = this.subscription;
+        if (current == null) {
+          return;
+        }
         try {
           tryWriteEntityWithMessageConverters(t, exchange, context);
           exchange.flush();
-          this.subscription.request(1);
+          current.request(1);
         }
         catch (Throwable ex) {
-          this.subscription.cancel();
+          cancel();
           this.deferredResult.setErrorResult(ex);
         }
       }
 
       @Override
       public void onError(Throwable t) {
+        stop();
         try {
           ServerResponse fallback = errorResponse(t, this.exchange);
           if (fallback != null) {
@@ -485,6 +500,7 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       @Override
       public void onComplete() {
+        stop();
         try {
           exchange.flush();
           this.deferredResult.setResult(null);
@@ -493,6 +509,20 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
           this.deferredResult.setErrorResult(ex);
         }
 
+      }
+
+      private synchronized @Nullable Subscription stop() {
+        this.stopped = true;
+        Subscription current = this.subscription;
+        this.subscription = null;
+        return current;
+      }
+
+      private void cancel() {
+        Subscription current = stop();
+        if (current != null) {
+          current.cancel();
+        }
       }
     }
 

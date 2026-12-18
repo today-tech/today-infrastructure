@@ -16,7 +16,18 @@
 
 package infra.web.server.netty;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import infra.context.ApplicationContext;
 import infra.logging.Logger;
@@ -32,6 +43,7 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.EventLoop;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpHeaderNames;
@@ -49,6 +61,8 @@ import io.netty.handler.codec.http2.Http2ResetFrame;
 import io.netty.handler.codec.http2.Http2StreamChannel;
 import io.netty.handler.codec.http2.Http2StreamFrame;
 import io.netty.util.ReferenceCountUtil;
+import io.netty.util.concurrent.DefaultThreadFactory;
+import io.netty.util.internal.ThreadExecutorMap;
 
 import static infra.util.FeatureDetector.isPresent;
 import static infra.web.socket.handler.ExceptionWebSocketHandler.tryCloseWithError;
@@ -66,6 +80,8 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
   private static final Logger log = LoggerFactory.getLogger(HttpTrafficHandler.class);
 
   private static final boolean webSocketPresent = isPresent(Feature.WEBSOCKET);
+
+  private final Set<CompletableFuture<Void>> continuations = ConcurrentHashMap.newKeySet();
 
   protected final NettyRequestConfig requestConfig;
 
@@ -85,6 +101,51 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
     this.executor = executor;
     this.requestConfig = requestConfig;
     this.dispatcherHandler = dispatcherHandler;
+  }
+
+  final void runContinuation(NettyServerHttpExchange exchange, Runnable task) {
+    if (!(ThreadExecutorMap.currentExecutor() instanceof EventLoop)) {
+      task.run();
+      return;
+    }
+
+    var completion = new CompletableFuture<Void>();
+    continuations.add(completion);
+    Runnable work = () -> {
+      try {
+        task.run();
+      }
+      finally {
+        completion.complete(null);
+        continuations.remove(completion);
+      }
+    };
+    try {
+      executor.executeContinuation(exchange, () -> {
+        if (ThreadExecutorMap.currentExecutor() instanceof EventLoop) {
+          ContinuationFallback.executor.execute(work);
+        }
+        else {
+          work.run();
+        }
+      });
+    }
+    catch (IOException | RejectedExecutionException ex) {
+      log.debug("Request executor rejected MVC continuation", ex);
+      ContinuationFallback.executor.execute(work);
+    }
+  }
+
+  // Called after the I/O groups terminate, so they can no longer submit work.
+  final boolean awaitContinuations(long timeoutNanos) throws InterruptedException, ExecutionException {
+    try {
+      CompletableFuture.allOf(continuations.toArray(CompletableFuture<?>[]::new))
+              .get(Math.max(timeoutNanos, 0), TimeUnit.NANOSECONDS);
+      return true;
+    }
+    catch (TimeoutException ex) {
+      return false;
+    }
   }
 
   @Override
@@ -134,13 +195,28 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
       }
     }
     else if (frame instanceof Http2ResetFrame resetFrame) {
-      NettyServerHttpExchange exchange = NettyServerHttpExchange.getAndRemove(ctx);
-      if (exchange != null) {
-        exchange.onError(new IOException("HTTP/2 stream reset: " + resetFrame.errorCode()));
-      }
+      handleReset(ctx, resetFrame);
     }
     else {
       ctx.fireChannelRead(frame);
+    }
+  }
+
+  @Override
+  public void userEventTriggered(ChannelHandlerContext ctx, Object event) {
+    // The HTTP/2 multiplexer delivers RST_STREAM as a stream user event.
+    if (event instanceof Http2ResetFrame resetFrame) {
+      handleReset(ctx, resetFrame);
+    }
+    else {
+      ctx.fireUserEventTriggered(event);
+    }
+  }
+
+  private static void handleReset(ChannelHandlerContext ctx, Http2ResetFrame resetFrame) {
+    NettyServerHttpExchange exchange = NettyServerHttpExchange.getAndRemove(ctx);
+    if (exchange != null) {
+      exchange.onError(new IOException("HTTP/2 stream reset: " + resetFrame.errorCode()));
     }
   }
 
@@ -185,10 +261,21 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
   }
 
   final void handleException(Channel channel, Throwable cause) {
-    NettyServerHttpExchange context = NettyServerHttpExchange.lookup(channel);
-    if (context != null && context.isCommitted()) {
-      handleCommittedException(channel, cause);
+    handleException(NettyServerHttpExchange.lookup(channel), channel, cause);
+  }
+
+  final void handleException(@Nullable NettyServerHttpExchange exchange, Channel channel, Throwable cause) {
+    if (!channel.isActive()) {
       return;
+    }
+    if (exchange != null && exchange.isCommitted()) {
+      exchange.abortResponse(cause);
+      return;
+    }
+    if (exchange != null) {
+      if (!exchange.terminateTransport(cause)) {
+        return;
+      }
     }
 
     var statusCode = HttpStatusProvider.getStatusCode(cause);
@@ -208,19 +295,6 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
     }
   }
 
-  /**
-   * Handle a failure after the response has been committed. The response head
-   * can no longer be replaced, so the connection or HTTP/2 stream is closed to
-   * signal an incomplete response.
-   */
-  static void handleCommittedException(Channel channel, Throwable cause) {
-    if (!channel.isActive()) {
-      return;
-    }
-    log.error("Failed to complete response", cause);
-    channel.close();
-  }
-
   //
 
   @Override
@@ -234,6 +308,19 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
       context.onChannelInactive();
     }
     ctx.fireChannelInactive();
+  }
+
+  private static final class ContinuationFallback {
+
+    // Initialize on first use, including when already admitted requests need
+    // to finish after the business executor has shut down.
+    private static final ThreadPoolExecutor executor;
+
+    static {
+      executor = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS,
+              new LinkedBlockingQueue<>(), new DefaultThreadFactory("netty-mvc-completion", true));
+      executor.allowCoreThreadTimeOut(true);
+    }
   }
 
   private static final class Ws {
