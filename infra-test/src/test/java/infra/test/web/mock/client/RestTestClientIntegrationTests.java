@@ -20,12 +20,17 @@ package infra.test.web.mock.client;
 
 import org.junit.jupiter.api.AutoClose;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+import java.util.zip.GZIPOutputStream;
 
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.HttpComponentsClientHttpRequestFactory;
@@ -33,6 +38,7 @@ import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.ReactorClientHttpRequestFactory;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
+import okio.Buffer;
 
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
@@ -68,6 +74,25 @@ class RestTestClientIntegrationTests {
     for (int i = 0; i < 10; i++) {
       this.server.enqueue(new MockResponse.Builder()
               .setHeader("Content-Type", "text/plain").body("Hello !").build());
+      this.testClient.get().uri("/").exchange().expectStatus().isOk();
+    }
+  }
+
+  @Test
+  @Timeout(value = 10, unit = TimeUnit.SECONDS)
+  void sequentialRequestsWithCompressedBody() throws IOException {
+    String body = "x".repeat(4096);
+    ByteArrayOutputStream output = new ByteArrayOutputStream();
+    try (GZIPOutputStream gzip = new GZIPOutputStream(output)) {
+      gzip.write(body.getBytes(StandardCharsets.UTF_8));
+    }
+    byte[] compressed = output.toByteArray();
+    for (int i = 0; i < 10; i++) {
+      this.server.enqueue(new MockResponse.Builder()
+              .setHeader("Content-Type", "text/plain")
+              .setHeader("Content-Encoding", "gzip")
+              .chunkedBody(new Buffer().write(compressed), 1024)
+              .build());
       this.testClient.get().uri("/").exchange().expectStatus().isOk();
     }
   }

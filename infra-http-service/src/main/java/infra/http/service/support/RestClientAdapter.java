@@ -22,12 +22,10 @@ import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Method;
 import java.net.URI;
-import java.util.ArrayList;
 import java.util.concurrent.Executor;
 
 import infra.core.MethodParameter;
 import infra.core.ParameterizedTypeReference;
-import infra.http.HttpCookie;
 import infra.http.HttpHeaders;
 import infra.http.HttpInputMessage;
 import infra.http.HttpMethod;
@@ -131,7 +129,7 @@ public final class RestClientAdapter implements HttpExchangeAdapter {
     RestClient.RequestBodyUriSpec uriSpec = this.restClient.method(method);
     RestClient.RequestBodySpec spec = setUri(uriSpec, values);
     spec.headers(values.getHeaders());
-    setCookieHeader(spec, values);
+    spec.cookies(values.getCookies());
     if (values.getApiVersion() != null) {
       spec.apiVersion(values.getApiVersion());
     }
@@ -156,20 +154,6 @@ public final class RestClientAdapter implements HttpExchangeAdapter {
       }
     }
     throw new IllegalStateException("Neither full URL nor URI template");
-  }
-
-  private static void setCookieHeader(RestClient.RequestBodySpec spec, HttpRequestValues values) {
-    if (!values.getCookies().isEmpty()) {
-      ArrayList<String> cookies = new ArrayList<>();
-      for (var entry : values.getCookies().entrySet()) {
-        String name = entry.getKey();
-        for (String value : entry.getValue()) {
-          HttpCookie cookie = new HttpCookie(name, value);
-          cookies.add(cookie.toString());
-        }
-      }
-      spec.header(HttpHeaders.COOKIE, String.join("; ", cookies));
-    }
   }
 
   @SuppressWarnings("unchecked")

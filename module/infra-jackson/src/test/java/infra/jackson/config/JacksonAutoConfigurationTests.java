@@ -27,10 +27,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.io.IOException;
+import java.net.URL;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.Date;
+import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -82,6 +86,7 @@ import tools.jackson.dataformat.cbor.CBORFactory;
 import tools.jackson.dataformat.cbor.CBORMapper;
 import tools.jackson.dataformat.xml.XmlFactory;
 import tools.jackson.dataformat.xml.XmlMapper;
+import tools.jackson.module.jakarta.xmlbind.JakartaXmlBindAnnotationModule;
 
 import static infra.jackson.config.JacksonAutoConfiguration.JacksonJsonCustomizerConfiguration.StandardJsonMapperBuilderCustomizer;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -463,6 +468,26 @@ class JacksonAutoConfigurationTests {
       assertThat(context.getBean(CustomModule.class).getOwners()).contains(jsonMapperBuilder);
       assertThat(jsonMapper._serializationContext().findValueSerializer(Baz.class)).isNotNull();
     });
+  }
+
+  @EnumSource
+  @ParameterizedTest
+  void shouldFindAndAddModulesUsingApplicationContextClassLoader(MapperType mapperType) {
+    this.contextRunner.run(context -> assertThat(mapperType.getMapper(context).registeredModules())
+            .hasAtLeastOneElementOfType(JakartaXmlBindAnnotationModule.class));
+    this.contextRunner.withClassLoader(new ClassLoader(getClass().getClassLoader()) {
+
+      private static final String JACKSON_MODULE_SERVICES = "META-INF/services/" + JacksonModule.class.getName();
+
+      @Override
+      public Enumeration<URL> getResources(String name) throws IOException {
+        if (JACKSON_MODULE_SERVICES.equals(name)) {
+          return Collections.emptyEnumeration();
+        }
+        return super.getResources(name);
+      }
+    }).run(context -> assertThat(mapperType.getMapper(context).registeredModules())
+            .doesNotHaveAnyElementsOfTypes(JakartaXmlBindAnnotationModule.class));
   }
 
   @Test

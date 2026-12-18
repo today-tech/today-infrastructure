@@ -27,7 +27,7 @@ import reactor.core.publisher.Mono;
 
 /**
  * {@code HttpHandler} delegating requests to one of several {@code HttpHandler}'s
- * based on simple, prefix-based mappings.
+ * based on simple, prefix-based mappings that match on full path segments.
  *
  * <p>This is intended as a coarse-grained mechanism for delegating requests to
  * one of several applications -- each represented by an {@code HttpHandler}, with
@@ -65,15 +65,27 @@ public class ContextPathCompositeHandler implements HttpHandler {
     // Remove underlying context path first (e.g. Web container)
     String path = request.getPath().pathWithinApplication().value();
     for (Map.Entry<String, HttpHandler> entry : handlerMap.entrySet()) {
-      if (path.startsWith(entry.getKey())) {
-        String contextPath = request.getPath().contextPath().value() + entry.getKey();
-        ServerHttpRequest newRequest = request.mutate().contextPath(contextPath).build();
-        return entry.getValue().handle(newRequest, response);
+      String mapping = entry.getKey();
+      if (matchesContextPath(path, mapping)) {
+        if (mapping.equals("/")) {
+          return entry.getValue().handle(request, response);
+        }
+        String contextPath = request.getPath().contextPath().value() + mapping;
+        return entry.getValue().handle(request.mutate().contextPath(contextPath).build(), response);
       }
     }
 
     response.setStatusCode(HttpStatus.NOT_FOUND);
     return response.setComplete();
+  }
+
+  private static boolean matchesContextPath(String path, String contextPath) {
+    if (contextPath.equals("/")) {
+      return true;
+    }
+    int contextPathLength = contextPath.length();
+    return path.startsWith(contextPath) &&
+            (path.length() == contextPathLength || path.charAt(contextPathLength) == '/');
   }
 
 }

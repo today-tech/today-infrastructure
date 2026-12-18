@@ -14,15 +14,36 @@
  * limitations under the License.
  */
 
+/*
+ * Copyright and licensing information for this source code can be found in
+ * the NOTICE and LICENSE files distributed with this project.
+ */
+// Modifications Copyright 2017 - 2026 the TODAY authors.
+
 package infra.messaging.tcp.reactor;
 
 import org.junit.jupiter.api.Test;
+import reactor.netty.resources.ConnectionProvider;
+import reactor.netty.resources.LoopResources;
 import reactor.netty.tcp.TcpClient;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.UncheckedIOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.logging.Logger;
 import infra.messaging.Message;
+import infra.messaging.simp.stomp.StompReactorNettyCodec;
 import infra.messaging.tcp.TcpConnection;
 import infra.messaging.tcp.TcpConnectionHandler;
 
@@ -104,6 +125,115 @@ class ReactorNettyTcpClientTests {
 
     @Override
     public void afterConnectionClosed() { }
+  }
+
+  // Regression test adapted from Spring Framework (Rossen Stoyanchev).
+  @Test
+  void afterConnectionClosedBeforeReconnect() throws Exception {
+    CopyOnWriteArrayList<Socket> sockets = new CopyOnWriteArrayList<>();
+    try (ServerSocket server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress())) {
+      Thread thread = new Thread(() -> runServerHandler(server, sockets));
+      thread.setDaemon(true);
+      thread.start();
+
+      LoopResources loops = LoopResources.create("test-loop");
+      TcpClient tcpClient = TcpClient.create(ConnectionProvider.newConnection())
+              .host(server.getInetAddress().getHostAddress()).port(server.getLocalPort()).runOn(loops);
+      ReactorNettyTcpClient<byte[]> client = new ReactorNettyTcpClient<>(tcpClient, new StompReactorNettyCodec());
+      try {
+        TestTcpConnectionHandler handler = new TestTcpConnectionHandler();
+        client.connectAsync(handler, attempt -> 10L);
+        handler.await();
+        assertThat(handler.events.indexOf("closed-1")).as("events: %s", handler.events)
+                .isLessThan(handler.events.indexOf("connected-2"));
+      }
+      finally {
+        client.shutdownAsync().get(5, TimeUnit.SECONDS);
+        server.close();
+        thread.join(5_000);
+        for (Socket socket : sockets) {
+          socket.close();
+        }
+        loops.disposeLater(Duration.ZERO, Duration.ofSeconds(5)).block(Duration.ofSeconds(10));
+      }
+    }
+  }
+
+  private static void runServerHandler(ServerSocket server, CopyOnWriteArrayList<Socket> sockets) {
+    try {
+      try (Socket socket = server.accept()) {
+        OutputStream out = socket.getOutputStream();
+        for (int i = 0; i < 10; i++) {
+          out.write("MESSAGE\ndestination:/a\n\nhello\0".getBytes(StandardCharsets.UTF_8));
+        }
+        out.flush();
+      }
+      while (!server.isClosed()) {
+        sockets.add(server.accept());
+      }
+    }
+    catch (IOException ex) {
+      if (!server.isClosed()) {
+        throw new UncheckedIOException(ex);
+      }
+    }
+  }
+
+  private static final class TestTcpConnectionHandler implements TcpConnectionHandler<byte[]> {
+
+    private final CountDownLatch firstCloseLatch = new CountDownLatch(1);
+
+    private final CountDownLatch secondConnectLatch = new CountDownLatch(1);
+
+    private final AtomicInteger connectCount = new AtomicInteger();
+
+    private final AtomicInteger closeCount = new AtomicInteger();
+
+    public final CopyOnWriteArrayList<String> events = new CopyOnWriteArrayList<>();
+
+    void await() throws InterruptedException {
+      assertThat(this.firstCloseLatch.await(10, TimeUnit.SECONDS)).isTrue();
+      assertThat(this.secondConnectLatch.await(10, TimeUnit.SECONDS)).isTrue();
+    }
+
+    @Override
+    public void afterConnected(TcpConnection<byte[]> connection) {
+      int count = this.connectCount.incrementAndGet();
+      this.events.add("connected-" + count);
+      if (count == 2) {
+        this.secondConnectLatch.countDown();
+      }
+    }
+
+    @Override
+    public void afterConnectFailure(Throwable ex) {
+      this.events.add("connectFailure");
+    }
+
+    @Override
+    public void handleMessage(Message<byte[]> message) {
+      // Keep the first close signal queued while the client might reconnect.
+      if (this.events.size() == 1) {
+        this.events.add("message-" + this.connectCount.get());
+        try {
+          this.secondConnectLatch.await(1, TimeUnit.SECONDS);
+        }
+        catch (InterruptedException ex) {
+          Thread.currentThread().interrupt();
+        }
+      }
+    }
+
+    @Override
+    public void handleFailure(Throwable ex) {
+      this.events.add("failure-" + this.closeCount.incrementAndGet());
+    }
+
+    @Override
+    public void afterConnectionClosed() {
+      this.events.add("closed-" + this.closeCount.incrementAndGet());
+      this.firstCloseLatch.countDown();
+    }
   }
 
 }

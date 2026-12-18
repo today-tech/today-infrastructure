@@ -22,6 +22,9 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.reactivestreams.Publisher;
 
+import java.lang.reflect.TypeVariable;
+import java.util.List;
+
 import infra.core.ParameterizedTypeReference;
 import infra.http.service.annotation.GetExchange;
 import infra.web.annotation.RequestBody;
@@ -77,6 +80,31 @@ class RequestBodyArgumentResolverTests {
     Publisher<?> body = getPublisherBody();
     assertThat(body).isNotNull();
     assertThat(((Mono<String>) body).block()).isEqualTo(bodyValue);
+  }
+
+  @Test
+  void listBodyWithGenericType() {
+    initClient(StringBodyService.class).executeList(List.of("bodyValue"));
+    assertThat(getBodyValueType()).isEqualTo(new ParameterizedTypeReference<List<String>>() { });
+  }
+
+  @Test
+  void monoBodyWithGenericType() {
+    initClient(StringBodyService.class).executeMono(Mono.just("bodyValue"));
+    assertThat(getBodyElementType()).isEqualTo(new ParameterizedTypeReference<String>() { });
+  }
+
+  @Test
+  void bodyWithMethodLevelTypeVariable() {
+    initClient(StringBodyService.class).executeMethodLevel("bodyValue");
+    assertThat(getBodyValue()).isEqualTo("bodyValue");
+    assertThat(getBodyValueType()).isNotNull();
+    assertThat(getBodyValueType().getType()).isInstanceOfSatisfying(TypeVariable.class,
+            typeVariable -> assertThat(typeVariable.getName()).isEqualTo("M"));
+  }
+
+  private <S> S initClient(Class<S> serviceType) {
+    return HttpServiceProxyFactory.forAdapter(this.client).build().createClient(serviceType);
   }
 
   @Test
@@ -158,6 +186,21 @@ class RequestBodyArgumentResolverTests {
 
     @GetExchange
     void executeNotRequestBody(String body);
+  }
+
+  private interface GenericBodyService<T> {
+
+    @GetExchange
+    void executeList(@RequestBody List<T> body);
+
+    @GetExchange
+    void executeMono(@RequestBody Mono<T> body);
+
+    @GetExchange
+    <M> void executeMethodLevel(@RequestBody M body);
+  }
+
+  private interface StringBodyService extends GenericBodyService<String> {
   }
 
 }
