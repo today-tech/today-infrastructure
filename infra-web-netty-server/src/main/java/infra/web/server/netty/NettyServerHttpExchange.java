@@ -167,6 +167,12 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private static final CookieHeaderNames.SameSite[] SAME_SITES = CookieHeaderNames.SameSite.values();
 
+  private static final int REQUEST_RUNNING = 1 << 16;
+
+  private static final int CONTINUATION_RUNNING = 1 << 17;
+
+  private static final int READ_PAUSED = 1 << 18;
+
   /**
    * Shared logger for transport-level diagnostics.
    */
@@ -189,12 +195,8 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private volatile @Nullable Throwable transportFailure;
 
-  // Guarded by this monitor. MVC continuations are serialized per exchange,
-  // but their callbacks must not hold the monitor or delay transport signals.
-  private boolean requestRunning;
-
-  private boolean continuationRunning;
-
+  // Guarded by this monitor together with REQUEST_RUNNING and CONTINUATION_RUNNING.
+  // MVC callbacks execute outside the monitor so transport signals can still arrive.
   private @Nullable ArrayDeque<Runnable> pendingContinuations;
 
   private final Object responseBodyLock = new Object();
@@ -215,11 +217,6 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
   private final long contentLength;
 
   private long receivedBytes;
-
-  /**
-   * Whether this request paused channel auto-read for manual body reading.
-   */
-  private volatile boolean readPaused;
 
   /**
    * Create a context with the given response headers container.
@@ -291,7 +288,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
     }
     if (config.manualBodyRead) {
       channel.config().setAutoRead(false);
-      this.readPaused = true;
+      updateState(READ_PAUSED, 0);
       return new ManualReadingBodyInputStream(config.dataReceivedQueueCapacity);
     }
     return new BodyInputStream(config.dataReceivedQueueCapacity);
@@ -699,8 +696,8 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * Restore channel auto-read if this request paused it.
    */
   private void restoreAutoRead() {
-    if (readPaused) {
-      readPaused = false;
+    if (isStateSet(READ_PAUSED)) {
+      updateState(0, READ_PAUSED);
       channel.config().setAutoRead(true);
     }
   }
@@ -1159,7 +1156,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       if (requestBody != null) {
         requestBody.onError(failure instanceof IOException io ? io : new IOException(failure));
       }
-      finishNow = !requestRunning;
+      finishNow = !isStateSet(REQUEST_RUNNING);
     }
     try {
       if (closeChannel) {
@@ -1205,14 +1202,14 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   final void dispatchAsync(Runnable task) {
     synchronized(this) {
-      if (requestRunning || continuationRunning) {
+      if ((state() & (REQUEST_RUNNING | CONTINUATION_RUNNING)) != 0) {
         if (pendingContinuations == null) {
           pendingContinuations = new ArrayDeque<>(2);
         }
         pendingContinuations.addLast(task);
         return;
       }
-      continuationRunning = true;
+      updateState(CONTINUATION_RUNNING, 0);
     }
     runContinuations(task);
   }
@@ -1229,7 +1226,9 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
         }
         synchronized(this) {
           task = pollContinuation();
-          continuationRunning = task != null;
+          if (task == null) {
+            updateState(0, CONTINUATION_RUNNING);
+          }
         }
       }
     });
@@ -1280,7 +1279,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       if (transportFailure != null) {
         return;
       }
-      requestRunning = true;
+      updateState(REQUEST_RUNNING, 0);
     }
     HttpExchangeHolder.set(this);
 
@@ -1314,7 +1313,6 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
     finally {
       Runnable dispatch;
       synchronized(this) {
-        requestRunning = false;
         Throwable failure = transportFailure;
         if (failure != null) {
           pendingContinuations = null;
@@ -1323,7 +1321,12 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
         else {
           dispatch = pollContinuation();
         }
-        continuationRunning = dispatch != null;
+        if (dispatch != null) {
+          updateState(CONTINUATION_RUNNING, REQUEST_RUNNING);
+        }
+        else {
+          updateState(0, REQUEST_RUNNING | CONTINUATION_RUNNING);
+        }
       }
       HttpExchangeHolder.cleanup();
       if (dispatch != null) {
