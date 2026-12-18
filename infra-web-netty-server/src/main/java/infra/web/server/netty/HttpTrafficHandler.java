@@ -16,6 +16,8 @@
 
 package infra.web.server.netty;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 
 import infra.context.ApplicationContext;
@@ -134,13 +136,28 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
       }
     }
     else if (frame instanceof Http2ResetFrame resetFrame) {
-      NettyServerHttpExchange exchange = NettyServerHttpExchange.getAndRemove(ctx);
-      if (exchange != null) {
-        exchange.onError(new IOException("HTTP/2 stream reset: " + resetFrame.errorCode()));
-      }
+      handleReset(ctx, resetFrame);
     }
     else {
       ctx.fireChannelRead(frame);
+    }
+  }
+
+  @Override
+  public void userEventTriggered(ChannelHandlerContext ctx, Object event) {
+    // The HTTP/2 multiplexer delivers RST_STREAM as a stream user event.
+    if (event instanceof Http2ResetFrame resetFrame) {
+      handleReset(ctx, resetFrame);
+    }
+    else {
+      ctx.fireUserEventTriggered(event);
+    }
+  }
+
+  private static void handleReset(ChannelHandlerContext ctx, Http2ResetFrame resetFrame) {
+    NettyServerHttpExchange exchange = NettyServerHttpExchange.getAndRemove(ctx);
+    if (exchange != null) {
+      exchange.onError(new IOException("HTTP/2 stream reset: " + resetFrame.errorCode()));
     }
   }
 
@@ -185,10 +202,21 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
   }
 
   final void handleException(Channel channel, Throwable cause) {
-    NettyServerHttpExchange context = NettyServerHttpExchange.lookup(channel);
-    if (context != null && context.isCommitted()) {
-      handleCommittedException(channel, cause);
+    handleException(NettyServerHttpExchange.lookup(channel), channel, cause);
+  }
+
+  final void handleException(@Nullable NettyServerHttpExchange exchange, Channel channel, Throwable cause) {
+    if (!channel.isActive()) {
       return;
+    }
+    if (exchange != null && exchange.isCommitted()) {
+      exchange.abortResponse(cause);
+      return;
+    }
+    if (exchange != null) {
+      if (!exchange.terminateTransport(cause)) {
+        return;
+      }
     }
 
     var statusCode = HttpStatusProvider.getStatusCode(cause);
@@ -206,19 +234,6 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
       channel.writeAndFlush(response)
               .addListener(ChannelFutureListener.CLOSE);
     }
-  }
-
-  /**
-   * Handle a failure after the response has been committed. The response head
-   * can no longer be replaced, so the connection or HTTP/2 stream is closed to
-   * signal an incomplete response.
-   */
-  static void handleCommittedException(Channel channel, Throwable cause) {
-    if (!channel.isActive()) {
-      return;
-    }
-    log.error("Failed to complete response", cause);
-    channel.close();
   }
 
   //

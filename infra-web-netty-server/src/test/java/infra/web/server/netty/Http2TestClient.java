@@ -227,6 +227,10 @@ final class Http2TestClient implements AutoCloseable {
    * that a reset stream does not tear down the connection.
    */
   void reset(String path) throws Exception {
+    openPost(path).writeAndFlush(new DefaultHttp2ResetFrame(Http2Error.CANCEL)).sync();
+  }
+
+  Http2StreamChannel openPost(String path) throws Exception {
     Http2StreamChannelBootstrap bootstrap = new Http2StreamChannelBootstrap(connection);
     bootstrap.handler(new ChannelInboundHandlerAdapter());
     Http2StreamChannel stream = bootstrap.open().sync().getNow();
@@ -235,9 +239,8 @@ final class Http2TestClient implements AutoCloseable {
             .path(path)
             .scheme(secure ? "https" : "http")
             .authority(host + ":" + port);
-    stream.write(new DefaultHttp2HeadersFrame(headers, false));
-    stream.write(new DefaultHttp2ResetFrame(Http2Error.CANCEL));
-    stream.flush();
+    stream.writeAndFlush(new DefaultHttp2HeadersFrame(headers, false)).sync();
+    return stream;
   }
 
   boolean isActive() {

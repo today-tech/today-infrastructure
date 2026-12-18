@@ -225,7 +225,7 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
 
   protected @Nullable MultipartRequest multipartRequest;
 
-  protected @Nullable WebAsyncRequest asyncRequest;
+  protected volatile @Nullable WebAsyncRequest asyncRequest;
 
   protected @Nullable WebAsyncManager asyncManager;
 
@@ -870,25 +870,63 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
   }
 
   /**
+   * Return the cause if the transport can no longer deliver a response.
+   */
+  protected @Nullable Throwable getTransportFailure() {
+    return null;
+  }
+
+  /**
+   * Complete MVC processing after the transport has failed, without dispatching
+   * a result or attempting to send an error response.
+   */
+  protected final void completeAbortedRequest(Throwable failure) {
+    completeRequest(failure, () -> dispatcherHandler.notifyRequestCompleted(this, failure));
+  }
+
+  /**
    * Signal that the request has been completed.
    * <p>Executes all request destruction callbacks and other resources cleanup
    *
    * @param notHandled exception not handled
    */
   protected void completeRequest(@Nullable Throwable notHandled) {
+    completeRequest(notHandled, null);
+  }
+
+  private void completeRequest(@Nullable Throwable notHandled, @Nullable Runnable beforeCleanup) {
     if (!tryMarkRequestCompleted()) {
       return;
     }
 
     requestCompletedTimeMillis = System.currentTimeMillis();
-    if (multipartRequest != null) {
-      // cleanup MultipartFiles
-      multipartRequest.cleanup();
-    }
-
     Throwable failure = null;
     try {
-      completeRequestInternal(notHandled);
+      try {
+        if (beforeCleanup != null) {
+          beforeCleanup.run();
+        }
+        if (multipartRequest != null) {
+          multipartRequest.cleanup();
+        }
+      }
+      catch (RuntimeException | Error ex) {
+        failure = ex;
+        throw ex;
+      }
+      finally {
+        try {
+          completeRequestInternal(notHandled != null ? notHandled : failure);
+        }
+        catch (RuntimeException | Error ex) {
+          if (failure == null) {
+            throw ex;
+          }
+          if (failure != ex) {
+            failure.addSuppressed(ex);
+          }
+        }
+      }
     }
     catch (RuntimeException | Error ex) {
       failure = ex;
@@ -995,8 +1033,28 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
     }
     var callbacks = lifecycleCallbacks.remove(phase);
     if (callbacks != null) {
+      Throwable failure = null;
       for (Runnable callback : callbacks.values()) {
-        callback.run();
+        try {
+          callback.run();
+        }
+        catch (RuntimeException | Error ex) {
+          if (phase != Lifecycle.COMPLETED) {
+            throw ex;
+          }
+          if (failure == null) {
+            failure = ex;
+          }
+          else if (failure != ex) {
+            failure.addSuppressed(ex);
+          }
+        }
+      }
+      if (failure instanceof RuntimeException ex) {
+        throw ex;
+      }
+      if (failure instanceof Error ex) {
+        throw ex;
       }
     }
   }

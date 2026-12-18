@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.Assert;
+import infra.web.HttpExchangeHolder;
 import infra.web.async.WebAsyncRequest;
 import io.netty.channel.Channel;
 import io.netty.util.concurrent.ScheduledFuture;
@@ -61,16 +62,20 @@ public class NettyWebAsyncRequest extends WebAsyncRequest {
   @Override
   public synchronized void startAsync() {
     Assert.state(!isAsyncComplete(), "Async processing has already completed");
-    if (timeout != null && !timeout.isZero()) {
-      timeoutFuture = channel.eventLoop().schedule(this::checkTimeout, timeout.toMillis(), TimeUnit.MILLISECONDS);
-    }
-
     this.asyncStarted = true;
+    if (timeout != null && !timeout.isZero()) {
+      try {
+        timeoutFuture = channel.eventLoop().schedule(this::checkTimeout, timeout.toMillis(), TimeUnit.MILLISECONDS);
+      }
+      catch (RuntimeException ex) {
+        this.asyncStarted = false;
+        throw ex;
+      }
+    }
   }
 
-  synchronized void checkTimeout() {
-    if (!isAsyncComplete()) {
-      // timeout
+  void checkTimeout() {
+    if (isAsyncStarted() && request.getTransportFailure() == null) {
       log.debug("Async timeout, dispatch timeout events");
       dispatchEvent(timeoutHandlers);
     }
@@ -90,24 +95,123 @@ public class NettyWebAsyncRequest extends WebAsyncRequest {
    * @param concurrentResult the result of concurrent processing, possibly {@code null}
    */
   @Override
-  public synchronized void dispatch(@Nullable Object concurrentResult) {
-    this.asyncStarted = false;
-    if (asyncCompleted.compareAndSet(false, true)) {
-      if (timeoutFuture != null) {
-        timeoutFuture.cancel(true);
+  public void dispatch(@Nullable Object concurrentResult) {
+    request.dispatchAsync(() -> dispatchResult(concurrentResult));
+  }
+
+  private void dispatchResult(@Nullable Object concurrentResult) {
+    synchronized(this) {
+      if (!claimCompletion()) {
+        return;
       }
-      try {
+    }
+    var previous = HttpExchangeHolder.current();
+    HttpExchangeHolder.set(request);
+    Throwable failure = request.getTransportFailure();
+    try {
+      if (failure == null) {
         request.dispatchConcurrentResult(concurrentResult);
       }
-      catch (Throwable e) {
-        // last exception handling
-        for (var exceptionHandler : exceptionHandlers) {
-          exceptionHandler.accept(e);
-        }
-        request.httpTrafficHandler.handleException(channel, e);
+    }
+    catch (Throwable ex) {
+      failure = ex;
+    }
+    finally {
+      try {
+        finishDispatch(failure);
       }
       finally {
-        dispatchEvent(completionHandlers);
+        HttpExchangeHolder.set(previous);
+      }
+    }
+  }
+
+  private void finishDispatch(@Nullable Throwable failure) {
+    Throwable transportFailure = request.getTransportFailure();
+    if (transportFailure != null) {
+      finishAbort(transportFailure);
+      return;
+    }
+    try {
+      if (failure != null) {
+        notifyError(failure);
+        try {
+          request.httpTrafficHandler.handleException(request, channel, failure);
+        }
+        finally {
+          request.finishAbortedRequest(failure);
+        }
+      }
+    }
+    finally {
+      notifyCompletion();
+    }
+  }
+
+  @Override
+  public void handleDisconnectedClient(Throwable failure) {
+    request.abortResponse(failure);
+  }
+
+  /** Return whether the async lifecycle owns completion of this exchange. */
+  boolean abort(Throwable failure) {
+    synchronized(this) {
+      if (!asyncStarted) {
+        return isAsyncComplete();
+      }
+      if (!claimCompletion()) {
+        return true;
+      }
+    }
+    finishAbort(failure);
+    return true;
+  }
+
+  private boolean claimCompletion() {
+    if (!asyncCompleted.compareAndSet(false, true)) {
+      return false;
+    }
+    this.asyncStarted = false;
+    if (timeoutFuture != null) {
+      timeoutFuture.cancel(false);
+      timeoutFuture = null;
+    }
+    return true;
+  }
+
+  private void finishAbort(Throwable failure) {
+    var previous = HttpExchangeHolder.current();
+    HttpExchangeHolder.set(request);
+    try {
+      notifyError(failure);
+      request.finishAbortedRequest(failure);
+      notifyCompletion();
+    }
+    finally {
+      HttpExchangeHolder.set(previous);
+    }
+  }
+
+  private void notifyError(Throwable failure) {
+    for (var handler : exceptionHandlers) {
+      try {
+        handler.accept(failure);
+      }
+      catch (Throwable ex) {
+        if (ex != failure) {
+          failure.addSuppressed(ex);
+        }
+      }
+    }
+  }
+
+  private void notifyCompletion() {
+    for (var handler : completionHandlers) {
+      try {
+        handler.run();
+      }
+      catch (Throwable ex) {
+        log.warn("Async completion callback failed", ex);
       }
     }
   }

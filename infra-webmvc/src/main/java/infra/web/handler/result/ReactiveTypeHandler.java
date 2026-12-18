@@ -216,7 +216,7 @@ final class ReactiveTypeHandler {
 
     private final AtomicLong executing = new AtomicLong();
 
-    private @Nullable Subscription subscription;
+    private volatile @Nullable Subscription subscription;
 
     private @Nullable Throwable error;
 
@@ -227,6 +227,9 @@ final class ReactiveTypeHandler {
     protected AbstractEmitterSubscriber(ResponseBodyEmitter emitter, TaskExecutor executor) {
       this.emitter = emitter;
       this.taskExecutor = executor;
+      emitter.onCompletion(this::terminate);
+      emitter.onError(ex -> terminate());
+      emitter.onTimeout(this::terminate);
     }
 
     public void connect(ReactiveAdapter adapter, Object returnValue) {
@@ -236,20 +239,25 @@ final class ReactiveTypeHandler {
 
     @Override
     public final void onSubscribe(Subscription subscription) {
-      this.subscription = subscription;
-      emitter.onTimeout(() -> {
-        if (log.isTraceEnabled()) {
-          log.trace("Connection timeout for {}", emitter);
+      synchronized(this) {
+        if (!done && this.subscription == null) {
+          this.subscription = subscription;
         }
-        terminate();
-        emitter.complete();
-      });
-      emitter.onError(emitter::completeWithError);
-      subscription.request(1);
+        else {
+          subscription.cancel();
+          return;
+        }
+      }
+      if (!done) {
+        subscription.request(1);
+      }
     }
 
     @Override
     public final void onNext(Object element) {
+      if (done) {
+        return;
+      }
       elementRef.lazySet(element);
       trySchedule();
     }
@@ -301,10 +309,15 @@ final class ReactiveTypeHandler {
       Object element = elementRef.get();
       if (element != null) {
         elementRef.lazySet(null);
-        Assert.state(subscription != null, "No subscription");
+        Subscription current = this.subscription;
+        if (current == null || done) {
+          return;
+        }
         try {
           send(element);
-          subscription.request(1);
+          if (!done) {
+            current.request(1);
+          }
         }
         catch (final Throwable ex) {
           if (log.isDebugEnabled()) {
@@ -364,9 +377,18 @@ final class ReactiveTypeHandler {
     protected abstract void send(Object element) throws IOException;
 
     private void terminate() {
-      this.done = true;
-      if (this.subscription != null) {
-        this.subscription.cancel();
+      Subscription current;
+      synchronized(this) {
+        if (done) {
+          return;
+        }
+        this.done = true;
+        current = this.subscription;
+        this.subscription = null;
+      }
+      elementRef.set(null);
+      if (current != null && !terminated) {
+        current.cancel();
       }
     }
   }
@@ -448,10 +470,16 @@ final class ReactiveTypeHandler {
 
     private final CollectedValuesList values;
 
+    private @Nullable Subscription subscription;
+
+    private boolean stopped;
+
     DeferredResultSubscriber(DeferredResult<Object> result, ReactiveAdapter adapter, ResolvableType elementType) {
       this.result = result;
       this.multiValueSource = adapter.isMultiValue();
       this.values = new CollectedValuesList(elementType);
+      result.onTimeout(this::cancel);
+      result.onCompletion(this::cancel);
     }
 
     public void connect(ReactiveAdapter adapter, Object returnValue) {
@@ -461,8 +489,28 @@ final class ReactiveTypeHandler {
 
     @Override
     public void onSubscribe(Subscription subscription) {
-      this.result.onTimeout(subscription::cancel);
+      synchronized(this) {
+        if (!stopped && this.subscription == null) {
+          this.subscription = subscription;
+        }
+        else {
+          subscription.cancel();
+          return;
+        }
+      }
       subscription.request(Long.MAX_VALUE);
+    }
+
+    private void cancel() {
+      Subscription current;
+      synchronized(this) {
+        stopped = true;
+        current = subscription;
+        subscription = null;
+      }
+      if (current != null) {
+        current.cancel();
+      }
     }
 
     @Override

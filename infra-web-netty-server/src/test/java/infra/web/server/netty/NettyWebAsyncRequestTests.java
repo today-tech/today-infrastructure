@@ -42,7 +42,6 @@ import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
@@ -134,8 +133,9 @@ class NettyWebAsyncRequestTests {
 
   @Test
   void dispatchIgnoresLateResultsAndTimeouts() throws Exception {
-    NettyServerHttpExchange request = mock(NettyServerHttpExchange.class);
-    var asyncRequest = new NettyWebAsyncRequest(request);
+    var dispatcher = mock(DispatcherHandler.class);
+    var request = newRequest(dispatcher);
+    var asyncRequest = (NettyWebAsyncRequest) request.asyncRequest();
     var completions = new AtomicInteger();
     var timeouts = new AtomicInteger();
     asyncRequest.addCompletionHandler(completions::incrementAndGet);
@@ -152,8 +152,7 @@ class NettyWebAsyncRequestTests {
     assertThat(completions).hasValue(1);
     assertThat(timeouts).hasValue(0);
     assertThatIllegalStateException().isThrownBy(asyncRequest::startAsync);
-    verify(request, times(1)).dispatchConcurrentResult("first result");
-    verifyNoMoreInteractions(request);
+    verify(dispatcher, times(1)).handleConcurrentResult(request, null, "first result");
   }
 
   @Test

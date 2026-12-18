@@ -120,4 +120,13 @@ public abstract class WebAsyncRequest {
    */
   public abstract void dispatch(@Nullable Object concurrentResult);
 
+  /**
+   * Handle a concurrent result that indicates the client has disconnected.
+   * Transport adapters can override this to terminate without writing a response.
+   *
+   * @param failure the original failure
+   */
+  public void handleDisconnectedClient(Throwable failure) {
+  }
+
 }
