@@ -57,7 +57,7 @@ class NettyWebAsyncRequestTests {
   }
 
   @Test
-  void positiveTimeoutRunsOnEventLoopAtDeadline() {
+  void positiveTimeoutDispatchesAtDeadline() {
     channel.freezeTime();
     var async = new NettyWebAsyncRequest(newRequest());
     var timeouts = new AtomicInteger();

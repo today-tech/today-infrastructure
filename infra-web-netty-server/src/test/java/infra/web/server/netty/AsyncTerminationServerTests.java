@@ -43,7 +43,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import infra.context.ApplicationContext;
 import infra.http.converter.StringHttpMessageConverter;
 import infra.web.DispatcherHandler;
+import infra.web.HttpExchangeHolder;
 import infra.web.HttpRequestHandler;
+import infra.web.ServerHttpExchange;
 import infra.web.async.DeferredResult;
 import infra.web.async.AsyncRequestTimeoutException;
 import infra.web.async.WebAsyncTask;
@@ -55,6 +57,7 @@ import infra.web.handler.result.ResponseBodyEmitterReturnValueHandler;
 import infra.web.multipart.parsing.DefaultMultipartParser;
 import infra.web.server.Http2;
 import infra.web.server.GracefulShutdownResult;
+import infra.web.server.SimpleHttpRequestExecutor;
 import infra.web.server.WebServer;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
@@ -73,7 +76,7 @@ import static org.mockito.Mockito.mock;
 
 class AsyncTerminationServerTests {
 
-  private final ExecutorService executor = Executors.newSingleThreadExecutor();
+  private final ExecutorService executor = Executors.newFixedThreadPool(2);
 
   private WebServer server;
 
@@ -90,6 +93,61 @@ class AsyncTerminationServerTests {
     finally {
       executor.shutdownNow();
     }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void slowTimeoutOrDisconnectCallbackDoesNotBlockIoThread(boolean timeout) throws Exception {
+    var ready = new CountDownLatch(1);
+    var callbackStarted = new CountDownLatch(1);
+    var releaseCallback = new CountDownLatch(1);
+    var completed = new CountDownLatch(1);
+    var callbackExchange = new AtomicReference<ServerHttpExchange>();
+    var callbackThread = new AtomicReference<Thread>();
+    var result = new DeferredResult<Object>(timeout ? Duration.ofMillis(100) : Duration.ZERO,
+            HttpRequestHandler.NONE_RETURN_VALUE);
+    Runnable slowCallback = () -> {
+      callbackExchange.set(HttpExchangeHolder.current());
+      callbackThread.set(Thread.currentThread());
+      callbackStarted.countDown();
+      try {
+        releaseCallback.await(10, TimeUnit.SECONDS);
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+      }
+    };
+    result.onTimeout(slowCallback);
+    result.onError(ex -> slowCallback.run());
+    result.onCompletion(completed::countDown);
+    var pending = new AtomicReference<NettyServerHttpExchange>();
+    int port = start(exchange -> {
+      if (exchange.getRequestURI().equals("/pending")) {
+        pending.set((NettyServerHttpExchange) exchange);
+        exchange.asyncManager().startDeferredResultProcessing(result);
+        ready.countDown();
+      }
+      return HttpRequestHandler.NONE_RETURN_VALUE;
+    });
+
+    try (Socket socket = request(port, "GET /pending HTTP/1.1\r\nHost: localhost\r\n\r\n")) {
+      await(ready);
+      if (!timeout) {
+        socket.shutdownOutput();
+      }
+      await(callbackStarted);
+      try (Socket other = request(port, "GET /other HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")) {
+        other.setSoTimeout(2000);
+        assertThat(new String(other.getInputStream().readAllBytes(), StandardCharsets.US_ASCII))
+                .startsWith("HTTP/1.1 200");
+      }
+      assertThat(pending.get().channel.eventLoop().inEventLoop(callbackThread.get())).isFalse();
+      assertThat(callbackExchange.get()).isSameAs(pending.get());
+    }
+    finally {
+      releaseCallback.countDown();
+    }
+    await(completed);
   }
 
   @Test
@@ -138,6 +196,8 @@ class AsyncTerminationServerTests {
     var destruction = new AtomicInteger();
     var completions = new AtomicInteger();
     var body = new AtomicReference<InputStream>();
+    var destructionThread = new AtomicReference<Thread>();
+    var request = new AtomicReference<NettyServerHttpExchange>();
     var result = new DeferredResult<String>();
     result.onError(failure::set);
     result.onCompletion(() -> {
@@ -146,7 +206,11 @@ class AsyncTerminationServerTests {
     });
     int port = start(exchange -> {
       if (exchange.getRequestURI().equals("/pending")) {
-        RequestScope.instance.registerDestructionCallback("test", destruction::incrementAndGet);
+        request.set((NettyServerHttpExchange) exchange);
+        RequestScope.instance.registerDestructionCallback("test", () -> {
+          destructionThread.set(Thread.currentThread());
+          destruction.incrementAndGet();
+        });
         body.set(exchange.getInputStream());
         exchange.asyncManager().startDeferredResultProcessing(result);
         ready.countDown();
@@ -165,6 +229,7 @@ class AsyncTerminationServerTests {
       assertThat(client.get("/other").status()).isEqualTo(200);
       assertThatIOException().isThrownBy(body.get()::read).withMessage("HTTP/2 stream reset: 8");
       assertThat(destruction).hasValue(1);
+      assertThat(request.get().channel.eventLoop().inEventLoop(destructionThread.get())).isFalse();
       assertThat(completions).hasValue(1);
     }
   }
@@ -229,12 +294,14 @@ class AsyncTerminationServerTests {
     assertThat(destroyed).hasValue(1);
   }
 
-  @Test
-  void serverShutdownCompletesPendingAsyncRequest() throws Exception {
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void serverShutdownCompletesPendingAsyncRequest(boolean rejectContinuation) throws Exception {
     var ready = new CountDownLatch(1);
     var completed = new CountDownLatch(1);
     var cause = new AtomicReference<Throwable>();
     var shutdown = new AtomicReference<GracefulShutdownResult>();
+    var completedAtShutdown = new AtomicBoolean();
     var result = new DeferredResult<String>();
     result.onError(cause::set);
     result.onCompletion(completed::countDown);
@@ -246,11 +313,18 @@ class AsyncTerminationServerTests {
 
     try (Socket socket = request(port, "GET / HTTP/1.1\r\nHost: localhost\r\n\r\n")) {
       await(ready);
-      server.shutdownGracefully(shutdown::set);
-      await(completed);
+      if (rejectContinuation) {
+        executor.shutdown();
+        assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+      }
+      server.shutdownGracefully(outcome -> {
+        shutdown.set(outcome);
+        completedAtShutdown.set(completed.getCount() == 0);
+      });
       assertThat(socket.getInputStream().read()).isEqualTo(-1);
     }
     assertThat(shutdown.get()).isEqualTo(GracefulShutdownResult.IDLE);
+    assertThat(completedAtShutdown).isTrue();
     assertThat(cause.get()).isInstanceOf(ClosedChannelException.class);
     assertThat(result.setResult("late result")).isFalse();
   }
@@ -414,7 +488,7 @@ class AsyncTerminationServerTests {
       http2.setEnabled(true);
       factory.setHttp2(http2);
     }
-    factory.setHttpTrafficHandler(new HttpTrafficHandler(config, context, dispatcher, (exchange, task) -> executor.execute(task)));
+    factory.setHttpTrafficHandler(new HttpTrafficHandler(config, context, dispatcher, new SimpleHttpRequestExecutor(executor)));
     server = factory.createWebServer();
     server.start();
     return server.getPort();

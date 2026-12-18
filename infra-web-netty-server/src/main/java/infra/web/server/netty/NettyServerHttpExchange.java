@@ -29,6 +29,7 @@ import java.nio.channels.FileChannel;
 import java.nio.charset.Charset;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -188,10 +189,13 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private volatile @Nullable Throwable transportFailure;
 
-  // Guarded by this monitor. Do not run MVC callbacks while holding it.
+  // Guarded by this monitor. MVC continuations are serialized per exchange,
+  // but their callbacks must not hold the monitor or delay transport signals.
   private boolean requestRunning;
 
-  private @Nullable Runnable pendingDispatch;
+  private boolean continuationRunning;
+
+  private @Nullable ArrayDeque<Runnable> pendingContinuations;
 
   private final Object responseBodyLock = new Object();
 
@@ -1164,15 +1168,15 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       }
     }
     finally {
-      discardPendingResponse();
       if (finishNow) {
-        completeTransportFailure(failure);
+        dispatchAsync(() -> completeTransportFailure(failure));
       }
     }
     return true;
   }
 
   private void completeTransportFailure(Throwable failure) {
+    discardPendingResponse();
     if (asyncRequest instanceof NettyWebAsyncRequest async && async.abort(failure)) {
       return;
     }
@@ -1201,14 +1205,45 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   final void dispatchAsync(Runnable task) {
     synchronized(this) {
-      if (requestRunning) {
-        if (pendingDispatch == null) {
-          pendingDispatch = task;
+      if (requestRunning || continuationRunning) {
+        if (pendingContinuations == null) {
+          pendingContinuations = new ArrayDeque<>(2);
         }
+        pendingContinuations.addLast(task);
         return;
       }
+      continuationRunning = true;
     }
-    task.run();
+    runContinuations(task);
+  }
+
+  private void runContinuations(Runnable first) {
+    httpTrafficHandler.runContinuation(this, () -> {
+      Runnable task = first;
+      while (task != null) {
+        try {
+          task.run();
+        }
+        catch (Throwable failure) {
+          log.warn("MVC request continuation failed", failure);
+        }
+        synchronized(this) {
+          task = pollContinuation();
+          continuationRunning = task != null;
+        }
+      }
+    });
+  }
+
+  private @Nullable Runnable pollContinuation() {
+    if (pendingContinuations == null) {
+      return null;
+    }
+    Runnable task = pendingContinuations.pollFirst();
+    if (pendingContinuations.isEmpty()) {
+      pendingContinuations = null;
+    }
+    return task;
   }
 
   /**
@@ -1277,20 +1312,22 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       }
     }
     finally {
-      Throwable failure;
       Runnable dispatch;
       synchronized(this) {
         requestRunning = false;
-        failure = transportFailure;
-        dispatch = pendingDispatch;
-        pendingDispatch = null;
+        Throwable failure = transportFailure;
+        if (failure != null) {
+          pendingContinuations = null;
+          dispatch = () -> completeTransportFailure(failure);
+        }
+        else {
+          dispatch = pollContinuation();
+        }
+        continuationRunning = dispatch != null;
       }
       HttpExchangeHolder.cleanup();
-      if (failure != null) {
-        completeTransportFailure(failure);
-      }
-      else if (dispatch != null) {
-        dispatch.run();
+      if (dispatch != null) {
+        runContinuations(dispatch);
       }
     }
   }

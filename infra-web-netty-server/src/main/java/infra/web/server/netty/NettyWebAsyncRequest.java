@@ -30,8 +30,8 @@ import io.netty.util.concurrent.ScheduledFuture;
 
 /**
  * Manages asynchronous request processing for a {@link NettyServerHttpExchange}.
- * Timeout callbacks run on the request channel's event loop, while concurrent
- * results are handed back to the request context to resume processing.
+ * The channel's event loop schedules timeouts. Application callbacks and
+ * concurrent result handling run outside the I/O threads.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
@@ -76,8 +76,22 @@ public class NettyWebAsyncRequest extends WebAsyncRequest {
 
   void checkTimeout() {
     if (isAsyncStarted() && request.getTransportFailure() == null) {
+      request.dispatchAsync(this::notifyTimeout);
+    }
+  }
+
+  private void notifyTimeout() {
+    if (!isAsyncStarted() || request.getTransportFailure() != null) {
+      return;
+    }
+    var previous = HttpExchangeHolder.current();
+    HttpExchangeHolder.set(request);
+    try {
       log.debug("Async timeout, dispatch timeout events");
       dispatchEvent(timeoutHandlers);
+    }
+    finally {
+      HttpExchangeHolder.set(previous);
     }
   }
 
@@ -96,7 +110,9 @@ public class NettyWebAsyncRequest extends WebAsyncRequest {
    */
   @Override
   public void dispatch(@Nullable Object concurrentResult) {
-    request.dispatchAsync(() -> dispatchResult(concurrentResult));
+    if (!isAsyncComplete()) {
+      request.dispatchAsync(() -> dispatchResult(concurrentResult));
+    }
   }
 
   private void dispatchResult(@Nullable Object concurrentResult) {

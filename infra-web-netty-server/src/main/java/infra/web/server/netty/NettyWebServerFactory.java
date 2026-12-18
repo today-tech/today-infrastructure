@@ -442,7 +442,8 @@ public class NettyWebServerFactory extends AbstractConfigurableWebServerFactory 
     boolean http2Enabled = isHttp2Enabled();
     SocketAddress bindAddress = bindAddress();
     return new NettyWebServer(acceptorGroup, workerGroup, bootstrap,
-            bindAddress, nettyConfig.shutdown, Ssl.isEnabled(getSsl()), http2Enabled);
+            bindAddress, nettyConfig.shutdown, Ssl.isEnabled(getSsl()), http2Enabled,
+            httpTrafficHandler instanceof HttpTrafficHandler trafficHandler ? trafficHandler : null);
   }
 
   /**

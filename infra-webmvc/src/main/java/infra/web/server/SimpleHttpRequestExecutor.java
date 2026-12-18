@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 
+import infra.core.task.SimpleAsyncTaskExecutor;
 import infra.http.HttpStatus;
 import infra.util.Assert;
 import infra.web.ServerHttpExchange;
@@ -61,6 +62,16 @@ public class SimpleHttpRequestExecutor implements HttpRequestExecutor {
       exchange.setStatus(HttpStatus.SERVICE_UNAVAILABLE);
       exchange.flush();
     }
+  }
+
+  @Override
+  public void executeContinuation(ServerHttpExchange exchange, Runnable command) {
+    if (executor instanceof SimpleAsyncTaskExecutor asyncExecutor && asyncExecutor.isThrottleActive()) {
+      // Throttled submission can wait for capacity. Let the transport offload
+      // the continuation without waiting on the I/O thread.
+      throw new RejectedExecutionException("Throttled executor cannot admit request continuations without waiting");
+    }
+    executor.execute(command);
   }
 
 }
