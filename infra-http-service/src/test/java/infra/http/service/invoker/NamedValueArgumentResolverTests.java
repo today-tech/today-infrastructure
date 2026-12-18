@@ -34,6 +34,7 @@ import java.util.Optional;
 import infra.core.MethodParameter;
 import infra.core.annotation.AliasFor;
 import infra.format.annotation.DateTimeFormat;
+import infra.format.annotation.NumberFormat;
 import infra.format.support.DefaultFormattingConversionService;
 import infra.http.service.annotation.GetExchange;
 import infra.lang.Constant;
@@ -95,6 +96,36 @@ class NamedValueArgumentResolverTests {
   void arrayTestValue() {
     this.service.executeArray("test1", Boolean.FALSE, "test3");
     assertTestValue("testValues", "test1", "false", "test3");
+  }
+
+  @Test
+  void primitiveArrayTestValue() {
+    this.service.executePrimitiveArray(new int[] {1, 2, 3});
+    assertTestValue("testValues", "1", "2", "3");
+  }
+
+  @Test
+  void listWithNumberFormat() {
+    this.service.executeListWithNumberFormat(List.of(1, 2, 3));
+    assertTestValue("testValues", "001", "002", "003");
+  }
+
+  @Test
+  void arrayWithNumberFormat() {
+    this.service.executeArrayWithNumberFormat(1, 2, 3);
+    assertTestValue("testValues", "001", "002", "003");
+  }
+
+  @Test
+  void primitiveArrayWithNumberFormat() {
+    this.service.executePrimitiveArrayWithNumberFormat(1, 2, 3);
+    assertTestValue("testValues", "001", "002", "003");
+  }
+
+  @Test
+  void arrayWithDateTimeFormat() {
+    this.service.executeArrayWithDateTimeFormat(LocalDate.of(2026, 12, 16), LocalDate.of(2026, 12, 17));
+    assertTestValue("testValues", "16.12.2026", "17.12.2026");
   }
 
   @Test
@@ -202,6 +233,21 @@ class NamedValueArgumentResolverTests {
 
     @GetExchange
     void executeArray(@TestValue Object... testValues);
+
+    @GetExchange
+    void executePrimitiveArray(@TestValue int[] testValues);
+
+    @GetExchange
+    void executeListWithNumberFormat(@TestValue @NumberFormat(pattern = "000") List<Integer> testValues);
+
+    @GetExchange
+    void executeArrayWithNumberFormat(@TestValue @NumberFormat(pattern = "000") Integer... testValues);
+
+    @GetExchange
+    void executePrimitiveArrayWithNumberFormat(@TestValue @NumberFormat(pattern = "000") int... testValues);
+
+    @GetExchange
+    void executeArrayWithDateTimeFormat(@TestValue @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate... testValues);
 
     @GetExchange
     void executeNamed(@TestValue(name = "valueRenamed") String value);
