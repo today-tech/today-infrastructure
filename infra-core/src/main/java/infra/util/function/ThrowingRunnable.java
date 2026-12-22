@@ -25,5 +25,10 @@ package infra.util.function;
  */
 public interface ThrowingRunnable {
 
+  /**
+   * Executes this operation.
+   *
+   * @throws Throwable if the operation fails
+   */
   void run() throws Throwable;
 }
