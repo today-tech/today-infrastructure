@@ -19,7 +19,7 @@ package infra.web;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Callback for HTTP request handling completed
+ * Listener notified during HTTP request completion.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
@@ -27,11 +27,16 @@ import org.jspecify.annotations.Nullable;
 public interface RequestCompletedListener {
 
   /**
-   * invoke when request handled
+   * Invoked when exchange handling ends, including when a transport failure
+   * aborts the exchange. The response may not yet have been fully sent.
+   * <p>{@link DispatcherHandler} logs failures thrown by this callback and
+   * continues notifying other listeners. If {@code notHandled} is non-null,
+   * a distinct callback failure is added to it as a suppressed exception.
    *
-   * @param request current request
-   * @param notHandled failure cause
+   * @param exchange the current HTTP exchange
+   * @param notHandled the unhandled exchange processing failure or transport
+   * failure, or {@code null} if there is no such failure
    */
-  void requestCompleted(ServerHttpExchange request, @Nullable Throwable notHandled);
+  void requestCompleted(ServerHttpExchange exchange, @Nullable Throwable notHandled);
 
 }
