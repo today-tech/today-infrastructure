@@ -63,6 +63,7 @@ import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
 import infra.web.HttpMediaTypeNotAcceptableException;
 import infra.web.ServerHttpExchange;
+import infra.web.async.AsyncSubscription;
 import infra.web.async.DeferredResult;
 
 import static infra.util.FeatureDetector.isPresent;
@@ -419,9 +420,10 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
     @Override
     protected Object writeToInternal(ServerHttpExchange request, Context context) throws Exception {
       DeferredResult<ServerResponse> deferredResult = new DeferredResult<>();
+      var subscriber = new DeferredResultSubscriber(request, context, deferredResult);
       request.asyncManager().startDeferredResultProcessing(deferredResult);
 
-      entity().subscribe(new DeferredResultSubscriber(request, context, deferredResult));
+      entity().subscribe(subscriber);
       return NONE_RETURN_VALUE;
     }
 
@@ -429,7 +431,7 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       private final Context context;
 
-      private @Nullable Subscription subscription;
+      private final AsyncSubscription subscription = new AsyncSubscription();
 
       private final ServerHttpExchange exchange;
 
@@ -440,22 +442,21 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
         this.exchange = exchange;
         this.context = context;
         this.deferredResult = deferredResult;
+        deferredResult.onTimeout(subscription::cancel);
+        deferredResult.onError(failure -> subscription.cancel());
+        deferredResult.onCompletion(subscription::cancel);
       }
 
       @Override
       public void onSubscribe(Subscription subscription) {
-        if (this.subscription == null) {
-          this.subscription = subscription;
-          subscription.request(1);
-        }
-        else {
-          subscription.cancel();
-        }
+        this.subscription.start(subscription, 1);
       }
 
       @Override
       public void onNext(T t) {
-        Assert.state(this.subscription != null, "No subscription");
+        if (subscription.isStopped()) {
+          return;
+        }
         try {
           tryWriteEntityWithMessageConverters(t, exchange, context);
           exchange.flush();
@@ -469,6 +470,9 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       @Override
       public void onError(Throwable t) {
+        if (!subscription.complete()) {
+          return;
+        }
         try {
           ServerResponse fallback = errorResponse(t, this.exchange);
           if (fallback != null) {
@@ -485,6 +489,9 @@ final class DefaultEntityResponseBuilder<T> implements EntityResponse.Builder<T>
 
       @Override
       public void onComplete() {
+        if (!subscription.complete()) {
+          return;
+        }
         try {
           exchange.flush();
           this.deferredResult.setResult(null);

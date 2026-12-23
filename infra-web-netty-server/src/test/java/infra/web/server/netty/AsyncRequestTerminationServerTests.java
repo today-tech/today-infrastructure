@@ -31,28 +31,44 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import infra.context.annotation.AnnotationConfigApplicationContext;
+import infra.http.MediaType;
+import infra.http.converter.StringHttpMessageConverter;
 import infra.web.DispatcherHandler;
 import infra.web.HttpRequestHandler;
 import infra.web.async.DeferredResult;
 import infra.web.async.WebAsyncTask;
 import infra.web.context.support.RequestScope;
+import infra.web.handler.function.EntityResponse;
+import infra.web.handler.method.HandlerMethod;
+import infra.web.handler.result.ResponseBodyEmitter;
+import infra.web.handler.result.ResponseBodyEmitterReturnValueHandler;
 import infra.web.multipart.parsing.DefaultMultipartParser;
 import infra.web.server.Http2;
 import infra.web.server.SimpleHttpRequestExecutor;
 import infra.web.server.WebServer;
+import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelOutboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
+import io.netty.channel.EventLoop;
+import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http2.DefaultHttp2ResetFrame;
 import io.netty.handler.codec.http2.Http2Error;
+import io.netty.util.ReferenceCountUtil;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import static infra.web.HttpRequestHandler.NONE_RETURN_VALUE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -237,7 +253,110 @@ class AsyncRequestTerminationServerTests {
       assertThat(completions).hasValue(1);
     }
   }
- @Test
+
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void sseFinishesOnceOnClientCloseOrWriteFailure(boolean failWrite) throws Exception {
+    var completed = new CountDownLatch(1);
+    var responseHeads = new AtomicInteger();
+    var completions = new AtomicInteger();
+    var cause = new AtomicReference<Throwable>();
+    var rejectWrite = new AtomicBoolean();
+    var eventLoop = new AtomicReference<EventLoop>();
+    var completionThread = new AtomicReference<Thread>();
+    var writeFailure = new IOException("response body write failed");
+    var callbackFailure = new IllegalStateException("error callback failed");
+    var emitter = ResponseBodyEmitter.forServerSentEvents();
+    emitter.onError(ex -> { throw callbackFailure; });
+    emitter.onError(cause::set);
+    emitter.onCompletion(() -> { throw new IllegalStateException("completion callback failed"); });
+    emitter.onCompletion(() -> {
+      completionThread.set(Thread.currentThread());
+      completions.incrementAndGet();
+      completed.countDown();
+    });
+    int port = start(exchange -> {
+      emitter.send("first event");
+      return emitter;
+    }, false, new ChannelConfigurer() {
+      @Override
+      public void postInitChannel(Channel channel) {
+        eventLoop.set(channel.eventLoop());
+        channel.pipeline().addLast(new ChannelOutboundHandlerAdapter() {
+          @Override
+          public void write(ChannelHandlerContext ctx, Object message, ChannelPromise promise) {
+            if (message instanceof HttpResponse) {
+              responseHeads.incrementAndGet();
+            }
+            if (message instanceof ByteBuf && rejectWrite.get()) {
+              ReferenceCountUtil.release(message);
+              promise.setFailure(writeFailure);
+            }
+            else {
+              ctx.write(message, promise);
+            }
+          }
+        });
+      }
+    });
+
+    try (Socket client = request(port, GET)) {
+      assertThat(read(client, 12)).isEqualTo("HTTP/1.1 200");
+      if (failWrite) {
+        rejectWrite.set(true);
+        emitter.send("failed event");
+        assertThat(new String(client.getInputStream().readAllBytes(), StandardCharsets.US_ASCII))
+                .doesNotContain("failed event", "HTTP/1.1").doesNotEndWith("0\r\n\r\n");
+      }
+    }
+    await(completed, "SSE completion");
+    assertThat(cause.get()).isSameAs(failure.get()).isInstanceOf(IOException.class);
+    assertThat(cause.get().getSuppressed()).contains(callbackFailure);
+    if (failWrite) {
+      assertThat(cause.get()).isSameAs(writeFailure);
+    }
+    assertThat(responseHeads).hasValue(1);
+    assertThat(completions).hasValue(1);
+    assertThat(eventLoop.get().inEventLoop(completionThread.get())).isFalse();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "aggregate", "stream", "entity" })
+  void disconnectCancelsPublisher(String kind) throws Exception {
+    var subscribed = new CountDownLatch(1);
+    var cancelled = new CountDownLatch(1);
+    var cancellations = new AtomicInteger();
+    Runnable cancel = () -> {
+      cancellations.incrementAndGet();
+      cancelled.countDown();
+    };
+    var publisher = new PublisherEndpoint(
+            Mono.<String>never().doOnRequest(n -> subscribed.countDown()).doOnCancel(cancel),
+            Flux.<String>never().doOnRequest(n -> subscribed.countDown()).doOnCancel(cancel));
+    var converters = List.of(new StringHttpMessageConverter());
+    var handler = new ResponseBodyEmitterReturnValueHandler(List.copyOf(converters));
+    int port = start(exchange -> {
+      if (kind.equals("entity")) {
+        return EntityResponse.fromObject(publisher.aggregate()).build().writeTo(exchange, () -> List.copyOf(converters));
+      }
+      if (kind.equals("stream")) {
+        exchange.setContentType(MediaType.TEXT_EVENT_STREAM);
+        handler.handleReturnValue(exchange, new HandlerMethod(publisher, "stream"), publisher.stream());
+      }
+      else {
+        handler.handleReturnValue(exchange, new HandlerMethod(publisher, "aggregate"), publisher.aggregate());
+      }
+      return NONE_RETURN_VALUE;
+    });
+
+    try (Socket client = request(port, GET)) {
+      await(subscribed, "upstream subscription has demand");
+    }
+    await(cancelled, "upstream subscription cancelled");
+    assertThat(cancellations).hasValue(1);
+  }
+
+  @Test
   void timeoutCancelsCallableAndCompletesWithTimeoutResult() throws Exception {
     var started = new CountDownLatch(1);
     var interrupted = new CountDownLatch(1);
@@ -387,5 +506,7 @@ class AsyncRequestTerminationServerTests {
   private static void await(CountDownLatch latch, String description) throws InterruptedException {
     assertThat(latch.await(5, TimeUnit.SECONDS)).as(description).isTrue();
   }
+
+  private record PublisherEndpoint(Mono<String> aggregate, Flux<String> stream) { }
 
 }
