@@ -234,6 +234,8 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private volatile @Nullable Throwable transportFailure;
 
+  private volatile @Nullable Thread responseCompletionThread;
+
   /**
    * Create a context with the given response headers container.
    * <p>Subclasses that use a protocol-specific container, such as HTTP/2
@@ -583,7 +585,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * re-enter {@link #flush()} and flush the writer again.
    */
   private void flushOutput() {
-    if (getTransportFailure() != null) {
+    if (getTransportFailure() != null || isResponseClosed()) {
       return;
     }
     writeHeaders();
@@ -594,17 +596,22 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       return;
     }
 
-    Object body = takePendingResponse();
-    if (body instanceof ByteBuf byteBuf) {
-      writeResponseBody(byteBuf);
-    }
-    else if (body != null) {
-      writeResponseFile(body);
-    }
-    else {
-      // An empty flush still means the response is complete up to this point:
-      // push the head written above instead of waiting for a later body frame.
-      channel.flush();
+    synchronized(responseBodyLock) {
+      if (isResponseClosed()) {
+        return;
+      }
+      Object body = takePendingResponse();
+      if (body instanceof ByteBuf byteBuf) {
+        writeResponseBody(byteBuf);
+      }
+      else if (body != null) {
+        writeResponseFile(body);
+      }
+      else {
+        // An empty flush still means the response is complete up to this point:
+        // push the head written above instead of waiting for a later body frame.
+        channel.flush();
+      }
     }
   }
 
@@ -620,6 +627,8 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   @Override
   protected final void completeRequestInternal(@Nullable Throwable notHandled) {
+    // Only the thread completing the response can write its final bytes.
+    responseCompletionThread = Thread.currentThread();
     try {
       if (transportFailure == null) {
         closeRequestBody();
@@ -632,7 +641,12 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       }
     }
     finally {
-      discardPendingResponse();
+      try {
+        discardPendingResponse();
+      }
+      finally {
+        responseCompletionThread = null;
+      }
     }
   }
 
@@ -785,7 +799,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   @Override
   protected void writeHeaders() {
-    if (getTransportFailure() != null || !tryBeginCommit()) {
+    if (getTransportFailure() != null || isResponseClosed() || !tryBeginCommit()) {
       // Already committed, another thread / a re-entrant callback is in the
       // middle of committing, or a failed attempt has not fully unwound yet.
       // The head must be written exactly once.
@@ -852,17 +866,19 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
         }
       }
 
-      if (transportFailure != null) {
-        return;
+      synchronized(responseBodyLock) {
+        if (transportFailure != null || isResponseClosed()) {
+          return;
+        }
+        try {
+          closeOnWriteFailure(writeResponseHead(status, headers));
+        }
+        catch (RuntimeException | Error failure) {
+          abortResponse(failure);
+          throw failure;
+        }
+        committedOk = true;
       }
-      try {
-        closeOnWriteFailure(writeResponseHead(status, headers));
-      }
-      catch (RuntimeException | Error failure) {
-        abortResponse(failure);
-        throw failure;
-      }
-      committedOk = true;
     }
     finally {
       // keep COMMITTED when the head write was issued; roll back on failure
@@ -922,20 +938,22 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
   }
 
   final void writeAndFlush(Object message, boolean closeAfterWrite) {
-    if (getTransportFailure() != null) {
-      releaseMessage(message);
-      return;
+    synchronized(responseBodyLock) {
+      if (getTransportFailure() != null || isResponseClosed()) {
+        releaseMessage(message);
+        return;
+      }
+      ChannelFuture future;
+      try {
+        future = channel.writeAndFlush(message);
+      }
+      catch (RuntimeException | Error failure) {
+        releaseMessage(message);
+        abortResponse(failure);
+        throw failure;
+      }
+      closeOnWriteFailure(future, closeAfterWrite);
     }
-    ChannelFuture future;
-    try {
-      future = channel.writeAndFlush(message);
-    }
-    catch (RuntimeException | Error failure) {
-      releaseMessage(message);
-      abortResponse(failure);
-      throw failure;
-    }
-    closeOnWriteFailure(future, closeAfterWrite);
   }
 
   /**
@@ -1552,6 +1570,13 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
     if (failure != null) {
       throw failure instanceof IOException io ? io : new IOException(failure);
     }
+    if (isResponseClosed()) {
+      throw new IOException("The response has already been completed");
+    }
+  }
+
+  private boolean isResponseClosed() {
+    return isRequestCompleted() && responseCompletionThread != Thread.currentThread();
   }
 
   final class NoBodyOutputStream extends OutputStream {

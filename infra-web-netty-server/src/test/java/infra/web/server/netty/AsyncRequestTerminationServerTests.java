@@ -48,6 +48,7 @@ import infra.web.HttpRequestHandler;
 import infra.web.async.DeferredResult;
 import infra.web.async.WebAsyncTask;
 import infra.web.context.support.RequestScope;
+import infra.web.handler.StreamingResponseBody;
 import infra.web.handler.function.EntityResponse;
 import infra.web.handler.method.HandlerMethod;
 import infra.web.handler.result.ResponseBodyEmitter;
@@ -384,6 +385,55 @@ class AsyncRequestTerminationServerTests {
       assertThat(read(client, 12)).isEqualTo("HTTP/1.1 503");
     }
   }
+
+  @Test
+  void timeoutRejectsAStreamingWriteThatFinishesLate() throws Exception {
+    var started = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    var completed = new CountDownLatch(1);
+    var writeAttempted = new CountDownLatch(1);
+    var lateWriteFailure = new AtomicReference<Throwable>();
+    int port = start(exchange -> {
+      exchange.asyncManager().setTimeout(Duration.ofSeconds(1));
+      exchange.asyncRequest().addCompletionHandler(completed::countDown);
+      StreamingResponseBody body = outputStream -> {
+        started.countDown();
+        for (; ; ) {
+          try {
+            release.await();
+            break;
+          }
+          catch (InterruptedException ex) {
+            // Keep the task alive until the test permits the late write.
+          }
+        }
+        try {
+          outputStream.write("late response".getBytes(StandardCharsets.US_ASCII));
+        }
+        catch (IOException ex) {
+          lateWriteFailure.set(ex);
+        }
+        finally {
+          writeAttempted.countDown();
+        }
+      };
+      return body;
+    });
+
+    try (Socket client = request(port, GET)) {
+      await(started, "streaming task started");
+      await(completed, "timeout completed the streaming request");
+      assertThat(read(client, 12)).isEqualTo("HTTP/1.1 503");
+      release.countDown();
+      await(writeAttempted, "late streaming write attempted");
+      assertThat(lateWriteFailure.get()).isInstanceOf(IOException.class)
+              .hasMessage("The response has already been completed");
+    }
+    finally {
+      release.countDown();
+    }
+  }
+
   @Test
   void serverShutdownTerminatesPendingResult() throws Exception {
     var ready = new CountDownLatch(1);
