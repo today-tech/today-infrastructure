@@ -58,6 +58,7 @@ import infra.web.server.RequestContinueExpectedResolver;
 import infra.web.util.WebUtils;
 import infra.web.view.ViewRef;
 
+import static infra.util.ExceptionUtils.aggregate;
 import static infra.util.StringUtils.prependLeadingSlash;
 import static infra.web.ServerHttpExchange.FORWARD_ATTRIBUTE;
 import static infra.web.ServerHttpExchange.FORWARD_REQUEST_URI_ATTRIBUTE;
@@ -802,6 +803,10 @@ public class DispatcherHandler extends WebLifecycleManager {
    * @throws Exception if no handler can handle the exception
    */
   protected @Nullable Object processHandlerException(ServerHttpExchange exchange, @Nullable Object handler, Throwable ex) throws Exception {
+    if (exchange.isCommitted()) {
+      throw ExceptionUtils.sneakyThrow(ex);
+    }
+
     // Success and error responses may use different content types
     HandlerMatchingMetadata matchingMetadata = HandlerMatchingMetadata.find(exchange);
     if (matchingMetadata != null) {
@@ -809,7 +814,12 @@ public class DispatcherHandler extends WebLifecycleManager {
     }
 
     // Reset the response before rendering the error.
-    exchange.reset();
+    try {
+      exchange.reset();
+    }
+    catch (IllegalStateException resetFailure) {
+      throw ExceptionUtils.sneakyThrow(aggregate(ex, resetFailure));
+    }
 
     // Expose the exception as an exchange attribute.
     exchange.setAttribute(WebUtils.ERROR_EXCEPTION_ATTRIBUTE, ex);
@@ -889,20 +899,8 @@ public class DispatcherHandler extends WebLifecycleManager {
       return;
     }
 
-    if (!requestCompletedActions.isEmpty()) {
-      for (RequestCompletedListener action : requestCompletedActions) {
-        try {
-          action.requestCompleted(exchange, notHandled);
-        }
-        catch (Throwable ex) {
-          log.warn("RequestCompletedListener failed", ex);
-          if (notHandled != null && ex != notHandled) {
-            notHandled.addSuppressed(ex);
-          }
-        }
-      }
-    }
-
+    var target = WebUtils.requireExchange(exchange, AbstractServerHttpExchange.class);
+    notifyRequestCompleted(exchange, notHandled);
     if (notHandled != null && !exchange.isCommitted()) {
       try {
         var httpStatus = HttpStatusProvider.getStatusCode(notHandled);
@@ -910,27 +908,32 @@ public class DispatcherHandler extends WebLifecycleManager {
         notHandled = null;
       }
       catch (Throwable ex) {
-        if (ex != notHandled) {
-          notHandled.addSuppressed(ex);
-        }
+        notHandled = aggregate(notHandled, ex);
       }
     }
 
     try {
-      WebUtils.requireExchange(exchange, AbstractServerHttpExchange.class)
-              .completeRequest(notHandled);
+      target.completeRequest(notHandled);
     }
     catch (Throwable ex) {
-      if (notHandled == null) {
-        throw ExceptionUtils.sneakyThrow(ex);
-      }
-      if (ex != notHandled) {
-        notHandled.addSuppressed(ex);
-      }
+      notHandled = aggregate(notHandled, ex);
     }
-
     if (notHandled != null) {
       throw ExceptionUtils.sneakyThrow(notHandled);
+    }
+  }
+
+  void notifyRequestCompleted(ServerHttpExchange exchange, @Nullable Throwable failure) {
+    for (RequestCompletedListener action : requestCompletedActions) {
+      try {
+        action.requestCompleted(exchange, failure);
+      }
+      catch (Throwable ex) {
+        log.warn("RequestCompletedListener failed", ex);
+        if (failure != null && failure != ex) {
+          failure.addSuppressed(ex);
+        }
+      }
     }
   }
 

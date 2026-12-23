@@ -70,6 +70,7 @@ import infra.session.SessionIdResolver;
 import infra.session.SessionManager;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
+import infra.util.ExceptionUtils;
 import infra.util.MultiValueMap;
 import infra.util.StringUtils;
 import infra.web.async.WebAsyncManager;
@@ -80,6 +81,7 @@ import infra.web.util.WebUtils;
 
 import static infra.lang.Constant.BLANK;
 import static infra.lang.Constant.DEFAULT_CHARSET;
+import static infra.util.ExceptionUtils.aggregate;
 
 /**
  * Skeletal implementation of {@link ServerHttpExchange}, providing field-based caching and
@@ -881,31 +883,30 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
     }
 
     requestCompletedTimeMillis = System.currentTimeMillis();
+    Throwable failure = notHandled;
     if (multipartRequest != null) {
-      // cleanup MultipartFiles
-      multipartRequest.cleanup();
+      try {
+        multipartRequest.cleanup();
+      }
+      catch (Throwable ex) {
+        failure = aggregate(failure, ex);
+      }
     }
 
-    Throwable failure = null;
     try {
-      completeRequestInternal(notHandled);
+      completeRequestInternal(failure);
     }
-    catch (RuntimeException | Error ex) {
-      failure = ex;
-      throw ex;
+    catch (Throwable ex) {
+      failure = aggregate(failure, ex);
     }
-    finally {
-      try {
-        onRequestCompleted();
-      }
-      catch (RuntimeException | Error ex) {
-        if (failure == null) {
-          throw ex;
-        }
-        if (failure != ex) {
-          failure.addSuppressed(ex);
-        }
-      }
+    try {
+      onRequestCompleted();
+    }
+    catch (Throwable ex) {
+      failure = aggregate(failure, ex);
+    }
+    if (failure != null && failure != notHandled) {
+      throw ExceptionUtils.sneakyThrow(failure);
     }
   }
 
@@ -937,7 +938,6 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
    * fails. A synchronous exception from this hook is suppressed onto the
    * original failure when one exists. An adapter that defers completion must
    * preserve that failure handling and arrange for callbacks to fire once.
-   *
    */
   protected void onRequestCompleted() {
     fireCallbacks(Lifecycle.COMPLETED);
@@ -995,8 +995,20 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
     }
     var callbacks = lifecycleCallbacks.remove(phase);
     if (callbacks != null) {
+      Throwable failure = null;
       for (Runnable callback : callbacks.values()) {
-        callback.run();
+        try {
+          callback.run();
+        }
+        catch (Throwable ex) {
+          if (phase != Lifecycle.COMPLETED) {
+            throw ExceptionUtils.sneakyThrow(ex);
+          }
+          failure = aggregate(failure, ex);
+        }
+      }
+      if (failure != null) {
+        throw ExceptionUtils.sneakyThrow(failure);
       }
     }
   }
