@@ -29,6 +29,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import infra.context.ApplicationContext;
@@ -82,10 +84,12 @@ class PendingResponseFileTests {
     Http1ServerHttpExchange context = createContext();
     context.getOutputStream().write(1);
     ByteBuf body = (ByteBuf) pendingBody(context);
+    var completed = observeCompletion(context);
 
     context.onChannelInactive();
     context.onChannelInactive();
 
+    assertThat(completed.await(5, TimeUnit.SECONDS)).isTrue();
     assertThat(body.refCnt()).isZero();
     assertThat(pendingBody(context)).isNull();
   }
@@ -95,10 +99,12 @@ class PendingResponseFileTests {
     Http1ServerHttpExchange context = createContext();
     ChunkedInput<?> input = mock();
     setPendingBody(context, input);
+    var completed = observeCompletion(context);
 
     context.onChannelInactive();
     context.onChannelInactive();
 
+    assertThat(completed.await(5, TimeUnit.SECONDS)).isTrue();
     then(input).should().close();
     assertThat(pendingBody(context)).isNull();
   }
@@ -114,7 +120,9 @@ class PendingResponseFileTests {
             .hasMessageContaining("response body");
 
     assertThat(body.refCnt()).isOne();
+    var completed = observeCompletion(context);
     context.onChannelInactive();
+    assertThat(completed.await(5, TimeUnit.SECONDS)).isTrue();
     assertThat(body.refCnt()).isZero();
   }
 
@@ -433,8 +441,15 @@ class PendingResponseFileTests {
   private Http1ServerHttpExchange createContext(Channel responseChannel) {
     NettyRequestConfig config = NettyRequestConfig.forBuilder(false)
             .multipartParser(mock()).sendErrorHandler(mock()).build();
+    ApplicationContext application = mock();
     return new Http1ServerHttpExchange(responseChannel, new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, "/"),
-            config, mock(ApplicationContext.class), mock(DispatcherHandler.class), mock(HttpTrafficHandler.class));
+            config, application, new DispatcherHandler(application), mock(HttpTrafficHandler.class));
+  }
+
+  private static CountDownLatch observeCompletion(Http1ServerHttpExchange exchange) {
+    var completed = new CountDownLatch(1);
+    exchange.registerCompletedCallback(completed::countDown);
+    return completed;
   }
 
   private static @Nullable Object pendingBody(NettyServerHttpExchange context) throws Exception {

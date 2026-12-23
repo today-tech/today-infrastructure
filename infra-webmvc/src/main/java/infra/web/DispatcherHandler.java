@@ -803,7 +803,8 @@ public class DispatcherHandler extends WebLifecycleManager {
    * @throws Exception if no handler can handle the exception
    */
   protected @Nullable Object processHandlerException(ServerHttpExchange exchange, @Nullable Object handler, Throwable ex) throws Exception {
-    if (exchange.isCommitted()) {
+    var target = WebUtils.findExchange(exchange, AbstractServerHttpExchange.class);
+    if (exchange.isCommitted() || (target != null && target.getTransportFailure() != null)) {
       throw ExceptionUtils.sneakyThrow(ex);
     }
 
@@ -900,8 +901,13 @@ public class DispatcherHandler extends WebLifecycleManager {
     }
 
     var target = WebUtils.requireExchange(exchange, AbstractServerHttpExchange.class);
+    Throwable transportFailure = target.getTransportFailure();
+    if (transportFailure != null) {
+      target.completeAbortedRequest(transportFailure);
+      return;
+    }
     notifyRequestCompleted(exchange, notHandled);
-    if (notHandled != null && !exchange.isCommitted()) {
+    if (notHandled != null && !exchange.isCommitted() && target.getTransportFailure() == null) {
       try {
         var httpStatus = HttpStatusProvider.getStatusCode(notHandled);
         exchange.sendError(httpStatus.first, httpStatus.second);

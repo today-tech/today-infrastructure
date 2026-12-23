@@ -227,7 +227,7 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
 
   protected @Nullable MultipartRequest multipartRequest;
 
-  protected @Nullable WebAsyncRequest asyncRequest;
+  protected volatile @Nullable WebAsyncRequest asyncRequest;
 
   protected @Nullable WebAsyncManager asyncManager;
 
@@ -872,18 +872,47 @@ public abstract class AbstractServerHttpExchange extends DefaultAttributeAccesso
   }
 
   /**
+   * Return the failure that made this exchange's transport unusable, if any.
+   * An aborted exchange cannot render a result or send an error response.
+   */
+  protected @Nullable Throwable getTransportFailure() {
+    return null;
+  }
+
+  /**
+   * Complete an aborted exchange without dispatching an error response.
+   *
+   * @param failure the original transport failure, to which cleanup failures are suppressed
+   */
+  protected final void completeAbortedRequest(Throwable failure) {
+    completeRequest(failure, true);
+  }
+
+  /**
    * Signal that the request has been completed.
    * <p>Executes all request destruction callbacks and other resources cleanup
    *
    * @param notHandled exception not handled
    */
   protected void completeRequest(@Nullable Throwable notHandled) {
+    completeRequest(notHandled, false);
+  }
+
+  private void completeRequest(@Nullable Throwable notHandled, boolean notifyListeners) {
     if (!tryMarkRequestCompleted()) {
       return;
     }
 
     requestCompletedTimeMillis = System.currentTimeMillis();
     Throwable failure = notHandled;
+    if (notifyListeners) {
+      try {
+        dispatcherHandler.notifyRequestCompleted(this, notHandled);
+      }
+      catch (Throwable ex) {
+        failure = aggregate(failure, ex);
+      }
+    }
     if (multipartRequest != null) {
       try {
         multipartRequest.cleanup();

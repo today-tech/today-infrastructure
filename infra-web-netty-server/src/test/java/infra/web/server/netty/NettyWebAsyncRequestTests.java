@@ -134,8 +134,9 @@ class NettyWebAsyncRequestTests {
 
   @Test
   void dispatchIgnoresLateResultsAndTimeouts() throws Exception {
-    NettyServerHttpExchange request = mock(NettyServerHttpExchange.class);
-    var asyncRequest = new NettyWebAsyncRequest(request);
+    var dispatcher = mock(DispatcherHandler.class);
+    var request = newRequest(dispatcher);
+    var asyncRequest = request.asyncRequest();
     var completions = new AtomicInteger();
     var timeouts = new AtomicInteger();
     asyncRequest.addCompletionHandler(completions::incrementAndGet);
@@ -145,15 +146,15 @@ class NettyWebAsyncRequestTests {
     asyncRequest.dispatch("first result");
     asyncRequest.dispatch("late result");
     asyncRequest.dispatch(new AssertionError("late filter failure"));
-    asyncRequest.checkTimeout();
+    ((NettyWebAsyncRequest) asyncRequest).checkTimeout();
 
     assertThat(asyncRequest.isAsyncStarted()).isFalse();
     assertThat(asyncRequest.isAsyncComplete()).isTrue();
     assertThat(completions).hasValue(1);
     assertThat(timeouts).hasValue(0);
     assertThatIllegalStateException().isThrownBy(asyncRequest::startAsync);
-    verify(request, times(1)).dispatchConcurrentResult("first result");
-    verifyNoMoreInteractions(request);
+    verify(dispatcher, times(1)).handleConcurrentResult(request, null, "first result");
+    verifyNoMoreInteractions(dispatcher);
   }
 
   @Test
