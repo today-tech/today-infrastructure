@@ -18,6 +18,7 @@ package infra.web.server.netty;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.util.concurrent.TimeUnit;
 import java.util.function.IntSupplier;
 
 import infra.logging.Logger;
@@ -29,6 +30,7 @@ import infra.web.server.WebServer;
 import infra.web.server.WebServerException;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.EventLoopGroup;
+import io.netty.util.AttributeKey;
 
 /**
  * Netty implementation of {@link WebServer}.
@@ -49,6 +51,11 @@ final class NettyWebServer implements WebServer, IntSupplier {
 
   private static final Logger log = LoggerFactory.getLogger(NettyWebServer.class);
 
+  static final AttributeKey<PendingTerminations> PENDING_TERMINATIONS =
+          AttributeKey.valueOf(NettyWebServer.class, "pendingTerminations");
+
+  private final PendingTerminations pendingTerminations = new PendingTerminations();
+
   private final EventLoopGroup childGroup;
 
   private final boolean sslEnabled;
@@ -68,6 +75,7 @@ final class NettyWebServer implements WebServer, IntSupplier {
   NettyWebServer(EventLoopGroup parentGroup, EventLoopGroup childGroup, ServerBootstrap serverBootstrap,
           SocketAddress bindAddress, NettyServerProperties.Shutdown shutdownConfig, boolean sslEnabled, boolean http2Enabled) {
     this.serverBootstrap = serverBootstrap;
+    serverBootstrap.childAttr(PENDING_TERMINATIONS, pendingTerminations);
     this.shutdownConfig = shutdownConfig;
     this.bindAddress = bindAddress;
     this.parentGroup = parentGroup;
@@ -113,18 +121,31 @@ final class NettyWebServer implements WebServer, IntSupplier {
   @Override
   public void shutdownGracefully(GracefulShutdownCallback callback) {
     log.info("Commencing graceful shutdown. Waiting for active requests to complete");
+    long start = System.nanoTime();
+    GracefulShutdownResult result = GracefulShutdownResult.REQUESTS_ACTIVE;
     try {
       shutdown();
       childGroup.terminationFuture().sync();
       parentGroup.terminationFuture().sync();
       shutdownComplete = true;
-      callback.shutdownComplete(GracefulShutdownResult.IDLE);
-      log.info("Graceful shutdown complete");
+      long remaining = shutdownConfig.unit.toNanos(shutdownConfig.timeout) - (System.nanoTime() - start);
+      if (pendingTerminations.await(remaining)) {
+        result = GracefulShutdownResult.IDLE;
+      }
+    }
+    catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
     }
     catch (Exception ex) {
-      log.info("Graceful shutdown aborted with one or more requests still active");
-      callback.shutdownComplete(GracefulShutdownResult.REQUESTS_ACTIVE);
+      log.debug("Netty shutdown failed", ex);
     }
+    if (result == GracefulShutdownResult.IDLE) {
+      log.info("Graceful shutdown complete");
+    }
+    else {
+      log.info("Graceful shutdown aborted with one or more requests still active");
+    }
+    callback.shutdownComplete(result);
   }
 
   @Override
@@ -133,6 +154,33 @@ final class NettyWebServer implements WebServer, IntSupplier {
       return isa.getPort();
     }
     return -1;
+  }
+
+  static final class PendingTerminations {
+
+    private int count;
+
+    synchronized void begin() {
+      count++;
+    }
+
+    synchronized void end() {
+      if (--count == 0) {
+        notifyAll();
+      }
+    }
+
+    synchronized boolean await(long timeoutNanos) throws InterruptedException {
+      long start = System.nanoTime();
+      while (count != 0) {
+        long remaining = timeoutNanos - (System.nanoTime() - start);
+        if (remaining <= 0) {
+          return false;
+        }
+        TimeUnit.NANOSECONDS.timedWait(this, remaining);
+      }
+      return true;
+    }
   }
 
 }

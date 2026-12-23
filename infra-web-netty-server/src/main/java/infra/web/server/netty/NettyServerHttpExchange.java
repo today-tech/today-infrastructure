@@ -236,6 +236,9 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private volatile @Nullable Thread responseCompletionThread;
 
+  // Guarded by this monitor until the abort or in-flight dispatch finishes.
+  private NettyWebServer.@Nullable PendingTerminations pendingTermination;
+
   /**
    * Create a context with the given response headers container.
    * <p>Subclasses that use a protocol-specific container, such as HTTP/2
@@ -1193,6 +1196,17 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       if (transportFailure != null) {
         return false;
       }
+      boolean running = isStateSet(REQUEST_RUNNING);
+      finishNow = !running && !isRequestCompleted();
+      if (running || finishNow) {
+        Channel connection = channel instanceof Http2StreamChannel stream ? stream.parent() : channel;
+        if (connection.hasAttr(NettyWebServer.PENDING_TERMINATIONS)) {
+          pendingTermination = connection.attr(NettyWebServer.PENDING_TERMINATIONS).get();
+          if (pendingTermination != null) {
+            pendingTermination.begin();
+          }
+        }
+      }
       transportFailure = failure;
       // Unblock a body read before allowing the request thread to finish.
       try {
@@ -1203,7 +1217,6 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       catch (Throwable ex) {
         failure = aggregate(failure, ex);
       }
-      finishNow = !isStateSet(REQUEST_RUNNING) && !isRequestCompleted();
     }
     if (finishNow) {
       scheduleAbort(failure);
@@ -1226,11 +1239,31 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private void scheduleAbort(Throwable failure) {
     // The request executor may already have shut down when a channel closes.
-    abortExecutor.execute(wrap(this, () -> {
-      if (!(asyncRequest instanceof NettyWebAsyncRequest async && async.abort(failure))) {
-        finishAbortedRequest(failure);
+    try {
+      abortExecutor.execute(wrap(this, () -> {
+        try {
+          if (!(asyncRequest instanceof NettyWebAsyncRequest async && async.abort(failure))) {
+            finishAbortedRequest(failure);
+          }
+        }
+        finally {
+          completeTransportTermination();
+        }
+      }));
+    }
+    catch (RuntimeException | Error ex) {
+      completeTransportTermination();
+      throw ex;
+    }
+  }
+
+  private void completeTransportTermination() {
+    synchronized(this) {
+      if (pendingTermination != null) {
+        pendingTermination.end();
+        pendingTermination = null;
       }
-    }));
+    }
   }
 
   final void finishAbortedRequest(Throwable failure) {
@@ -1284,8 +1317,13 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
           pendingDispatch = null;
           updateState(0, next == null ? REQUEST_RUNNING | PENDING_TIMEOUT : PENDING_TIMEOUT);
         }
-        if (failure != null && !isRequestCompleted()) {
-          scheduleAbort(failure);
+        if (failure != null) {
+          if (isRequestCompleted()) {
+            completeTransportTermination();
+          }
+          else {
+            scheduleAbort(failure);
+          }
         }
       }
     }

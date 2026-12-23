@@ -55,6 +55,7 @@ import infra.web.handler.result.ResponseBodyEmitter;
 import infra.web.handler.result.ResponseBodyEmitterReturnValueHandler;
 import infra.web.multipart.parsing.DefaultMultipartParser;
 import infra.web.server.Http2;
+import infra.web.server.GracefulShutdownResult;
 import infra.web.server.SimpleHttpRequestExecutor;
 import infra.web.server.WebServer;
 import io.netty.buffer.ByteBuf;
@@ -454,6 +455,60 @@ class AsyncRequestTerminationServerTests {
       assertThat(result.setResult(NONE_RETURN_VALUE)).isFalse();
     }
   }
+
+  @ParameterizedTest
+  @ValueSource(booleans = { false, true })
+  void gracefulShutdownWaitsForAsyncCleanup(boolean initialDispatchRunning) throws Exception {
+    var ready = new CountDownLatch(1);
+    var releaseDispatch = new CountDownLatch(initialDispatchRunning ? 1 : 0);
+    var completionEntered = new CountDownLatch(1);
+    var releaseCompletion = new CountDownLatch(1);
+    var shutdownReturned = new CountDownLatch(1);
+    var shutdownResult = new AtomicReference<GracefulShutdownResult>();
+    var result = new DeferredResult<Object>(Duration.ZERO);
+    result.onCompletion(() -> {
+      completionEntered.countDown();
+      try {
+        await(releaseCompletion, "completion released");
+      }
+      catch (InterruptedException ex) {
+        Thread.currentThread().interrupt();
+      }
+    });
+    int port = start(exchange -> {
+      exchange.asyncManager().startDeferredResultProcessing(result);
+      ready.countDown();
+      await(releaseDispatch, "initial dispatch released");
+      return NONE_RETURN_VALUE;
+    });
+
+    try (Socket client = request(port, GET)) {
+      await(ready, "request pending at shutdown");
+      Thread shutdownThread = new Thread(() -> {
+        server.shutdownGracefully(outcome -> {
+          shutdownResult.set(outcome);
+          shutdownReturned.countDown();
+        });
+      });
+      shutdownThread.start();
+      assertThat(client.getInputStream().read()).isEqualTo(-1);
+      if (initialDispatchRunning) {
+        assertThat(shutdownReturned.await(200, TimeUnit.MILLISECONDS)).isFalse();
+        releaseDispatch.countDown();
+      }
+      await(completionEntered, "async completion started");
+      assertThat(shutdownReturned.await(200, TimeUnit.MILLISECONDS)).isFalse();
+      releaseCompletion.countDown();
+      await(shutdownReturned, "shutdown waited for async cleanup");
+      assertThat(shutdownResult).hasValue(GracefulShutdownResult.IDLE);
+      assertThat(result.setResult(NONE_RETURN_VALUE)).isFalse();
+    }
+    finally {
+      releaseDispatch.countDown();
+      releaseCompletion.countDown();
+    }
+  }
+
   @ParameterizedTest
   @ValueSource(booleans = { false, true })
   void releasesUploadAndRequestScopeOnce(boolean disconnect) throws Exception {
