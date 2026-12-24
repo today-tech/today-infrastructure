@@ -61,6 +61,16 @@ import static infra.util.function.SupplierUtils.always;
  * class also supports parsing integer values from property strings using
  * various numeric formats.</p>
  *
+ * <p>Entries in {@value #STRATEGIES_LOCATION} are unconditional registrations.
+ * Register only implementations that the strategy class loader can load and
+ * instantiate with their required dependencies. This loader does not evaluate
+ * conditions. Loading or instantiation failures are passed to the
+ * {@link FailureHandler}, which throws by default.
+ *
+ * <p>If a strategy depends on an optional library or application configuration,
+ * register it as a conditional bean, for example using {@code @ConditionalOnClass}.
+ * Obtain these strategies from the application context through dependency injection.
+ *
  * <p><b>Usage Examples:</b></p>
  *
  * Retrieving a flag:
