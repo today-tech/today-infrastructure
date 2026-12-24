@@ -110,13 +110,13 @@ public class AdvisedSupport extends ProxyConfig implements Advised {
    */
   ArrayList<Advisor> advisorKey = this.advisors;
 
-  /** Cache with Method as key and advisor chain List as value. */
-  @Nullable
-  private transient ConcurrentHashMap<MethodCacheKey, MethodInterceptor[]> methodCache;
+  /**
+   * Cache with Method as key and advisor chain List as value.
+   */
+  private transient @Nullable ConcurrentHashMap<MethodCacheKey, MethodInterceptor[]> methodCache;
 
   /**
    * Cache with shared interceptors which are not method-specific.
-   *
    */
   private transient volatile MethodInterceptor @Nullable [] cachedInterceptors;
 
@@ -126,8 +126,7 @@ public class AdvisedSupport extends ProxyConfig implements Advised {
    *
    * @see JdkDynamicAopProxy#JdkDynamicAopProxy(AdvisedSupport)
    */
-  @Nullable
-  transient volatile Object proxyMetadataCache;
+  transient volatile @Nullable Object proxyMetadataCache;
 
   /**
    * No-arg constructor for use as a JavaBean.
@@ -202,8 +201,7 @@ public class AdvisedSupport extends ProxyConfig implements Advised {
   }
 
   @Override
-  @Nullable
-  public Class<?> getTargetClass() {
+  public @Nullable Class<?> getTargetClass() {
     return this.targetSource.getTargetClass();
   }
 
@@ -335,9 +333,8 @@ public class AdvisedSupport extends ProxyConfig implements Advised {
       throw new AopConfigException("Cannot remove Advisor: Configuration is frozen.");
     }
     if (index < 0 || index > this.advisors.size() - 1) {
-      throw new AopConfigException(
-              "Advisor index " + index + " is out of bounds: " +
-                      "This configuration only has " + this.advisors.size() + " advisors.");
+      throw new AopConfigException("Advisor index %d is out of bounds: This configuration only has %d advisors."
+              .formatted(index, this.advisors.size()));
     }
 
     Advisor advisor = this.advisors.remove(index);
@@ -416,7 +413,7 @@ public class AdvisedSupport extends ProxyConfig implements Advised {
     }
     if (pos > this.advisors.size()) {
       throw new IllegalArgumentException(
-              "Illegal position " + pos + " in advisor list with size " + this.advisors.size());
+              "Illegal position %d in advisor list with size %d".formatted(pos, this.advisors.size()));
     }
     this.advisors.add(pos, advisor);
     adviceChanged();
