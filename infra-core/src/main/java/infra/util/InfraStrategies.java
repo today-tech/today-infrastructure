@@ -45,21 +45,19 @@ import infra.logging.LoggerFactory;
 import static infra.util.function.SupplierUtils.always;
 
 /**
- * The {@code InfraStrategies} class provides utility methods for managing
- * properties and flags, allowing programmatic access and modification of
- * system or local property values. This class is designed to simplify the
- * handling of configuration settings in an application.
+ * Provides access to low-level framework properties and loads strategy implementations.
  *
- * <p>General purpose strategy loading mechanism for internal use within the framework.
- * <p>Reads a {@code META-INF/infra.strategies} file from the root of the library classpath,
- * and also allows for programmatically setting properties through {@link #setProperty}.
- * When checking a property, local entries are being checked first, then falling back
- * to JVM-level system properties through a {@link System#getProperty} check.
+ * <p>Applications and test suites can supply an optional {@code infra.properties}
+ * file at the classpath root for settings available without an application context.
+ * At class initialization, only the first matching resource found by the class
+ * loader is read. Libraries should not ship this file.
  *
- * <p>Properties can be retrieved, set, or overridden programmatically, with
- * support for fallback to JVM-level system properties when necessary. The
- * class also supports parsing integer values from property strings using
- * various numeric formats.</p>
+ * <p>{@link #setProperty} and {@link #setFlag} can replace values loaded from
+ * the file. JVM system properties are consulted only when a key has no local value.
+ *
+ * <p>Each JAR can contribute registrations via {@value #STRATEGIES_LOCATION}.
+ * The strategy loader combines registrations from all matching resources visible
+ * to its class loader.
  *
  * <p>Entries in {@value #STRATEGIES_LOCATION} are unconditional registrations.
  * Register only implementations that the strategy class loader can load and
