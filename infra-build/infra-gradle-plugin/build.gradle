@@ -44,7 +44,7 @@ if (portalPublishing) {
 
 gradlePlugin {
   automatedPublishing = true
-  website = "https://today-tech.cn/projects/today-infrastructure/"
+  website = "https://today-infra.cn"
   vcsUrl = "https://github.com/today-tech/today-infrastructure"
 
   plugins {

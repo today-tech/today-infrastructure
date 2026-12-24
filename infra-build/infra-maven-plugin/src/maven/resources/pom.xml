@@ -12,7 +12,7 @@
 
   <name>Maven plugin for TODAY INFRA Applications</name>
 
-  <url>https://github.com/today-tech/today-infrastructure</url>
+  <url>https://today-infra.cn</url>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -29,8 +29,8 @@
   </licenses>
 
   <organization>
-    <name>TODAY Tech</name>
-    <url>https://today-tech.cn</url>
+    <name>INFRA Tech</name>
+    <url>https://infra-tech.cn</url>
   </organization>
 
   <developers>

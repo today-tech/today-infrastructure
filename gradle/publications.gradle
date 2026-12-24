@@ -24,10 +24,10 @@ publishing.publications.withType(MavenPublication.class).configureEach {
   pom {
     name = publicationName
     description = publicationDescription
-    url = "https://github.com/today-tech/today-infrastructure"
+    url = "https://today-infra.cn"
     organization {
-      name = "TODAY Tech"
-      url = "https://today-tech.cn"
+      name = "INFRA Tech"
+      url = "https://infra-tech.cn"
     }
     licenses {
       license {
