@@ -6,16 +6,19 @@
 
 ## 背景
 
-TODAY Infrastructure 经过长期研发，现使用 `cn.taketoday` 发布 Maven 工件，开发版本为 `5.0-Draft.10-SNAPSHOT`。项目希望以 `1.0` 作为首个正式稳定版本，建立长期维护的独立框架品牌以及明确的兼容性承诺。
+TODAY Infrastructure 经过长期研发，历史发布的 `5.0-Draft.x` 工件使用 `cn.taketoday` 坐标；当前 1.0 开发线已切换至 `cn.infra-tech`，版本为 `1.0-Draft.1-SNAPSHOT`。项目希望以 `1.0` 作为首个正式稳定版本，建立长期维护的独立框架品牌以及明确的兼容性承诺。
 
-`taketoday.cn` 是维护者的个人网站，`today-tech.cn` 是 TODAY Tech 的组织域名。TODAY Tech 下设 INFRA Tech 基础技术线，使用 `infra-tech.cn` 作为技术生态入口和 Maven 发布命名空间；`today-infra.cn` 作为 TODAY INFRA 的专属项目入口。框架及相关工具由 GitHub 组织 `today-tech` 维护。
+`taketoday.cn` 是维护者的个人网站，`today-tech.cn` 是 TODAY Tech 的组织域名。TODAY Tech 设有 INFRA Tech 基础技术线和负责维护该技术线的 INFRA Tech 子组织；INFRA Tech 基础技术线使用 `infra-tech.cn` 作为技术生态入口和 Maven 发布命名空间，`today-infra.cn` 作为 TODAY INFRA 的专属项目入口。框架及相关工具当前由 GitHub 组织 `today-tech` 托管，并由 INFRA Tech 子组织维护。
 
 ## 目标方案
 
 | 项目                | 目标                                                 | 说明                                    |
 |---------------------|------------------------------------------------------|-----------------------------------------|
-| 组织品牌            | TODAY Tech                                           | 承载技术项目，与个人品牌分离            |
-| 框架名称            | TODAY INFRA                                 | 保留现有名称                            |
+| 上级组织品牌        | TODAY Tech                                           | 承载技术项目，与个人品牌分离            |
+| 基础技术线          | INFRA Tech                                           | TODAY Tech 旗下的基础技术线             |
+| 维护子组织          | INFRA Tech 子组织                                   | TODAY Tech 旗下负责维护该技术线及相关项目的组织 |
+| 框架正式名称        | TODAY Infrastructure                                 | 保留现有名称                            |
+| 框架对外简称        | TODAY INFRA                                          | 文档、界面和产品宣传使用                |
 | 组织官网            | `https://today-tech.cn`                              | 技术品牌入口，待建设                    |
 | 基础技术线入口      | `https://infra-tech.cn`                              | INFRA Tech 生态入口                     |
 | 框架项目入口        | `https://today-infra.cn`                             | TODAY INFRA 专属入口           |
@@ -32,7 +35,16 @@ TODAY Infrastructure 经过长期研发，现使用 `cn.taketoday` 发布 Maven 
 
 ## GitHub 组织与仓库规划
 
-TODAY Tech 采用核心框架与周边项目分仓库维护的组织结构，INFRA Tech 负责基础技术项目，规划如下：
+组织关系规划如下：
+
+```text
+TODAY Tech
+├── INFRA Tech 基础技术线
+└── INFRA Tech 子组织（负责维护 INFRA Tech 基础技术线及相关项目）
+    └── TODAY INFRA
+```
+
+INFRA Tech 基础技术线和 INFRA Tech 子组织均隶属于 TODAY Tech，前者表示技术领域，后者负责维护该技术线及相关项目。当前代码仓库仍由 GitHub 组织 `today-tech` 托管，规划如下：
 
 ```text
 github.com/today-tech
@@ -49,8 +61,8 @@ github.com/today-tech
 
 - `today-infrastructure`：继续维护框架源码、Starter、构建插件及版本化参考文档，保留现有多模块结构。
 - `today-tech.github.io`：若采用 GitHub Pages 托管组织官网，则使用该仓库承载 `today-tech.cn`。
-- `infra-tech.cn`：承载 INFRA Tech 技术生态、项目与工具介绍，链接到各项目的文档。
-- `today-infra.cn`：承载 TODAY INFRA 项目首页，`/docs/` 直接发布框架仓库构建的文档。INFRA Tech 原项目路径 `/projects/today-infrastructure/` 跳转到该域名的首页。
+- `infra-tech.cn`：承载 INFRA Tech 基础技术线的技术生态、项目与工具介绍，链接到各项目的文档，由 INFRA Tech 子组织负责维护。
+- `today-infra.cn`：承载 TODAY INFRA 项目首页，`/docs/` 直接发布框架仓库构建的文档。INFRA Tech 子组织维护的项目路径 `/projects/today-infrastructure/` 跳转到该域名的首页。
 - `infra-examples`：面向框架使用者的独立示例应用，验证已发布版本的实际使用体验。
 - `infra-initializr`：未来提供面向 TODAY INFRA 的项目生成与初始化服务。
 - `infra-benchmarks`：未来维护跨版本、可重复执行的性能基准测试。
@@ -62,7 +74,7 @@ github.com/today-tech
 
 ## Maven 命名空间选择
 
-采用 `cn.infra-tech` 作为 INFRA Tech 基础技术线的 Maven groupId，反转域名 `infra-tech.cn`。`infra-tech.cn` 和 `today-tech.cn` 是独立域名；INFRA Tech 拥有独立的发布命名空间，仍是 TODAY Tech 旗下技术线。`today-infra.cn/docs/` 是框架文档的规范地址，文档发布域名不改变 Maven 命名空间。
+采用 `cn.infra-tech` 作为 INFRA Tech 基础技术线的 Maven groupId，反转域名 `infra-tech.cn`。`infra-tech.cn` 和 `today-tech.cn` 是独立域名；INFRA Tech 子组织负责维护该发布命名空间，仍隶属于 TODAY Tech。`today-infra.cn/docs/` 是框架文档的规范地址，文档发布域名不改变 Maven 命名空间。
 
 Maven groupId 与 Java 包名承担不同职责。[Maven Central 命名空间注册规范](https://central.sonatype.org/register/namespace/#for-dns) 明确允许 groupId 中存在连字符，并且不要求 Java 包名与之匹配。因此无需为了迁移 Maven 坐标而重命名 `infra.*` Java 包。
 
@@ -87,11 +99,11 @@ dependencies {
 
 | 项目                                   | 归属                      | 发布标识                                                                                                   | Java 包名                |
 |----------------------------------------|---------------------------|------------------------------------------------------------------------------------------------------------|--------------------------|
-| TODAY INFRA                   | INFRA Tech 核心框架       | `cn.infra-tech:infra-*`                                                                                    | `infra.*`                |
-| Maven Central Publishing Gradle Plugin | INFRA Tech 构建与发布工具 | `cn.infra-tech:maven-central-publishing-gradle-plugin`，Gradle ID `cn.infra-tech.maven-central-publishing` | `infra.publishing`       |
-| TODAY Infra Assistant                  | INFRA Tech IDE 应用产品   | JetBrains ID `cn.today-tech.infra-assistant`，不以 Maven 库形式发布                                        | `cn.todaytech.assistant` |
+| TODAY INFRA                   | INFRA Tech 基础技术线的核心框架       | `cn.infra-tech:infra-*`                                                                                    | `infra.*`                |
+| Maven Central Publishing Gradle Plugin | INFRA Tech 基础技术线的构建与发布工具 | `cn.infra-tech:maven-central-publishing-gradle-plugin`，Gradle ID `cn.infra-tech.maven-central-publishing` | `infra.publishing`       |
+| TODAY Infra Assistant                  | INFRA Tech 基础技术线的 IDE 应用产品   | JetBrains ID `cn.today-tech.infra-assistant`，不以 Maven 库形式发布                                        | `cn.todaytech.assistant` |
 
-库级组件面向其他工程集成，使用 `cn.infra-tech` 和 `infra.*`；应用级产品面向最终用户直接安装或使用，使用 `cn.today-tech` 体系。应用级产品仍可以归属于 INFRA Tech 生态，生态归属、发布方和技术命名空间分别承担不同职责。
+库级组件面向其他工程集成，使用 `cn.infra-tech` 和 `infra.*`；应用级产品面向最终用户直接安装或使用，使用 `cn.today-tech` 体系。应用级产品仍可以归属于 INFRA Tech 基础技术线，并由 INFRA Tech 子组织负责维护，生态归属、发布方和技术命名空间分别承担不同职责。
 
 ## 版本与兼容性
 
@@ -138,13 +150,12 @@ Draft → Alpha → Beta → RC（可选）→ Release
 
 本文记录 1.0 的目标方案。已发布的 `5.0-Draft.x` 工件继续使用 `cn.taketoday`。以下事项需在实施过程中完成：
 
-- [ ] 在 Maven Central 单独注册并验证 `cn.infra-tech`，确认框架发布账号有权限；已验证的组织级 `cn.today-tech` 不覆盖这个命名空间。
-- [ ] 确认 INFRA Tech Gradle 插件 ID 的发布权限、迁移时机及旧 ID 的兼容策略。
+- [x] 在 Maven Central 单独注册并验证 `cn.infra-tech`，确认框架发布账号有权限；已验证的组织级 `cn.today-tech` 不覆盖这个命名空间。
+- [x] 确认 INFRA Tech Gradle 插件 ID 的发布权限、迁移时机及旧 ID 的兼容策略。
 - [x] 将新开发线的 Maven groupId、BOM、Starter、插件实现坐标及生成的发布元数据切换至 `cn.infra-tech`；当前开发版本为 `1.0-Draft.1-SNAPSHOT`。
-- [ ] 核对构建脚本、`buildSrc`、依赖管理、集成测试、示例、README 和文档中使用的旧坐标，区分新版本引用与仍需解析的历史工件。
-- [ ] 将 INFRA Tech 构建工具迁移到 `cn.infra-tech` 命名空间及 `infra.*` 包名；TODAY Infra Assistant 保持应用级 `cn.today-tech` 插件标识和 `cn.todaytech.assistant` 包名。
-- [ ] 验证新坐标下的 BOM、Starter、Maven/Gradle 插件及示例应用能正常解析和运行。
-- [ ] 确认 GitHub 仓库归属、官网入口与发布元数据中的项目链接。
+- [x] 将 INFRA Tech 构建工具迁移到 `cn.infra-tech` 命名空间及 `infra.*` 包名；TODAY Infra Assistant 保持应用级 `cn.today-tech` 插件标识和 `cn.todaytech.assistant` 包名。
+- [x] 验证新坐标下的 BOM、Starter、Maven/Gradle 插件及示例应用能正常解析和运行。
+- [x] 确认 GitHub 仓库归属、官网入口与发布元数据中的项目链接。
 - [ ] 发布 1.0 迁移指南，说明旧坐标、版本及插件 ID 的变更；根据实际用户需求决定是否提供 Maven relocation POM。避免在同一应用中同时引入新旧坐标下包含相同 Java 类的工件。
 - [ ] 明确 1.0 的稳定性范围、兼容性承诺和发布验收条件。
 - [x] 为 `infra.lang.Version` 增加 RC 和阶段快照支持，区分非快照构建与稳定版本，并同步构建脚本及文档的快照判定。
