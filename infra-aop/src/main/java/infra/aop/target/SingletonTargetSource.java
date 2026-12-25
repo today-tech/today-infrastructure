@@ -18,6 +18,7 @@
 
 package infra.aop.target;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 import infra.aop.TargetSource;
@@ -40,9 +41,12 @@ import infra.util.Assert;
  */
 public class SingletonTargetSource implements TargetSource, Serializable {
 
+  @Serial
   private static final long serialVersionUID = 1L;
 
-  /** Target cached and invoked using reflection. */
+  /**
+   * Target cached and invoked using reflection.
+   */
   private final Object target;
 
   /**
@@ -66,7 +70,8 @@ public class SingletonTargetSource implements TargetSource, Serializable {
   }
 
   @Override
-  public void releaseTarget(Object target) { }
+  public void releaseTarget(Object target) {
+  }
 
   @Override
   public boolean isStatic() {

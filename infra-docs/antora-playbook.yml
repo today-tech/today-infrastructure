@@ -19,7 +19,7 @@ site:
       快速入门 | https://today-infra.cn/#getting-started
       框架能力 | https://today-infra.cn/#capabilities
       文档 | https://today-infra.cn/docs/
-      Infra Tech ↗ | https://infra-tech.cn/
+      INFRA Tech ↗ | https://infra-tech.cn/
       GitHub ↗ | https://github.com/today-tech/today-infrastructure
 output:
   dir: ./build/site
