@@ -1200,7 +1200,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       finishNow = !running && !isRequestCompleted();
       if (running || finishNow) {
         Channel connection = channel instanceof Http2StreamChannel stream ? stream.parent() : channel;
-        if (connection.hasAttr(NettyWebServer.PENDING_TERMINATIONS)) {
+        if (connection != null && connection.hasAttr(NettyWebServer.PENDING_TERMINATIONS)) {
           pendingTermination = connection.attr(NettyWebServer.PENDING_TERMINATIONS).get();
           if (pendingTermination != null) {
             pendingTermination.begin();
