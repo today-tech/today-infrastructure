@@ -333,6 +333,9 @@ public final class WebAsyncManager {
     startAsyncProcessing(asyncRequest, processingContext);
     try {
       Future<?> future = taskExecutor.submit(wrap(exchange, () -> {
+        if (asyncRequest.isAsyncComplete() || interceptorChain.isCancelled()) {
+          return;
+        }
         Object result = null;
         try {
           interceptorChain.applyPreProcess(exchange, callable);
@@ -344,7 +347,9 @@ public final class WebAsyncManager {
         finally {
           result = interceptorChain.applyPostProcess(exchange, callable, result);
         }
-        setConcurrentResultAndDispatch(result);
+        if (!interceptorChain.isCancelled()) {
+          setConcurrentResultAndDispatch(result);
+        }
       }));
       interceptorChain.setTaskFuture(future);
     }
@@ -363,23 +368,17 @@ public final class WebAsyncManager {
   }
 
   private void setConcurrentResultAndDispatch(@Nullable Object result) {
+    WebAsyncRequest asyncRequest = getAsyncRequest();
     synchronized(this) {
-      if (concurrentResult != RESULT_NONE) {
+      if (concurrentResult != RESULT_NONE || asyncRequest.isAsyncComplete()) {
         return;
       }
       this.concurrentResult = result;
       this.errorHandlingInProgress = (result instanceof Throwable);
     }
 
-    WebAsyncRequest asyncRequest = getAsyncRequest();
-    if (asyncRequest.isAsyncComplete()) {
-      if (logger.isDebugEnabled()) {
-        logger.debug("Async result set but request already complete: {}", formatRequestUri());
-      }
-      return;
-    }
-
     if (result instanceof Exception ex && disconnectedClientHelper.checkAndLogClientDisconnectedException(ex)) {
+      asyncRequest.handleDisconnectedClient(ex);
       return;
     }
 

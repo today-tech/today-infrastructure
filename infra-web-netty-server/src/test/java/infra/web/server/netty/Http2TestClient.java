@@ -51,6 +51,7 @@ import io.netty.handler.codec.http2.Http2HeadersFrame;
 import io.netty.handler.codec.http2.Http2MultiplexHandler;
 import io.netty.handler.codec.http2.Http2StreamChannel;
 import io.netty.handler.codec.http2.Http2StreamChannelBootstrap;
+import io.netty.util.ReferenceCountUtil;
 import io.netty.handler.ssl.ApplicationProtocolConfig;
 import io.netty.handler.ssl.ApplicationProtocolNames;
 import io.netty.handler.ssl.SslContext;
@@ -227,17 +228,25 @@ final class Http2TestClient implements AutoCloseable {
    * that a reset stream does not tear down the connection.
    */
   void reset(String path) throws Exception {
-    Http2StreamChannelBootstrap bootstrap = new Http2StreamChannelBootstrap(connection);
-    bootstrap.handler(new ChannelInboundHandlerAdapter());
+    openRequest("POST", path, false).writeAndFlush(new DefaultHttp2ResetFrame(Http2Error.CANCEL)).sync();
+  }
+
+  Http2StreamChannel openRequest(String method, String path, boolean endStream) throws InterruptedException {
+    var bootstrap = new Http2StreamChannelBootstrap(connection);
+    bootstrap.handler(new ChannelInboundHandlerAdapter() {
+      @Override
+      public void channelRead(ChannelHandlerContext ctx, Object msg) {
+        ReferenceCountUtil.release(msg);
+      }
+    });
     Http2StreamChannel stream = bootstrap.open().sync().getNow();
     Http2Headers headers = new DefaultHttp2Headers()
-            .method("POST")
+            .method(method)
             .path(path)
             .scheme(secure ? "https" : "http")
             .authority(host + ":" + port);
-    stream.write(new DefaultHttp2HeadersFrame(headers, false));
-    stream.write(new DefaultHttp2ResetFrame(Http2Error.CANCEL));
-    stream.flush();
+    stream.writeAndFlush(new DefaultHttp2HeadersFrame(headers, endStream)).sync();
+    return stream;
   }
 
   boolean isActive() {

@@ -23,6 +23,7 @@ dependencies {
   testImplementation project(":infra-test")
   testImplementation project(":infra-app")
   testImplementation project(":infra-webmvc-mock")
+  testImplementation("io.projectreactor:reactor-core")
 
   testFixturesApi('io.netty:netty-codec-http')
 }

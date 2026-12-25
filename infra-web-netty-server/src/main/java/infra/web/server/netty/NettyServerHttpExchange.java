@@ -34,6 +34,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 import infra.context.ApplicationContext;
 import infra.http.HttpCookie;
@@ -55,6 +59,8 @@ import infra.util.CollectionUtils;
 import infra.util.InfraStrategies;
 import infra.util.MultiValueMap;
 import infra.util.StringUtils;
+import infra.util.concurrent.CustomizableThreadFactory;
+import infra.util.function.ThrowingRunnable;
 import infra.web.AbstractServerHttpExchange;
 import infra.web.DispatcherHandler;
 import infra.web.HttpExchangeHolder;
@@ -88,6 +94,7 @@ import io.netty.handler.codec.http.cookie.Cookie;
 import io.netty.handler.codec.http.cookie.CookieHeaderNames;
 import io.netty.handler.codec.http.cookie.DefaultCookie;
 import io.netty.handler.codec.http.cookie.ServerCookieDecoder;
+import io.netty.handler.codec.http2.Http2StreamChannel;
 import io.netty.handler.stream.ChunkedInput;
 import io.netty.handler.stream.ChunkedNioFile;
 import io.netty.handler.stream.ChunkedWriteHandler;
@@ -97,6 +104,8 @@ import io.netty.util.AttributeMap;
 import io.netty.util.ReferenceCountUtil;
 
 import static infra.http.HttpHeaders.isNotEmpty;
+import static infra.util.ExceptionUtils.aggregate;
+import static infra.web.HttpExchangeHolder.wrap;
 import static io.netty.handler.codec.http.HttpMethod.CONNECT;
 import static io.netty.handler.codec.http.HttpMethod.GET;
 import static io.netty.handler.codec.http.HttpMethod.HEAD;
@@ -164,12 +173,27 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private static final AttributeKey<@Nullable NettyServerHttpExchange> KEY = AttributeKey.valueOf(NettyServerHttpExchange.class, "KEY");
 
+  private static final AttributeKey<@Nullable Set<NettyServerHttpExchange>> ASYNC_EXCHANGES =
+          AttributeKey.valueOf(NettyServerHttpExchange.class, "asyncExchanges");
+
   private static final CookieHeaderNames.SameSite[] SAME_SITES = CookieHeaderNames.SameSite.values();
 
   /**
    * Shared logger for transport-level diagnostics.
    */
   protected static final Logger log = LoggerFactory.getLogger(NettyServerHttpExchange.class);
+
+  private static final ThreadPoolExecutor abortExecutor = createAbortExecutor();
+
+  // Dispatch state is guarded by this monitor together with pendingDispatch.
+  private static final int REQUEST_RUNNING = 1 << 16;
+
+  private static final int PENDING_TIMEOUT = 1 << 17;
+
+  /**
+   * Whether this request paused channel auto-read for manual body reading.
+   */
+  private static final int READ_PAUSED = 1 << 18;
 
   protected final Channel channel;
 
@@ -184,7 +208,17 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   private final long requestTimeMillis = System.currentTimeMillis();
 
+  private final Object responseBodyLock = new Object();
+
+  private final @Nullable BodyInputStream requestBody;
+
+  private final io.netty.handler.codec.http.HttpMethod method;
+
+  private final long contentLength;
+
   private HttpResponseStatus status = HttpResponseStatus.OK;
+
+  private long receivedBytes;
 
   /**
    * The response body waiting to be written to the pipeline: a {@link ByteBuf},
@@ -193,20 +227,17 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    */
   private @Nullable Object pendingBody;
 
+  // Guarded by this monitor. Never invoke MVC callbacks under it.
+  private @Nullable ThrowingRunnable pendingDispatch;
+
   private @Nullable ServerHttpResponse outputMessage;
 
-  private final @Nullable BodyInputStream requestBody;
+  private volatile @Nullable Throwable transportFailure;
 
-  private final io.netty.handler.codec.http.HttpMethod method;
+  private volatile @Nullable Thread responseCompletionThread;
 
-  private final long contentLength;
-
-  private long receivedBytes;
-
-  /**
-   * Whether this request paused channel auto-read for manual body reading.
-   */
-  private volatile boolean readPaused;
+  // Guarded by this monitor until the abort or in-flight dispatch finishes.
+  private NettyWebServer.@Nullable PendingTerminations pendingTermination;
 
   /**
    * Create a context with the given response headers container.
@@ -278,7 +309,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
     }
     if (config.manualBodyRead) {
       channel.config().setAutoRead(false);
-      this.readPaused = true;
+      updateState(READ_PAUSED, 0);
       return new ManualReadingBodyInputStream(config.dataReceivedQueueCapacity);
     }
     return new BodyInputStream(config.dataReceivedQueueCapacity);
@@ -503,7 +534,8 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    *
    * @return HTTP response body
    */
-  private ByteBuf responseBody() {
+  private ByteBuf responseBody() throws IOException {
+    checkResponseWritable();
     if (pendingBody instanceof ByteBuf body) {
       return body;
     }
@@ -556,6 +588,9 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * re-enter {@link #flush()} and flush the writer again.
    */
   private void flushOutput() {
+    if (getTransportFailure() != null || isResponseClosed()) {
+      return;
+    }
     writeHeaders();
     if (!isCommitted()) {
       // The head has not been written: a commit is in progress (re-entrant
@@ -564,18 +599,22 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
       return;
     }
 
-    Object body = this.pendingBody;
-    this.pendingBody = null;
-    if (body instanceof ByteBuf byteBuf) {
-      writeResponseBody(byteBuf);
-    }
-    else if (body != null) {
-      writeResponseFile(body);
-    }
-    else {
-      // An empty flush still means the response is complete up to this point:
-      // push the head written above instead of waiting for a later body frame.
-      channel.flush();
+    synchronized(responseBodyLock) {
+      if (isResponseClosed()) {
+        return;
+      }
+      Object body = takePendingResponse();
+      if (body instanceof ByteBuf byteBuf) {
+        writeResponseBody(byteBuf);
+      }
+      else if (body != null) {
+        writeResponseFile(body);
+      }
+      else {
+        // An empty flush still means the response is complete up to this point:
+        // push the head written above instead of waiting for a later body frame.
+        channel.flush();
+      }
     }
   }
 
@@ -591,20 +630,39 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   @Override
   protected final void completeRequestInternal(@Nullable Throwable notHandled) {
-    cleanup(null);
-    if (notHandled == null) {
-      flush();
-      writeResponseEnd();
+    // Only the thread completing the response can write its final bytes.
+    responseCompletionThread = Thread.currentThread();
+    try {
+      if (transportFailure == null) {
+        closeRequestBody();
+        if (notHandled == null) {
+          flush();
+          if (transportFailure == null) {
+            writeResponseEnd();
+          }
+        }
+      }
     }
-    else {
-      discardPendingResponse();
+    finally {
+      try {
+        discardPendingResponse();
+      }
+      finally {
+        responseCompletionThread = null;
+      }
     }
   }
 
   private void discardPendingResponse() {
-    Object body = this.pendingBody;
-    this.pendingBody = null;
-    releaseMessage(body);
+    releaseMessage(takePendingResponse());
+  }
+
+  private @Nullable Object takePendingResponse() {
+    synchronized(responseBodyLock) {
+      Object body = this.pendingBody;
+      this.pendingBody = null;
+      return body;
+    }
   }
 
   /**
@@ -668,17 +726,14 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * Restore channel auto-read if this request paused it.
    */
   private void restoreAutoRead() {
-    if (readPaused) {
-      readPaused = false;
+    if (isStateSet(READ_PAUSED)) {
+      updateState(0, READ_PAUSED);
       channel.config().setAutoRead(true);
     }
   }
 
-  private void cleanup(@Nullable IOException error) {
+  private void closeRequestBody() {
     if (requestBody != null) {
-      if (error != null) {
-        requestBody.onError(error);
-      }
       requestBody.close();
     }
     restoreAutoRead();
@@ -705,6 +760,12 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * length is preserved.
    */
   private void writeContentFraming(DefaultHeaders<CharSequence, @Nullable CharSequence, ?> headers) {
+    synchronized(responseBodyLock) {
+      applyContentFraming(headers);
+    }
+  }
+
+  private void applyContentFraming(DefaultHeaders<CharSequence, @Nullable CharSequence, ?> headers) {
     if (isTransferEncodingChunked(headers)) {
       // Explicit chunked framing wins over an inferred or stale Content-Length.
       headers.remove(HttpHeaderNames.CONTENT_LENGTH);
@@ -741,7 +802,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
 
   @Override
   protected void writeHeaders() {
-    if (!tryBeginCommit()) {
+    if (getTransportFailure() != null || isResponseClosed() || !tryBeginCommit()) {
       // Already committed, another thread / a re-entrant callback is in the
       // middle of committing, or a failed attempt has not fully unwound yet.
       // The head must be written exactly once.
@@ -808,8 +869,19 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
         }
       }
 
-      closeOnWriteFailure(writeResponseHead(status, headers));
-      committedOk = true;
+      synchronized(responseBodyLock) {
+        if (transportFailure != null || isResponseClosed()) {
+          return;
+        }
+        try {
+          closeOnWriteFailure(writeResponseHead(status, headers));
+        }
+        catch (RuntimeException | Error failure) {
+          abortResponse(failure);
+          throw failure;
+        }
+        committedOk = true;
+      }
     }
     finally {
       // keep COMMITTED when the head write was issued; roll back on failure
@@ -865,30 +937,56 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * @param message the message to write and flush
    */
   protected final void writeAndFlush(Object message) {
-    try {
-      closeOnWriteFailure(channel.writeAndFlush(message));
-    }
-    catch (RuntimeException | Error failure) {
-      releaseMessage(message);
-      throw failure;
+    writeAndFlush(message, false);
+  }
+
+  final void writeAndFlush(Object message, boolean closeAfterWrite) {
+    synchronized(responseBodyLock) {
+      if (getTransportFailure() != null || isResponseClosed()) {
+        releaseMessage(message);
+        return;
+      }
+      ChannelFuture future;
+      try {
+        future = channel.writeAndFlush(message);
+      }
+      catch (RuntimeException | Error failure) {
+        releaseMessage(message);
+        abortResponse(failure);
+        throw failure;
+      }
+      closeOnWriteFailure(future, closeAfterWrite);
     }
   }
 
   /**
    * Close the connection or stream if the response write fails.
-   * <p>Trailers are evaluated when the response completes and are written after
-   * every body chunk in pipeline order; an asynchronous write failure aborts
-   * the exchange through {@link ChannelFutureListener#CLOSE_ON_FAILURE}.
+   * Use the write's cause before closing the channel, so a later inactive
+   * event cannot replace it with a generic closed-channel failure.
    */
   protected final void closeOnWriteFailure(ChannelFuture future) {
-    future.addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+    closeOnWriteFailure(future, false);
+  }
+
+  private void closeOnWriteFailure(ChannelFuture future, boolean closeAfterWrite) {
+    future.addListener((ChannelFutureListener) result -> {
+      if (!result.isSuccess()) {
+        Throwable cause = result.cause();
+        abortResponse(cause != null ? cause : new ClosedChannelException());
+      }
+      else if (closeAfterWrite) {
+        channel.close();
+      }
+    });
   }
 
   /**
    * Abort a response that cannot produce a valid terminating message.
    */
   protected final void abortResponse(Throwable failure) {
-    HttpTrafficHandler.handleCommittedException(channel, failure);
+    if (terminateTransport(failure)) {
+      channel.close();
+    }
   }
 
   /**
@@ -905,12 +1003,14 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
   @Override
   public void reset() {
     super.reset();
-    if (pendingBody instanceof ByteBuf body) {
-      // keep the buffer for reuse
-      body.clear();
-    }
-    else {
-      discardPendingResponse();
+    synchronized(responseBodyLock) {
+      if (pendingBody instanceof ByteBuf body) {
+        // keep the buffer for reuse
+        body.clear();
+      }
+      else {
+        discardPendingResponse();
+      }
     }
 
     // clear the live header view when it was never adapted; an existing
@@ -997,6 +1097,7 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    */
   @Override
   public void sendError(int sc, @Nullable String msg) throws IOException {
+    checkResponseWritable();
     reset();
     this.status = HttpResponseStatus.valueOf(sc);
     config.sendErrorHandler.handleError(this, msg);
@@ -1062,15 +1163,12 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
   }
 
   /**
-   * Signal a stream-level failure to the request body reader, so pending or
-   * subsequent reads fail instead of blocking.
+   * Terminate this exchange after a stream-level failure.
    *
    * @param error the failure to propagate
    */
   public void onError(IOException error) {
-    if (requestBody != null) {
-      requestBody.onError(error);
-    }
+    abortResponse(error);
   }
 
   /**
@@ -1078,8 +1176,157 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * becomes inactive.
    */
   protected void onChannelInactive() {
-    discardPendingResponse();
-    cleanup(new ClosedChannelException());
+    if (!isRequestCompleted()) {
+      terminateTransport(new ClosedChannelException());
+    }
+  }
+
+  @Override
+  protected final @Nullable Throwable getTransportFailure() {
+    return transportFailure;
+  }
+
+  final boolean hasStartedResponse() {
+    return isCommitting() || isCommitted();
+  }
+
+  final boolean terminateTransport(Throwable failure) {
+    boolean finishNow;
+    synchronized(this) {
+      if (transportFailure != null) {
+        return false;
+      }
+      boolean running = isStateSet(REQUEST_RUNNING);
+      finishNow = !running && !isRequestCompleted();
+      if (running || finishNow) {
+        Channel connection = channel instanceof Http2StreamChannel stream ? stream.parent() : channel;
+        if (connection != null && connection.hasAttr(NettyWebServer.PENDING_TERMINATIONS)) {
+          pendingTermination = connection.attr(NettyWebServer.PENDING_TERMINATIONS).get();
+          if (pendingTermination != null) {
+            pendingTermination.begin();
+          }
+        }
+      }
+      transportFailure = failure;
+      // Unblock a body read before allowing the request thread to finish.
+      try {
+        if (requestBody != null) {
+          requestBody.abort(failure instanceof IOException io ? io : new IOException(failure));
+        }
+      }
+      catch (Throwable ex) {
+        failure = aggregate(failure, ex);
+      }
+    }
+    if (finishNow) {
+      scheduleAbort(failure);
+    }
+    else if (isRequestCompleted()) {
+      log.debug("Response aborted", failure);
+    }
+    return true;
+  }
+
+  private static ThreadPoolExecutor createAbortExecutor() {
+    var threadFactory = new CustomizableThreadFactory("netty-request-abort-");
+    threadFactory.setDaemon(true);
+    int workers = Math.max(2, Runtime.getRuntime().availableProcessors());
+    var executor = new ThreadPoolExecutor(workers, workers, 30, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(), threadFactory);
+    executor.allowCoreThreadTimeOut(true);
+    return executor;
+  }
+
+  private void scheduleAbort(Throwable failure) {
+    // The request executor may already have shut down when a channel closes.
+    try {
+      abortExecutor.execute(wrap(this, () -> {
+        try {
+          if (!(asyncRequest instanceof NettyWebAsyncRequest async && async.abort(failure))) {
+            finishAbortedRequest(failure);
+          }
+        }
+        finally {
+          completeTransportTermination();
+        }
+      }));
+    }
+    catch (RuntimeException | Error ex) {
+      completeTransportTermination();
+      throw ex;
+    }
+  }
+
+  private void completeTransportTermination() {
+    synchronized(this) {
+      if (pendingTermination != null) {
+        pendingTermination.end();
+        pendingTermination = null;
+      }
+    }
+  }
+
+  final void finishAbortedRequest(Throwable failure) {
+    completeAbortedRequest(failure);
+    log.debug("Response aborted", failure);
+  }
+
+  // Serialize the initial request, timeout and result so cleanup cannot run
+  // while any of them is still installing or invoking application callbacks.
+  final void dispatch(ThrowingRunnable action, boolean timeout) {
+    synchronized(this) {
+      if (transportFailure != null) {
+        return;
+      }
+      if (isStateSet(REQUEST_RUNNING)) {
+        // A result that is ready to dispatch takes precedence over a queued timeout.
+        if (pendingDispatch == null || (isStateSet(PENDING_TIMEOUT) && !timeout)) {
+          pendingDispatch = action;
+          updateState(timeout ? PENDING_TIMEOUT : 0, timeout ? 0 : PENDING_TIMEOUT);
+        }
+        return;
+      }
+      updateState(REQUEST_RUNNING, 0);
+    }
+    var previous = HttpExchangeHolder.current();
+    HttpExchangeHolder.set(this);
+    try {
+      drainDispatch(action);
+    }
+    finally {
+      HttpExchangeHolder.set(previous);
+    }
+  }
+
+  private void drainDispatch(ThrowingRunnable action) {
+    ThrowingRunnable next = action;
+    while (next != null) {
+      try {
+        if (transportFailure == null) {
+          next.run();
+        }
+      }
+      catch (Throwable failure) {
+        httpTrafficHandler.handleException(this, channel, failure);
+      }
+      finally {
+        Throwable failure;
+        synchronized(this) {
+          failure = transportFailure;
+          next = failure == null ? pendingDispatch : null;
+          pendingDispatch = null;
+          updateState(0, next == null ? REQUEST_RUNNING | PENDING_TIMEOUT : PENDING_TIMEOUT);
+        }
+        if (failure != null) {
+          if (isRequestCompleted()) {
+            completeTransportTermination();
+          }
+          else {
+            scheduleAbort(failure);
+          }
+        }
+      }
+    }
   }
 
   /**
@@ -1107,41 +1354,33 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
    * request dispatch hooks, so subclasses only provide transport details.
    * <p>When {@link NettyRequestConfig#manualBodyRead} is enabled, body reading
    * pauses channel auto-read for the request. The pause is released by
-   * {@link #cleanup(IOException)} when the request completes:
-   * {@link #processRequest()} guarantees that completion, while the early
-   * returns above call {@code cleanup} directly because they bypass it.
+   * {@link #closeRequestBody()} when the request completes:
+   * {@link #processRequest()} guarantees that completion, while early returns
+   * close the request body directly because they bypass it.
    */
   public final void run() {
-    HttpExchangeHolder.set(this);
+    dispatch(this::processInitialRequest, false);
+  }
 
-    try {
-      long contentLength = getContentLength();
-      if (contentLength != -1 && contentLength > config.maxContentLength) {
-        processException(new RequestBodySizeExceededException(config.maxContentLength));
-        cleanup(null);
+  private void processInitialRequest() throws Exception {
+    long contentLength = getContentLength();
+    if (contentLength != -1 && contentLength > config.maxContentLength) {
+      processException(new RequestBodySizeExceededException(config.maxContentLength));
+      closeRequestBody();
+      return;
+    }
+
+    if (is100ContinueExpected()) {
+      if (tryWriteResponseContinue()) {
+        removeExpectHeader();
+      }
+      else {
+        writeRejectResponseContinue();
+        closeRequestBody();
         return;
       }
-
-      if (is100ContinueExpected()) {
-        if (tryWriteResponseContinue()) {
-          removeExpectHeader();
-        }
-        else {
-          writeRejectResponseContinue();
-          cleanup(null);
-          return;
-        }
-      }
-
-      processRequest();
     }
-    catch (Throwable e) {
-      discardPendingResponse();
-      httpTrafficHandler.handleException(channel, e);
-    }
-    finally {
-      HttpExchangeHolder.cleanup();
-    }
+    processRequest();
   }
 
   /**
@@ -1254,6 +1493,42 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
     channel.attr(KEY).set(this);
   }
 
+  final void trackAsyncRequest() {
+    if (channel instanceof Http2StreamChannel) {
+      return;
+    }
+    // HTTP/1.1 can attach a later request while the response for this one is
+    // still open. The channel attribute is for routing inbound body chunks.
+    var attribute = channel.attr(ASYNC_EXCHANGES);
+    var exchanges = attribute.get();
+    if (exchanges == null) {
+      Set<NettyServerHttpExchange> newSet = ConcurrentHashMap.newKeySet();
+      var existing = attribute.setIfAbsent(newSet);
+      exchanges = existing != null ? existing : newSet;
+    }
+    Set<NettyServerHttpExchange> active = exchanges;
+    active.add(this);
+    registerCompletedCallback(() -> active.remove(this));
+    if (!channel.isActive()) {
+      onChannelInactive();
+    }
+  }
+
+  static void onChannelInactive(Channel channel) {
+    var latest = getAndRemove(channel);
+    if (latest != null) {
+      latest.onChannelInactive();
+    }
+    var exchanges = channel.hasAttr(ASYNC_EXCHANGES) ? channel.attr(ASYNC_EXCHANGES).getAndSet(null) : null;
+    if (exchanges != null) {
+      for (var exchange : exchanges) {
+        if (exchange != latest) {
+          exchange.onChannelInactive();
+        }
+      }
+    }
+  }
+
   protected static @Nullable NettyServerHttpExchange getAndRemove(AttributeMap map) {
     return map.attr(KEY).getAndSet(null);
   }
@@ -1328,6 +1603,20 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
     }
   }
 
+  private void checkResponseWritable() throws IOException {
+    Throwable failure = getTransportFailure();
+    if (failure != null) {
+      throw failure instanceof IOException io ? io : new IOException(failure);
+    }
+    if (isResponseClosed()) {
+      throw new IOException("The response has already been completed");
+    }
+  }
+
+  private boolean isResponseClosed() {
+    return isRequestCompleted() && responseCompletionThread != Thread.currentThread();
+  }
+
   final class NoBodyOutputStream extends OutputStream {
 
     public int contentLength = 0;
@@ -1372,14 +1661,18 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
   final class ResponseBodyOutputStream extends OutputStream {
 
     @Override
-    public void write(int b) {
-      responseBody().writeByte(b);
+    public void write(int b) throws IOException {
+      synchronized(responseBodyLock) {
+        responseBody().writeByte(b);
+      }
     }
 
     @Override
-    public void write(byte[] b, int off, int len) {
+    public void write(byte[] b, int off, int len) throws IOException {
       if (len != 0) {
-        responseBody().writeBytes(b, off, len);
+        synchronized(responseBodyLock) {
+          responseBody().writeBytes(b, off, len);
+        }
       }
     }
 
@@ -1511,21 +1804,24 @@ public abstract class NettyServerHttpExchange extends AbstractServerHttpExchange
         Assert.isTrue(count <= fileLength - position, "Count exceeds available file bytes");
       }
 
-      if (pendingBody instanceof ByteBuf body && body.readableBytes() > 0) {
-        throw new IllegalStateException("Cannot send file: response body has already been written");
-      }
+      synchronized(responseBodyLock) {
+        checkResponseWritable();
+        if (pendingBody instanceof ByteBuf body && body.readableBytes() > 0) {
+          throw new IllegalStateException("Cannot send file: response body has already been written");
+        }
 
-      discardPendingResponse();
-      // chunked framing is required when trailers were registered, so a
-      // zero-copy file region cannot be used
-      if (config.secure || !supportsFileRegion() || getTrailerFieldNames() != null) {
-        pendingBody = createChunkedResponseFile(file, position, count);
-      }
-      else {
-        pendingBody = new PendingFileRegion(file, position, count);
-      }
+        discardPendingResponse();
+        // chunked framing is required when trailers were registered, so a
+        // zero-copy file region cannot be used
+        if (config.secure || !supportsFileRegion() || getTrailerFieldNames() != null) {
+          pendingBody = createChunkedResponseFile(file, position, count);
+        }
+        else {
+          pendingBody = new PendingFileRegion(file, position, count);
+        }
 
-      setContentLength(count);
+        setContentLength(count);
+      }
     }
 
   }

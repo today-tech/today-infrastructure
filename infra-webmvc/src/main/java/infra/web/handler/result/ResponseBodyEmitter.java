@@ -25,6 +25,7 @@ import java.nio.charset.Charset;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 
@@ -32,10 +33,13 @@ import infra.http.HttpHeaders;
 import infra.http.MediaType;
 import infra.http.ResponseEntity;
 import infra.http.converter.HttpMessageConverter;
+import infra.util.ExceptionUtils;
 import infra.util.ObjectUtils;
 import infra.web.ServerHttpExchange;
 import infra.web.async.DeferredResult;
 import infra.web.util.TimeoutUtils;
+
+import static infra.util.ExceptionUtils.aggregate;
 
 /**
  * A controller method return value type for asynchronous request processing
@@ -326,6 +330,9 @@ public class ResponseBodyEmitter {
     try {
       this.handler = handler;
 
+      handler.onTimeout(timeoutCallback);
+      handler.onError(errorCallback);
+      handler.onCompletion(completionCallback);
       try {
         sendInternal(earlySendAttempts);
       }
@@ -340,11 +347,6 @@ public class ResponseBodyEmitter {
         else {
           handler.complete();
         }
-      }
-      else {
-        handler.onTimeout(timeoutCallback);
-        handler.onError(errorCallback);
-        handler.onCompletion(completionCallback);
       }
     }
     finally {
@@ -519,9 +521,27 @@ public class ResponseBodyEmitter {
 
     @Override
     public void run() {
-      ResponseBodyEmitter.this.complete = true;
-      for (Runnable delegate : delegates) {
-        delegate.run();
+      List<Runnable> callbacks;
+      writeLock.lock();
+      try {
+        complete = true;
+        callbacks = List.copyOf(delegates);
+        delegates.clear();
+      }
+      finally {
+        writeLock.unlock();
+      }
+      Throwable callbackFailure = null;
+      for (Runnable callback : callbacks) {
+        try {
+          callback.run();
+        }
+        catch (Throwable ex) {
+          callbackFailure = aggregate(callbackFailure, ex);
+        }
+      }
+      if (callbackFailure != null) {
+        throw ExceptionUtils.sneakyThrow(callbackFailure);
       }
     }
   }
@@ -536,9 +556,24 @@ public class ResponseBodyEmitter {
 
     @Override
     public void accept(Throwable t) {
-      ResponseBodyEmitter.this.complete = true;
-      for (Consumer<Throwable> delegate : delegates) {
-        delegate.accept(t);
+      List<Consumer<Throwable>> callbacks;
+      writeLock.lock();
+      try {
+        complete = true;
+        failure = t;
+        callbacks = List.copyOf(delegates);
+        delegates.clear();
+      }
+      finally {
+        writeLock.unlock();
+      }
+      for (Consumer<Throwable> callback : callbacks) {
+        try {
+          callback.accept(t);
+        }
+        catch (Throwable ex) {
+          t = aggregate(t, ex);
+        }
       }
     }
   }
