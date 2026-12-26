@@ -799,8 +799,8 @@ public interface WebTestClient {
     <T extends S> T value(Matcher<? super B> matcher);
 
     /**
-     * Transform the extracted the body with a function, e.g. extracting a
-     * property, and assert the mapped value with a {@link Matcher}.
+     * Transform the extracted body with a function &mdash; for example, extracting a
+     * property &mdash; and assert the mapped value with a {@link Matcher}.
      */
     <T extends S, R> T value(Function<B, R> bodyMapper, Matcher<? super R> matcher);
 
@@ -808,6 +808,13 @@ public interface WebTestClient {
      * Assert the extracted body with a {@link Consumer}.
      */
     <T extends S> T value(Consumer<B> consumer);
+
+    /**
+     * Transform the extracted body with a function &mdash; for example, extracting a
+     * property &mdash; and assert the mapped value with a {@link Consumer}.
+     * @since 1.0
+     */
+    <T extends S, R> T value(Function<@Nullable B, @Nullable R> bodyMapper, Consumer<? super R> consumer);
 
     /**
      * Assert the exchange result with the given {@link Consumer}.

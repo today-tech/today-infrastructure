@@ -568,6 +568,15 @@ class DefaultWebTestClient implements WebTestClient {
     }
 
     @Override
+    public <T extends S, R> T value(Function<@Nullable B, @Nullable R> bodyMapper, Consumer<? super R> consumer) {
+      this.result.assertWithDiagnostics(() -> {
+        B body = this.result.getResponseBody();
+        consumer.accept(bodyMapper.apply(body));
+      });
+      return self();
+    }
+
+    @Override
     public <T extends S> T consumeWith(Consumer<EntityExchangeResult<B>> consumer) {
       this.result.assertWithDiagnostics(() -> consumer.accept(this.result));
       return self();
