@@ -470,7 +470,7 @@ class InjectAnnotationBeanPostProcessorTests {
 
   /**
    * Verifies that a dependency on a {@link FactoryBean}
-   * can be autowired via {@link Autowired @Inject},
+   * can be autowired via {@link jakarta.inject.Inject @Inject},
    */
   @Test
   void testBeanAutowiredWithFactoryBean() {

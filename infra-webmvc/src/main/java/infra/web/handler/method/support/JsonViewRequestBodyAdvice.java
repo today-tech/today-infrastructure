@@ -36,7 +36,7 @@ import infra.web.handler.method.RequestBodyAdvice;
 
 /**
  * A {@link RequestBodyAdvice} implementation that adds support for Jackson's
- * {@code @JsonView} annotation declared on MVC {@code @HttpEntity} or
+ * {@code @JsonView} annotation declared on MVC {@code HttpEntity} or
  * {@code @RequestBody} method parameter.
  *
  * <p>Note that despite {@code @JsonView} allowing for more than one class to

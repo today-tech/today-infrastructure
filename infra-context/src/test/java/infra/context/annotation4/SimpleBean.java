@@ -22,7 +22,7 @@ import infra.beans.testfixture.beans.TestBean;
 import infra.context.annotation.Bean;
 
 /**
- * Class to test that @FactoryMethods are detected only when inside a class with an @Component
+ * Class to test that @Bean methods are detected only when inside a class with a @Component
  * class annotation.
  *
  * @author Mark Pollack

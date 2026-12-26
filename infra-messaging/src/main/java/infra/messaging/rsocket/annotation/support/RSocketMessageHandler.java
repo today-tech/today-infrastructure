@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2017 - 2026 the TODAY authors.
+
 package infra.messaging.rsocket.annotation.support;
 
 import org.jspecify.annotations.Nullable;
@@ -407,7 +409,7 @@ public class RSocketMessageHandler extends MessageMappingMessageHandler {
    * {@link io.rsocket.core.RSocketServer#acceptor(SocketAcceptor) server}
    * RSocket responder.
    * <p>The initial {@link ConnectionSetupPayload} is handled through
-   * {@link ConnectMapping @ConnectionMapping} methods that can be asynchronous
+   * {@link ConnectMapping @ConnectMapping} methods that can be asynchronous
    * and return {@code Mono<Void>} with an error signal preventing the
    * connection. Such a method can also start requests to the client but that
    * must be done decoupled from handling and from the current thread.

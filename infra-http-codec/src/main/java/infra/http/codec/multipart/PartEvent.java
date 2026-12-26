@@ -57,7 +57,7 @@ import reactor.core.publisher.Flux;
  * For example:
  *
  * <pre class=code>
- * Flux&lt;PartEvent&gt; allPartsEvents = ... // obtained via @RequestPayload or request.bodyToFlux(PartEvent.class)
+ * Flux&lt;PartEvent&gt; allPartsEvents = ... // obtained via @RequestBody or request.bodyToFlux(PartEvent.class)
  * allPartsEvents.windowUntil(PartEvent::isLast)
  *   .concatMap(p -> p.switchOnFirst((signal, partEvents) -> {
  *       if (signal.hasValue()) {
