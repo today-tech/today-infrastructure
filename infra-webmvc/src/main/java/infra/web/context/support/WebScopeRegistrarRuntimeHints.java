@@ -13,26 +13,31 @@ import infra.aot.hint.RuntimeHints;
 import infra.aot.hint.RuntimeHintsRegistrar;
 import infra.aot.hint.TypeReference;
 import infra.session.Session;
+import infra.web.ServerHttpExchange;
 
 /**
- * {@link RuntimeHintsRegistrar} implementation that registers a proxy hint for
- * the request-bound {@link Session} dependency registered by
+ * {@link RuntimeHintsRegistrar} implementation that registers proxy hints for
+ * the request-bound {@link Session} and {@link ServerHttpExchange} dependencies registered by
  * {@link WebScopeRegistrar#registerScopes}.
  *
- * <p>The session is injected as a JDK proxy implementing only the declared
- * interface of the injection point. The server exchange uses a concrete
- * delegating implementation and does not require a proxy hint.
+ * <p>Each hint describes a JDK proxy implementing only the declared interface
+ * of the injection point.
  *
  * @author Sam Brannen
- * @since 1.0
  * @see WebScopeRegistrar#registerScopes
+ * @since 1.0
  */
 class WebScopeRegistrarRuntimeHints implements RuntimeHintsRegistrar {
 
+  private static final Class<?>[] PROXIED_INTERFACES = { Session.class, ServerHttpExchange.class };
+
   @Override
   public void registerHints(RuntimeHints hints, @Nullable ClassLoader classLoader) {
-    hints.proxies().registerJdkProxy(builder -> builder.onReachableType(TypeReference.of(WebScopeRegistrar.class))
-            .proxiedInterfaces(Session.class));
+    TypeReference reachableType = TypeReference.of(WebScopeRegistrar.class);
+    for (Class<?> proxiedInterface : PROXIED_INTERFACES) {
+      hints.proxies().registerJdkProxy(builder -> builder.onReachableType(reachableType)
+              .proxiedInterfaces(proxiedInterface));
+    }
   }
 
 }

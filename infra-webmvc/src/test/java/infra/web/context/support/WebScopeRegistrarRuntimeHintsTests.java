@@ -9,6 +9,8 @@ package infra.web.context.support;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.reflect.Proxy;
 
@@ -43,9 +45,10 @@ class WebScopeRegistrarRuntimeHintsTests {
     }
   }
 
-  @Test
-  void proxyHintIsRegistered() {
-    assertThat(RuntimeHintsPredicates.proxies().forInterfaces(Session.class)).accepts(this.hints);
+  @ParameterizedTest
+  @ValueSource(classes = { Session.class, ServerHttpExchange.class })
+  void proxyHintIsRegistered(Class<?> proxiedInterface) {
+    assertThat(RuntimeHintsPredicates.proxies().forInterfaces(proxiedInterface)).accepts(this.hints);
   }
 
   @Test
@@ -53,7 +56,7 @@ class WebScopeRegistrarRuntimeHintsTests {
     RuntimeHints hints = new RuntimeHints();
     new WebScopeRegistrarRuntimeHints().registerHints(hints, ClassUtils.getDefaultClassLoader());
 
-    assertThat(hints.proxies().jdkProxyHints()).hasSize(1)
+    assertThat(hints.proxies().jdkProxyHints()).hasSize(2)
             .extracting(JdkProxyHint::getReachableType)
             .containsOnly(TypeReference.of(WebScopeRegistrar.class));
   }
