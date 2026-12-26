@@ -29,10 +29,10 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import infra.http.HttpMethod;
 import infra.util.CollectionUtils;
+import infra.util.PatternMatchUtils;
 import infra.util.StringUtils;
 
 /**
@@ -224,9 +224,11 @@ public class CorsConfiguration {
     if (this.allowedOriginPatterns == null) {
       return null;
     }
-    return this.allowedOriginPatterns.stream()
-            .map(OriginPattern::getDeclaredPattern)
-            .collect(Collectors.toList());
+    ArrayList<String> patterns = new ArrayList<>(this.allowedOriginPatterns.size());
+    for (OriginPattern pattern : this.allowedOriginPatterns) {
+      patterns.add(pattern.declaredPattern);
+    }
+    return patterns;
   }
 
   /**
@@ -665,8 +667,7 @@ public class CorsConfiguration {
 
     if (CollectionUtils.isNotEmpty(this.allowedOriginPatterns)) {
       for (OriginPattern p : this.allowedOriginPatterns) {
-        if (p.getDeclaredPattern().equals(ALL)
-                || p.getPattern().matcher(originToCheck).matches()) {
+        if (p.declaredPattern.equals(ALL) || p.matches(originToCheck)) {
           return requestOrigin;
         }
       }
@@ -778,45 +779,63 @@ public class CorsConfiguration {
   }
 
   /**
-   * Contains both the user-declared pattern (e.g. "https://*.domain.com") and
-   * the regex {@link Pattern} derived from it.
+   * Contains both the user-declared pattern (for example, "https://*.domain.com")
+   * and the simple patterns derived from it.
    */
   private static class OriginPattern {
     private static final Pattern PORTS_PATTERN = Pattern.compile("(.*):\\[(\\*|\\d+(,\\d+)*)]");
 
-    private final Pattern pattern;
-
+    /** The original pattern as declared in the configuration. */
     private final String declaredPattern;
+
+    /**
+     * The declared pattern without its port list, or one pattern for each declared
+     * port in case of a {@code :[8080,8081]} port list.
+     */
+    private final String[] patterns;
+
+    /** Whether the pattern ends with {@code :[*]}, allowing any port or no port. */
+    private final boolean anyPort;
 
     OriginPattern(String declaredPattern) {
       this.declaredPattern = declaredPattern;
-      this.pattern = toPattern(declaredPattern);
-    }
-
-    private static Pattern toPattern(String patternValue) {
-      String portList = null;
-      Matcher matcher = PORTS_PATTERN.matcher(patternValue);
-      if (matcher.matches()) {
-        patternValue = matcher.group(1);
-        portList = matcher.group(2);
+      Matcher matcher = PORTS_PATTERN.matcher(declaredPattern);
+      if (!matcher.matches()) {
+        this.patterns = new String[] { declaredPattern };
+        this.anyPort = false;
+        return;
       }
-
-      patternValue = "\\Q%s\\E".formatted(patternValue);
-      patternValue = patternValue.replace("*", "\\E.*\\Q");
-
-      if (portList != null) {
-        patternValue += (portList.equals(ALL) ? "(:\\d+)?" : ":(%s)".formatted(portList.replace(',', '|')));
+      String host = matcher.group(1);
+      String portList = matcher.group(2);
+      this.anyPort = portList.equals(ALL);
+      this.patterns = this.anyPort ? new String[] { host } : StringUtils.commaDelimitedListToStringArray(portList);
+      if (!this.anyPort) {
+        for (int i = 0; i < this.patterns.length; i++) {
+          this.patterns[i] = host + ":" + this.patterns[i];
+        }
       }
-
-      return Pattern.compile(patternValue);
     }
 
-    public String getDeclaredPattern() {
-      return this.declaredPattern;
+    boolean matches(String origin) {
+      if (PatternMatchUtils.simpleMatch(this.patterns, origin)) {
+        return true;
+      }
+      if (this.anyPort) {
+        int index = origin.lastIndexOf(':');
+        return (index != -1 && isPortNumber(origin.substring(index + 1)) &&
+                PatternMatchUtils.simpleMatch(this.patterns[0], origin.substring(0, index)));
+      }
+      return false;
     }
 
-    public Pattern getPattern() {
-      return this.pattern;
+    private static boolean isPortNumber(String port) {
+      for (int i = 0; i < port.length(); i++) {
+        char c = port.charAt(i);
+        if (c < '0' || c > '9') {
+          return false;
+        }
+      }
+      return !port.isEmpty();
     }
 
     @Override
