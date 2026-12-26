@@ -17,6 +17,8 @@
 package infra.jdbc.docker.compose;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Collections;
 import java.util.Map;
@@ -35,6 +37,14 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
  * @author He Zean
  */
 class PostgresEnvironmentTests {
+
+  @ParameterizedTest
+  @ValueSource(strings = { "POSTGRES_USER_FILE", "POSTGRES_PASSWORD_FILE", "POSTGRES_DB_FILE" })
+  void createWhenHasFileVariableThrowsException(String fileVariable) {
+    assertThatIllegalStateException().isThrownBy(() -> new PostgresEnvironment(
+            Map.of(fileVariable, "/run/secrets/value", "POSTGRES_PASSWORD", "secret")))
+            .withMessage(fileVariable + " is not supported");
+  }
 
 	@Test
 	void createWhenNoPostgresPasswordThrowsException() {

@@ -55,6 +55,8 @@ class ClickHouseEnvironment {
   }
 
   private String extractPassword(Map<String, @Nullable String> env) {
+    Assert.state(!env.containsKey("CLICKHOUSE_PASSWORD_FILE"),
+            "CLICKHOUSE_PASSWORD_FILE is not supported");
     boolean allowEmpty = env.containsKey("ALLOW_EMPTY_PASSWORD");
     String password = env.get("CLICKHOUSE_PASSWORD");
     Assert.state(StringUtils.isNotEmpty(password) || allowEmpty, "No ClickHouse password found");

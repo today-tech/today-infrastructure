@@ -56,6 +56,14 @@ class MariaDbEnvironment {
   }
 
   private String extractPassword(Map<String, @Nullable String> env) {
+    Assert.state(!env.containsKey("MARIADB_USER_FILE"), "MARIADB_USER_FILE is not supported");
+    Assert.state(!env.containsKey("MYSQL_USER_FILE"), "MYSQL_USER_FILE is not supported");
+    Assert.state(!env.containsKey("MARIADB_PASSWORD_FILE"), "MARIADB_PASSWORD_FILE is not supported");
+    Assert.state(!env.containsKey("MYSQL_PASSWORD_FILE"), "MYSQL_PASSWORD_FILE is not supported");
+    Assert.state(!env.containsKey("MARIADB_ROOT_PASSWORD_FILE"), "MARIADB_ROOT_PASSWORD_FILE is not supported");
+    Assert.state(!env.containsKey("MYSQL_ROOT_PASSWORD_FILE"), "MYSQL_ROOT_PASSWORD_FILE is not supported");
+    Assert.state(!env.containsKey("MARIADB_DATABASE_FILE"), "MARIADB_DATABASE_FILE is not supported");
+    Assert.state(!env.containsKey("MYSQL_DATABASE_FILE"), "MYSQL_DATABASE_FILE is not supported");
     boolean hasUserAndPassword = hasUserAndPassword(env);
     Assert.state(!env.containsKey("MARIADB_RANDOM_ROOT_PASSWORD") || hasUserAndPassword,
             "MARIADB_RANDOM_ROOT_PASSWORD is not supported without MARIADB_USER and MARIADB_PASSWORD");

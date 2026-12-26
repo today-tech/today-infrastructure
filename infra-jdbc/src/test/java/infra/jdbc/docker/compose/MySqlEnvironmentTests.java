@@ -17,9 +17,14 @@
 package infra.jdbc.docker.compose;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
@@ -34,6 +39,16 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
  * @author Scott Frederick
  */
 class MySqlEnvironmentTests {
+
+  @ParameterizedTest
+  @ValueSource(strings = { "MYSQL_USER_FILE", "MYSQL_PASSWORD_FILE", "MYSQL_ROOT_PASSWORD_FILE", "MYSQL_DATABASE_FILE" })
+  void createWhenHasFileVariableThrowsException(String fileVariable) {
+    Map<String, @Nullable String> env = new HashMap<>(Map.of("MYSQL_USER", "myself", "MYSQL_PASSWORD", "secret",
+            "MYSQL_ROOT_PASSWORD", "root", "MYSQL_DATABASE", "db"));
+    env.put(fileVariable, "/run/secrets/value");
+    assertThatIllegalStateException().isThrownBy(() -> new MySqlEnvironment(env))
+            .withMessage(fileVariable + " is not supported");
+  }
 
 	@Test
 	void createWhenHasMysqlRandomRootPasswordThrowsException() {
