@@ -48,7 +48,7 @@ public class WebSocketConfig implements WebSocketConfigurer {
       @Override
       protected Future<Void> handleTextMessage(WebSocketSession session, WebSocketMessage message) {
         return session.send(message.retain())
-                .onFailure(e -> {
+                .onError(e -> {
                   logger.error("消息 '{}' 发送失败", message, e);
                 });
       }

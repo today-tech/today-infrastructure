@@ -92,8 +92,8 @@ class DispatchTests {
               dataLatch.await();
               session.close();
             })
-            .onFailure(Throwable::printStackTrace)
-            .onFailure(e -> {
+            .onError(Throwable::printStackTrace)
+            .onError(e -> {
               latch.countDown();
               fail("connected failed");
             });

@@ -20,7 +20,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.math.BigDecimal;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -50,8 +49,6 @@ final class Futures {
 
   private static final Logger logger = LoggerFactory.getLogger(Futures.class);
 
-  private static final PassThrough<?> PASS_THROUGH = new PassThrough<>();
-
   static final CompleteFuture okFuture = new CompleteFuture(Future.defaultScheduler, null, null);
 
   public static final FutureContextListener propagateCancel =
@@ -59,24 +56,7 @@ final class Futures {
 
             @Override
             public void operationComplete(Future<Object> completed, java.util.concurrent.Future<Object> context) {
-              if (completed.isCancelled()) {
-                context.cancel(true);
-              }
-            }
-          };
-
-  public static final FutureContextListener completableAdapter =
-          new FutureContextListener<Future<Object>, CompletableFuture<Object>>() {
-
-            @Override
-            public void operationComplete(Future<Object> completed, CompletableFuture<@Nullable Object> context) {
-              Throwable cause = completed.getCause();
-              if (cause != null) {
-                context.completeExceptionally(cause);
-              }
-              else {
-                context.complete(completed.getNow());
-              }
+              propagateCancel(completed, context);
             }
           };
 
@@ -119,6 +99,20 @@ final class Futures {
   private Futures() {
   }
 
+  // Upstream cancellation is a request to stop work. Only forward an interrupt
+  // when the caller explicitly requested it on the derived future.
+  static void propagateCancel(Future<?> completed, java.util.concurrent.Future<?> upstream) {
+    if (completed.isCancelled()) {
+      boolean interrupt = completed instanceof AbstractFuture<?> future && future.wasInterruptRequested();
+      if (upstream instanceof Future<?> source) {
+        source.cancel(completed.getCause(), interrupt);
+      }
+      else {
+        upstream.cancel(interrupt);
+      }
+    }
+  }
+
   /**
    * Creates a new {@link Future} that will complete with the result of the given
    * {@link Future} mapped through the given mapper function.
@@ -138,39 +132,39 @@ final class Futures {
    */
   @SuppressWarnings("NullAway")
   public static <V, R extends @Nullable Object> Future<R> map(Future<V> future, ThrowingFunction<V, R> mapper) {
-    if (future.isFailed()) {
+    if (future.isFailure()) {
       // Cast is safe because the result type is not used in failed futures.
       return (Future<R>) future;
     }
     if (future.isSuccess()) {
-      return new ListenableFutureTask<>(future.executor(), new MapCallable<>(future.getNow(), mapper)).execute();
+      return new ListenableFutureTask<>(future.executor(), new MapCallable<>(future.getNow(), mapper)).executeDependent();
     }
     Promise<R> promise = Future.forPromise(future.executor());
-    future.onCompleted(new Mapper<>(promise, mapper));
+    future.addDependent(promise, new Mapper<>(promise, mapper));
     promise.onCompleted(propagateCancel, future);
     return promise;
   }
 
   public static <V extends @Nullable Object> Future<V> switchIfCancelled(Future<V> future, ThrowingSupplier<V> cancelledMapper) {
-    if (future.isFailure() || future.isSuccess()) {
+    if (future.isError() || future.isSuccess()) {
       return future;
     }
     if (future.isCancelled()) {
       return new ListenableFutureTask<>(future.executor(),
-              () -> ExceptionUtils.sneakyThrow(cancelledMapper)).execute();
+              () -> ExceptionUtils.sneakyThrow(cancelledMapper)).executeDependent();
     }
     Promise<V> promise = Future.forPromise(future.executor());
-    future.onCompleted(new CancelMapper<>(promise, cancelledMapper));
+    future.addDependent(promise, new CancelMapper<>(promise, cancelledMapper));
     promise.onCompleted(propagateCancel, future);
     return promise;
   }
 
   public static <V extends @Nullable Object> Future<V> switchIfCancelled(Future<V> future, Supplier<Future<V>> cancelledMapper) {
-    if (future.isFailure() || future.isSuccess()) {
+    if (future.isError() || future.isSuccess()) {
       return future;
     }
     Promise<V> promise = Future.forPromise(future.executor());
-    future.onCompleted(new CancelFlatMapper<>(promise, cancelledMapper));
+    future.addDependent(promise, new CancelFlatMapper<>(promise, cancelledMapper));
     promise.onCompleted(propagateCancel, future);
     return promise;
   }
@@ -206,10 +200,8 @@ final class Futures {
    */
   public static <V, R> Promise<R> flatMap(Future<V> future, ThrowingFunction<V, Future<R>> mapper) {
     Promise<R> promise = Future.forPromise(future.executor());
-    future.onCompleted(new FlatMapper<>(promise, mapper));
-    if (!future.isSuccess()) {
-      // Propagate cancellation if future is either incomplete or failed.
-      // Failed means it could be cancelled, so that needs to be propagated.
+    future.addDependent(promise, new FlatMapper<>(promise, mapper));
+    if (!future.isDone()) {
       promise.onCompleted(propagateCancel, future);
     }
     return promise;
@@ -229,27 +221,22 @@ final class Futures {
    */
   public static <V extends @Nullable Object, T extends @Nullable Object> Future<V> errorHandling(Future<V> future, @Nullable Class<T> exType,
           ThrowingFunction<T, V> errorHandler, BiFunction<Throwable, @Nullable Class<T>, T> causeFunction) {
-    if (future.isSuccess() || future.isCancelled()) {
-      // already success or cancelled
-      return future;
-    }
-
     Assert.notNull(errorHandler, "errorHandler is required");
-    Throwable cause = future.getCause();
-    if (cause != null) {
-      T target = causeFunction.apply(cause, exType);
+    if (future.isDone()) {
+      if (!future.isError()) {
+        return future;
+      }
+      T target = causeFunction.apply(future.getCause(), exType);
       if (target != null) {
         // already failed
-        return new ListenableFutureTask<>(future.executor(), new MapCallable<>(target, errorHandler)).execute();
+        return new ListenableFutureTask<>(future.executor(), new MapCallable<>(target, errorHandler)).executeDependent();
       }
       return future;
     }
 
     Promise<V> promise = Future.forPromise(future.executor());
-    future.onCompleted(new ErrorHandling<>(promise, exType, errorHandler, causeFunction));
+    future.addDependent(promise, new ErrorHandling<>(promise, exType, errorHandler, causeFunction));
 
-    // Propagate cancellation if future is either incomplete or failed.
-    // Failed means it could be cancelled, so that needs to be propagated.
     promise.onCompleted(propagateCancel, future);
     return promise;
   }
@@ -274,10 +261,8 @@ final class Futures {
 
     Assert.notNull(errorHandler, "errorHandler is required");
     Promise<V> recipient = Future.forPromise(future.executor());
-    future.onCompleted(new ErrorResume<>(recipient, errorHandler));
+    future.addDependent(recipient, new ErrorResume<>(recipient, errorHandler));
 
-    // Propagate cancellation if future is either incomplete or failed.
-    // Failed means it could be cancelled, so that needs to be propagated.
     recipient.onCompleted(propagateCancel, future);
     return recipient;
   }
@@ -297,10 +282,16 @@ final class Futures {
   @SuppressWarnings("NullAway")
   public static <U, R, V> Future<R> zipWith(Future<V> future, Future<U> that, ThrowingBiFunction<V, U, R> combinator) {
     Promise<R> recipient = Future.forPromise(future.executor());
-    future.onCompleted(completed -> {
+    future.addDependent(recipient, completed -> {
+      if (recipient.isDone()) {
+        return;
+      }
       if (completed.isSuccess()) {
         // succeed
-        that.onCompleted(t -> {
+        that.addDependent(recipient, t -> {
+          if (recipient.isDone()) {
+            return;
+          }
           if (t.isSuccess()) {
             try {
               V first = completed.getNow();
@@ -321,13 +312,10 @@ final class Futures {
       }
     });
 
-    if (!future.isSuccess()) {
-      // Propagate cancellation if future is either incomplete or failed.
-      // Failed means it could be cancelled, so that needs to be propagated.
+    if (!future.isDone()) {
       recipient.onCompleted(propagateCancel, future);
     }
-    if (!that.isSuccess()) {
-      // Propagate cancellation to the second operand as well.
+    if (!that.isDone()) {
       recipient.onCompleted(propagateCancel, that);
     }
     return recipient;
@@ -372,31 +360,38 @@ final class Futures {
 
     Promise<V> promise = Future.forPromise(scheduler);
     ScheduledFuture<?> timeoutFuture = scheduler.schedule(() -> {
-      if (!delegate.isDone()) {
+      if (!promise.isDone() && !delegate.isDone()) {
         try {
           scheduler.execute(() -> {
+            if (promise.isDone() || delegate.isDone()) {
+              return;
+            }
             try {
-              if (!promise.isDone() && !delegate.isDone()) {
-                timeoutListener.operationComplete(promise);
-              }
+              timeoutListener.operationComplete(promise);
             }
             catch (Throwable ex) {
               tryFailure(promise, ex, logger);
             }
             finally {
-              delegate.cancel(true);
+              if (promise.isCancelled()) {
+                propagateCancel(promise, delegate);
+              }
+              else {
+                delegate.cancel(true);
+              }
             }
           });
         }
         catch (Throwable ex) {
-          tryFailure(promise, ex, logger);
-          delegate.cancel(true);
+          if (promise.tryFailure(ex)) {
+            delegate.cancel(true);
+          }
         }
       }
     }, timeout, unit);
 
-    delegate.onCompleted(completed -> {
-      timeoutFuture.cancel(true);
+    delegate.addDependent(promise, completed -> {
+      timeoutFuture.cancel(false);
       if (!promise.isDone()) {
         if (completed.isSuccess()) {
           promise.trySuccess(completed.getNow());
@@ -407,9 +402,7 @@ final class Futures {
       }
     });
 
-    if (!delegate.isSuccess()) {
-      // Propagate cancellation if future is either incomplete or failed.
-      // Failed means it could be cancelled, so that needs to be propagated.
+    if (!delegate.isDone()) {
       promise.onCompleted(propagateCancel, delegate);
     }
     return promise;
@@ -455,12 +448,10 @@ final class Futures {
    * @param <V> the type of the value.
    */
   static <V> void cascadeTo(final Future<V> future, final Promise<V> promise) {
-    if (!future.isSuccess()) {
-      // Propagate cancellation if future is either incomplete or failed.
-      // Failed means it could be cancelled, so that needs to be propagated.
+    if (!future.isDone()) {
       promise.onCompleted(propagateCancel, future);
     }
-    future.onCompleted(passThrough(), promise);
+    forwardTo(future, promise);
   }
 
   /**
@@ -479,17 +470,11 @@ final class Futures {
     }
   }
 
-  @SuppressWarnings("unchecked")
-  static <R, V> FutureContextListener<Future<V>, Promise<R>> passThrough() {
-    return (FutureContextListener<Future<V>, Promise<R>>) (FutureContextListener<?, ?>) PASS_THROUGH;
-  }
-
   @SuppressWarnings("NullAway")
   static <A extends @Nullable Object, B extends @Nullable Object> void propagateUncommonCompletion(Future<? extends A> completed, Promise<B> recipient) {
     if (completed.isCancelled()) {
-      // Don't check or log if cancellation propagation fails.
-      // Propagation goes both ways, which means at least one future will already be cancelled here.
-      recipient.cancel();
+      // Forward the outcome downstream without requesting an interrupt.
+      recipient.cancel(completed.getCause(), false);
     }
     else {
       Throwable cause = completed.getCause();
@@ -497,16 +482,26 @@ final class Futures {
     }
   }
 
-  private static final class PassThrough<R> implements FutureContextListener<Future<R>, Promise<R>> {
-
-    @Override
-    public void operationComplete(Future<R> completed, Promise<R> recipient) {
+  static <V extends @Nullable Object> void forwardTo(Future<V> source, Promise<V> recipient) {
+    source.addDependent(recipient, completed -> {
       if (completed.isSuccess()) {
         recipient.trySuccess(completed.getNow());
       }
       else {
         propagateUncommonCompletion(completed, recipient);
       }
+    });
+  }
+
+  private static <V extends @Nullable Object> void relay(Future<V> mapped, Promise<V> recipient) {
+    if (mapped.isSuccess()) {
+      recipient.trySuccess(mapped.getNow());
+    }
+    else if (mapped.isFailure()) {
+      propagateUncommonCompletion(mapped, recipient);
+    }
+    else {
+      cascadeTo(mapped, recipient);
     }
   }
 
@@ -546,6 +541,9 @@ final class Futures {
     @Override
     @SuppressWarnings("NullAway")
     public void operationComplete(Future<T> completed) {
+      if (recipient.isDone()) {
+        return;
+      }
       if (completed.isSuccess()) {
         try {
           R mapped = mapper.applyWithException(completed.getNow());
@@ -575,19 +573,12 @@ final class Futures {
     @Override
     @SuppressWarnings("NullAway")
     public void operationComplete(Future<T> completed) {
+      if (recipient.isDone()) {
+        return;
+      }
       if (completed.isSuccess()) {
         try {
-          Future<R> mapped = mapper.applyWithException(completed.getNow());
-          if (mapped.isSuccess()) {
-            recipient.trySuccess(mapped.getNow());
-          }
-          else if (mapped.isFailed()) {
-            propagateUncommonCompletion(mapped, recipient);
-          }
-          else {
-            mapped.onCompleted(passThrough(), recipient);
-            recipient.onCompleted(propagateCancel, mapped);
-          }
+          relay(mapper.applyWithException(completed.getNow()), recipient);
         }
         catch (Throwable e) {
           tryFailure(recipient, e, logger);
@@ -620,12 +611,15 @@ final class Futures {
 
     @Override
     public void operationComplete(Future<V> completed) {
+      if (recipient.isDone()) {
+        return;
+      }
       Throwable cc = completed.getCause();
       if (cc == null) {
         recipient.trySuccess(completed.getNow());
       }
       else if (completed.isCancelled()) {
-        recipient.cancel();
+        recipient.cancel(cc, false);
       }
       else {
         T cause = causeFunction.apply(cc, exType);
@@ -664,26 +658,19 @@ final class Futures {
 
     @Override
     public void operationComplete(Future<V> completed) throws Throwable {
+      if (recipient.isDone()) {
+        return;
+      }
       Throwable cause = completed.getCause();
       if (cause == null) {
         recipient.trySuccess(completed.getNow());
       }
       else if (completed.isCancelled()) {
-        recipient.cancel();
+        recipient.cancel(cause, false);
       }
       else {
         try {
-          Future<V> mapped = errorHandler.apply(cause);
-          if (mapped.isSuccess()) {
-            recipient.trySuccess(mapped.getNow());
-          }
-          else if (mapped.isFailed()) {
-            propagateUncommonCompletion(mapped, recipient);
-          }
-          else {
-            mapped.onCompleted(passThrough(), recipient);
-            recipient.onCompleted(propagateCancel, mapped);
-          }
+          relay(errorHandler.apply(cause), recipient);
         }
         catch (Throwable e) {
           tryFailure(recipient, e, logger);
@@ -752,17 +739,7 @@ final class Futures {
       if (!recipient.isDone()) {
         if (completed.isCancelled()) {
           try {
-            var mapped = mapper.get();
-            if (mapped.isSuccess()) {
-              recipient.trySuccess(mapped.getNow());
-            }
-            else if (mapped.isFailed()) {
-              propagateUncommonCompletion(mapped, recipient);
-            }
-            else {
-              mapped.onCompleted(passThrough(), recipient);
-              recipient.onCompleted(propagateCancel, mapped);
-            }
+            relay(mapper.get(), recipient);
           }
           catch (Throwable e) {
             tryFailure(recipient, e, logger);

@@ -491,7 +491,7 @@ class NettyWebSocketSessionTests {
     writePromise.setFailure(failure);
 
     verify(channel, never()).close();
-    assertThat(result.isFailure()).isTrue();
+    assertThat(result.isError()).isTrue();
     assertThat(result.getCause()).isSameAs(failure);
   }
 

@@ -60,7 +60,7 @@ final class CompleteFuture<V extends @Nullable Object> extends Future<V> {
   }
 
   @Override
-  public boolean isFailed() {
+  public boolean isFailure() {
     return executionException != null;
   }
 

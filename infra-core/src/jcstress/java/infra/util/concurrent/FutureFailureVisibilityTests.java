@@ -27,7 +27,7 @@ import org.openjdk.jcstress.infra.results.II_Result;
 /**
  * Verifies the memory-model invariant of {@link AbstractFuture#tryFailure(Throwable)}:
  * <p>
- * Once {@link Future#isFailed()} returns {@code true}, {@link Future#getCause()}
+ * Once {@link Future#isFailure()} returns {@code true}, {@link Future#getCause()}
  * must never be {@code null} — otherwise there is a publication window where the
  * failure cause stored in the non-volatile {@code result} field is not yet visible
  * to a reader that has already observed the terminal {@code EXCEPTIONAL} state.
@@ -42,7 +42,7 @@ import org.openjdk.jcstress.infra.results.II_Result;
 @Description("失败完成后 getCause() 必须非 null（无可见性窗口）")
 // 两次读都观察到尚未失败 —— 合法
 @Outcome(id = "0, 0", expect = Expect.ACCEPTABLE, desc = "两次读都观察到未失败")
-// 两次读之间失败完成：isFailed() 读到旧值、getCause() 读到新值 —— 合法
+// 两次读之间失败完成：isFailure() 读到旧值、getCause() 读到新值 —— 合法
 @Outcome(id = "0, 1", expect = Expect.ACCEPTABLE, desc = "两次读之间失败完成")
 // 已失败且 getCause 非 null —— 期望状态
 @Outcome(id = "1, 1", expect = Expect.ACCEPTABLE, desc = "已失败且 getCause 非 null")
@@ -60,7 +60,7 @@ public class FutureFailureVisibilityTests {
 
   @Actor
   public void read(II_Result r) {
-    r.r1 = future.isFailed() ? 1 : 0;
+    r.r1 = future.isFailure() ? 1 : 0;
     r.r2 = future.getCause() != null ? 1 : 0;
   }
 
