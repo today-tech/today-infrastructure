@@ -95,6 +95,17 @@ class HttpServiceProxyFactoryTests {
     assertThat(result).isEqualTo("intercepted");
   }
 
+  @Test
+  void objectMethodsOnProxy() {
+    var factory = HttpServiceProxyFactory.forAdapter(mock(HttpExchangeAdapter.class)).build();
+    Service service = factory.createClient(Service.class);
+
+    assertThat(service.toString()).isEqualTo("HTTP service proxy for [" + Service.class.getName() + "]");
+    assertThat(service.equals(service)).isTrue();
+    assertThat(service.equals(factory.createClient(Service.class))).isFalse();
+    assertThat(service.hashCode()).isEqualTo(service.hashCode());
+  }
+
   private interface Service {
 
     @GetExchange
