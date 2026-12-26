@@ -25,18 +25,18 @@ import com.lowagie.text.pdf.PdfWriter;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Map;
 
+import infra.context.ApplicationContextException;
 import infra.context.support.GenericApplicationContext;
+import infra.core.io.ByteArrayResource;
 import infra.http.HttpHeaders;
 import infra.web.ServerHttpExchange;
 import infra.web.mock.MockServerHttpExchange;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PdfViewTests {
 
@@ -59,13 +59,14 @@ class PdfViewTests {
   }
 
   @Test
-  void stampsPdfLoadedFromConfiguredResource(@TempDir Path directory) throws Exception {
+  void stampsPdfLoadedFromConfiguredResource() throws Exception {
     MockServerHttpExchange templateResponse = new MockServerHttpExchange();
     pdfView().render(Map.of("body", "Original document"), templateResponse);
-    Path template = Files.write(directory.resolve("template.pdf"), templateResponse.response.getContentAsByteArray());
+    ByteArrayResource template = new ByteArrayResource(templateResponse.response.getContentAsByteArray());
     MockServerHttpExchange context = new MockServerHttpExchange();
 
     try (GenericApplicationContext applicationContext = new GenericApplicationContext()) {
+      applicationContext.addProtocolResolver((location, loader) -> "pdf/template.pdf".equals(location) ? template : null);
       applicationContext.refresh();
       AbstractPdfStamperView view = new AbstractPdfStamperView() {
         @Override
@@ -73,9 +74,13 @@ class PdfViewTests {
           stamper.setInfoDictionary(Map.of("Title", (String) model.get("title")));
         }
       };
-      view.setUrl(template.toUri().toString());
       view.setApplicationContext(applicationContext);
-
+      for (String location : new String[] { "file:/template.pdf", "../template.pdf", "%2e%2e/template.pdf" }) {
+        view.setUrl(location);
+        assertThatThrownBy(view::readPdfResource).isInstanceOf(ApplicationContextException.class)
+                .hasMessage("Invalid PDF resource location '" + location + "'");
+      }
+      view.setUrl("pdf//template.pdf");
       view.render(Map.of("title", "Stamped report"), context);
     }
 
