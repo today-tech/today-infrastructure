@@ -37,7 +37,8 @@ import infra.context.ConfigurableApplicationContext;
  * @since 1.0
  */
 public interface AssertableApplicationContext
-        extends ApplicationContextAssertProvider<ConfigurableApplicationContext>, ConfigurableApplicationContext {
+        extends ApplicationContextAssertProvider<AssertableApplicationContext, ConfigurableApplicationContext>,
+        ConfigurableApplicationContext {
 
   /**
    * Factory method to create a new {@link AssertableApplicationContext} instance.

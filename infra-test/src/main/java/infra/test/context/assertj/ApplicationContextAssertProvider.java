@@ -45,6 +45,7 @@ import infra.util.ObjectUtils;
  * Any {@link ApplicationContext} method called on a context that has failed to start will
  * throw an {@link IllegalStateException}.
  *
+ * @param <SELF> the self type
  * @param <C> the application context type
  * @author Phillip Webb
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
@@ -52,8 +53,9 @@ import infra.util.ObjectUtils;
  * @see ApplicationContextAssert
  * @since 1.0
  */
-public interface ApplicationContextAssertProvider<C extends ApplicationContext>
-        extends ApplicationContext, AssertProvider<ApplicationContextAssert<C>>, Closeable {
+public interface ApplicationContextAssertProvider<SELF extends ApplicationContextAssertProvider<SELF, C>,
+        C extends ApplicationContext>
+        extends ApplicationContext, AssertProvider<ApplicationContextAssert<SELF>>, Closeable {
 
   /**
    * Return an assert for AspectJ.
@@ -61,7 +63,7 @@ public interface ApplicationContextAssertProvider<C extends ApplicationContext>
    * @return an AspectJ assert
    */
   @Override
-  ApplicationContextAssert<C> assertThat();
+  ApplicationContextAssert<SELF> assertThat();
 
   /**
    * Return the original source {@link ApplicationContext}.
@@ -107,7 +109,7 @@ public interface ApplicationContextAssertProvider<C extends ApplicationContext>
    * @return an {@link ApplicationContextAssertProvider} instance
    */
   @SuppressWarnings("unchecked")
-  static <T extends ApplicationContextAssertProvider<C>, C extends ApplicationContext> T get(Class<T> type,
+  static <T extends ApplicationContextAssertProvider<? super T, C>, C extends ApplicationContext> T get(Class<T> type,
           Class<? extends C> contextType, Supplier<? extends C> contextSupplier) {
     return get(type, contextType, contextSupplier, new Class<?>[0]);
   }
@@ -128,7 +130,7 @@ public interface ApplicationContextAssertProvider<C extends ApplicationContext>
    * @return an {@link ApplicationContextAssertProvider} instance
    */
   @SuppressWarnings("unchecked")
-  static <T extends ApplicationContextAssertProvider<C>, C extends ApplicationContext> T get(Class<T> type,
+  static <T extends ApplicationContextAssertProvider<? super T, C>, C extends ApplicationContext> T get(Class<T> type,
           Class<? extends C> contextType, Supplier<? extends C> contextSupplier,
           Class<?>... additionalContextInterfaces) {
     Assert.notNull(type, "Type is required");

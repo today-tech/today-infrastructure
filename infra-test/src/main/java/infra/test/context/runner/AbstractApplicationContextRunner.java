@@ -111,7 +111,7 @@ import infra.util.CollectionUtils;
 @SuppressWarnings("NullAway")
 public abstract class AbstractApplicationContextRunner<
         SELF extends AbstractApplicationContextRunner<SELF, C, A>,
-        C extends ConfigurableApplicationContext, A extends ApplicationContextAssertProvider<C>> {
+        C extends ConfigurableApplicationContext, A extends ApplicationContextAssertProvider<A, C>> {
 
   private static final Class<?>[] NO_ADDITIONAL_CONTEXT_INTERFACES = {};
 

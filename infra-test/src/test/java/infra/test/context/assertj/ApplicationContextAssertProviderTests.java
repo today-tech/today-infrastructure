@@ -112,7 +112,7 @@ class ApplicationContextAssertProviderTests {
 
   @Test
   void getWhenContextStartsShouldReturnProxyThatCallsRealMethods() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.mockContextSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.mockContextSupplier);
     assertThat((Object) context).isNotNull();
     context.getBean("foo");
     then(this.mockContext).should().getBean("foo");
@@ -120,7 +120,7 @@ class ApplicationContextAssertProviderTests {
 
   @Test
   void getWhenContextFailsShouldReturnProxyThatThrowsExceptions() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.startupFailureSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.startupFailureSupplier);
     assertThat((Object) context).isNotNull();
     assertThatIllegalStateException().isThrownBy(() -> context.getBean("foo"))
             .withCause(this.startupFailure)
@@ -129,13 +129,13 @@ class ApplicationContextAssertProviderTests {
 
   @Test
   void getSourceContextWhenContextStartsShouldReturnSourceContext() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.mockContextSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.mockContextSupplier);
     assertThat(context.getSourceApplicationContext()).isSameAs(this.mockContext);
   }
 
   @Test
   void getSourceContextWhenContextFailsShouldThrowException() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.startupFailureSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.startupFailureSupplier);
     assertThatIllegalStateException().isThrownBy(context::getSourceApplicationContext)
             .withCause(this.startupFailure)
             .withMessageContaining("failed to start");
@@ -143,13 +143,13 @@ class ApplicationContextAssertProviderTests {
 
   @Test
   void getSourceContextOfTypeWhenContextStartsShouldReturnSourceContext() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.mockContextSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.mockContextSupplier);
     assertThat(context.getSourceApplicationContext(ApplicationContext.class)).isSameAs(this.mockContext);
   }
 
   @Test
   void getSourceContextOfTypeWhenContextFailsToStartShouldThrowException() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.startupFailureSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.startupFailureSupplier);
     assertThatIllegalStateException()
             .isThrownBy(() -> context.getSourceApplicationContext(ApplicationContext.class))
             .withCause(this.startupFailure)
@@ -158,59 +158,61 @@ class ApplicationContextAssertProviderTests {
 
   @Test
   void getStartupFailureWhenContextStartsShouldReturnNull() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.mockContextSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.mockContextSupplier);
     assertThat(context.getStartupFailure()).isNull();
   }
 
   @Test
   void getStartupFailureWhenContextFailsToStartShouldReturnException() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.startupFailureSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.startupFailureSupplier);
     assertThat(context.getStartupFailure()).isEqualTo(this.startupFailure);
   }
 
   @Test
   void assertThatWhenContextStartsShouldReturnAssertions() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.mockContextSupplier);
-    ApplicationContextAssert<ApplicationContext> contextAssert = assertThat(context);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.mockContextSupplier);
+    ApplicationContextAssert<TestAssertProviderApplicationContext> contextAssert = assertThat(context);
     assertThat(contextAssert.getApplicationContext()).isSameAs(context);
     assertThat(contextAssert.getStartupFailure()).isNull();
   }
 
   @Test
   void assertThatWhenContextFailsShouldReturnAssertions() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.startupFailureSupplier);
-    ApplicationContextAssert<ApplicationContext> contextAssert = assertThat(context);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.startupFailureSupplier);
+    ApplicationContextAssert<TestAssertProviderApplicationContext> contextAssert = assertThat(context);
     assertThat(contextAssert.getApplicationContext()).isSameAs(context);
     assertThat(contextAssert.getStartupFailure()).isSameAs(this.startupFailure);
   }
 
   @Test
   void toStringWhenContextStartsShouldReturnSimpleString() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.mockContextSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.mockContextSupplier);
     assertThat(context.toString()).startsWith("Started application [ConfigurableApplicationContext.MockitoMock")
             .endsWith("id = [null], applicationName = [null], beanDefinitionCount = 0]");
   }
 
   @Test
   void toStringWhenContextFailsToStartShouldReturnSimpleString() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.startupFailureSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.startupFailureSupplier);
     assertThat(context).hasToString("Unstarted application context "
             + "infra.context.ApplicationContext[startupFailure=java.lang.RuntimeException]");
   }
 
   @Test
   void closeShouldCloseContext() {
-    ApplicationContextAssertProvider<ApplicationContext> context = get(this.mockContextSupplier);
+    ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> context = get(this.mockContextSupplier);
     context.close();
     then(this.mockContext).should().close();
   }
 
-  private ApplicationContextAssertProvider<ApplicationContext> get(Supplier<ApplicationContext> contextSupplier) {
+  private ApplicationContextAssertProvider<TestAssertProviderApplicationContext, ApplicationContext> get(
+          Supplier<ApplicationContext> contextSupplier) {
     return ApplicationContextAssertProvider.get(TestAssertProviderApplicationContext.class,
             ApplicationContext.class, contextSupplier);
   }
 
-  interface TestAssertProviderApplicationContext extends ApplicationContextAssertProvider<ApplicationContext> {
+  interface TestAssertProviderApplicationContext extends ApplicationContextAssertProvider<
+          TestAssertProviderApplicationContext, ApplicationContext> {
 
   }
 
