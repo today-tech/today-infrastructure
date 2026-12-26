@@ -1,2 +1,3 @@
 infra.aot.hint.RuntimeHintsRegistrar= \
+infra.web.context.support.WebScopeRegistrarRuntimeHints,\
 infra.web.util.WebUtilRuntimeHints
