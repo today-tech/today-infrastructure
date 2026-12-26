@@ -141,6 +141,7 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
 
   /**
    * Return a reader for message size information encoded in the input stream.
+   *
    * @since 1.0
    */
   protected MessageSizeReader initMessageSizeReader() {
@@ -178,6 +179,7 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
   /**
    * Use merge methods on {@link Message.Builder} to read a single message
    * from the given {@code DataBuffer}.
+   *
    * @since 1.0
    */
   protected void merge(DataBuffer dataBuffer, Message.Builder builder) throws IOException {
@@ -207,6 +209,7 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
   /**
    * Component to read the size of a message. Implementations must be stateful
    * and expect size information to be potentially split across input chunks.
+   *
    * @since 1.0
    */
   protected interface MessageSizeReader {
@@ -217,6 +220,7 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
      * <p>Implementations must consume the bytes they read from the
      * buffer, as the decoder relies on this to detect input that ends
      * in the middle of the message size.
+     *
      * @return the message size, which may be {@code 0} for an empty
      * message, or {@code null} if the data in the input buffer was
      * insufficient
@@ -332,9 +336,10 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
    * Default reader for Protobuf messages.
    * <p>Parses the message size as a varint from the input stream.
    * Inspired by {@link CodedInputStream#readRawVarint32(int, java.io.InputStream)}.
+   *
    * @see <a href="https://developers.google.com/protocol-buffers/docs/encoding#varints">Base 128 Varints</a>
    */
-  private static class DefaultMessageSizeReader implements MessageSizeReader {
+  private static final class DefaultMessageSizeReader implements MessageSizeReader {
 
     private int offset;
 
