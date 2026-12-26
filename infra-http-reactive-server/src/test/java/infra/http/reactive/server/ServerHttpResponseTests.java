@@ -20,6 +20,7 @@ package infra.http.reactive.server;
 
 import org.junit.jupiter.api.Test;
 import org.reactivestreams.Publisher;
+import org.reactivestreams.Subscription;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -35,6 +37,8 @@ import infra.core.ResolvableType;
 import infra.core.io.buffer.DataBuffer;
 import infra.core.io.buffer.DefaultDataBuffer;
 import infra.core.io.buffer.DefaultDataBufferFactory;
+import infra.core.io.buffer.NettyDataBuffer;
+import infra.core.io.buffer.NettyDataBufferFactory;
 import infra.core.testfixture.io.buffer.LeakAwareDataBufferFactory;
 import infra.http.HttpHeaders;
 import infra.http.HttpStatus;
@@ -44,10 +48,13 @@ import infra.http.codec.EncoderHttpMessageWriter;
 import infra.http.codec.HttpMessageWriter;
 import infra.http.codec.json.JacksonJsonEncoder;
 import infra.web.testfixture.http.server.reactive.MockServerHttpResponse;
+import io.netty.buffer.UnpooledByteBufAllocator;
+import reactor.core.publisher.BaseSubscriber;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.netty.channel.AbortedException;
 import reactor.test.StepVerifier;
+import reactor.util.context.Context;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
@@ -306,6 +313,62 @@ public class ServerHttpResponseTests {
 
   private DefaultDataBuffer wrap(String a) {
     return DefaultDataBufferFactory.sharedInstance.wrap(ByteBuffer.wrap(a.getBytes(StandardCharsets.UTF_8)));
+  }
+
+  @Test
+  void monoResponseShouldReleaseOnceIfCancelledBeforeWrite() {
+    NettyDataBuffer buffer = retainedNettyBuffer();
+    MockServerHttpResponse response = new MockServerHttpResponse();
+    AtomicBoolean bodySubscribed = new AtomicBoolean();
+    // Subscribe to the body, but get cancelled before requesting it.
+    response.setWriteHandler(body -> Mono.create(sink -> body.subscribe(new BaseSubscriber<>() {
+      @Override
+      protected void hookOnSubscribe(Subscription subscription) {
+        bodySubscribed.set(true);
+        sink.onCancel(this);
+      }
+
+      @Override
+      public Context currentContext() {
+        // Propagate the Context, like Reactor Netty does.
+        return Context.of(sink.contextView());
+      }
+    })));
+
+    response.writeWith(Mono.just(buffer)).subscribe().dispose();
+
+    assertThat(bodySubscribed).isTrue();
+    assertThat(buffer.getNativeBuffer().refCnt()).isEqualTo(1);
+    buffer.release();
+  }
+
+  @Test
+  void monoResponseShouldNotReleaseAfterWriteFailure() {
+    NettyDataBuffer buffer = retainedNettyBuffer();
+    MockServerHttpResponse response = new MockServerHttpResponse();
+    // Take ownership of the buffer and fail to write it, like Reactor Netty would.
+    response.setWriteHandler(body -> body.map(NettyDataBuffer::toByteBuf).flatMap(byteBuf -> {
+      byteBuf.release();
+      return Mono.error(new IllegalStateException("write failed"));
+    }).then());
+
+    StepVerifier.create(response.writeWith(Mono.just(buffer)))
+            .expectError(IllegalStateException.class)
+            .verify();
+
+    assertThat(buffer.getNativeBuffer().refCnt()).isEqualTo(1);
+    buffer.release();
+  }
+
+  /**
+   * Return a buffer with an extra reference held by the test: a reference
+   * count of 1 after the write means the response released it exactly once.
+   */
+  private static NettyDataBuffer retainedNettyBuffer() {
+    NettyDataBuffer buffer = new NettyDataBufferFactory(UnpooledByteBufAllocator.DEFAULT).allocateBuffer(8);
+    buffer.write(new byte[8]);
+    buffer.retain();
+    return buffer;
   }
 
   private static class TestServerHttpResponse extends AbstractServerHttpResponse {
