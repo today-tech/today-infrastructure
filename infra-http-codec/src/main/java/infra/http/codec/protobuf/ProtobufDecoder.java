@@ -131,11 +131,20 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
           @Nullable MimeType mimeType, @Nullable Map<String, Object> hints) {
 
     MessageDecoderFunction decoderFunction =
-            new MessageDecoderFunction(elementType, this.maxMessageSize);
+            new MessageDecoderFunction(elementType, this.maxMessageSize, initMessageSizeReader());
 
     return Flux.from(inputStream)
             .flatMapIterable(decoderFunction)
+            .concatWith(decoderFunction.endOfInput())
             .doFinally(signalType -> decoderFunction.discard());
+  }
+
+  /**
+   * Return a reader for message size information encoded in the input stream.
+   * @since 1.0
+   */
+  protected MessageSizeReader initMessageSizeReader() {
+    return new DefaultMessageSizeReader();
   }
 
   @Override
@@ -143,7 +152,7 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
           @Nullable MimeType mimeType, @Nullable Map<String, Object> hints) {
 
     return DataBufferUtils.join(inputStream, this.maxMessageSize)
-            .mapNotNull(dataBuffer -> decode(dataBuffer, elementType, mimeType, hints));
+            .map(dataBuffer -> decode(dataBuffer, elementType, mimeType, hints));
   }
 
   @Override
@@ -152,9 +161,7 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
 
     try {
       Message.Builder builder = getMessageBuilder(targetType.toClass());
-      ByteBuffer byteBuffer = ByteBuffer.allocate(dataBuffer.readableBytes());
-      dataBuffer.toByteBuffer(byteBuffer);
-      builder.mergeFrom(CodedInputStream.newInstance(byteBuffer), this.extensionRegistry);
+      merge(dataBuffer, builder);
       return builder.build();
     }
     catch (IOException ex) {
@@ -166,6 +173,22 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
     finally {
       dataBuffer.release();
     }
+  }
+
+  /**
+   * Use merge methods on {@link Message.Builder} to read a single message
+   * from the given {@code DataBuffer}.
+   * @since 1.0
+   */
+  protected void merge(DataBuffer dataBuffer, Message.Builder builder) throws IOException {
+    ByteBuffer byteBuffer = ByteBuffer.allocate(dataBuffer.readableBytes());
+    dataBuffer.toByteBuffer(byteBuffer);
+    builder.mergeFrom(CodedInputStream.newInstance(byteBuffer), this.extensionRegistry);
+  }
+
+  @Override
+  public List<MimeType> getDecodableMimeTypes() {
+    return getMimeTypes();
   }
 
   /**
@@ -181,9 +204,24 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
     return (Message.Builder) method.invoke(clazz);
   }
 
-  @Override
-  public List<MimeType> getDecodableMimeTypes() {
-    return getMimeTypes();
+  /**
+   * Component to read the size of a message. Implementations must be stateful
+   * and expect size information to be potentially split across input chunks.
+   * @since 1.0
+   */
+  protected interface MessageSizeReader {
+
+    /**
+     * Read the message size from the given buffer. This method may be
+     * called multiple times before the message size is fully read.
+     * <p>Implementations must consume the bytes they read from the
+     * buffer, as the decoder relies on this to detect input that ends
+     * in the middle of the message size.
+     * @return the message size, which may be {@code 0} for an empty
+     * message, or {@code null} if the data in the input buffer was
+     * insufficient
+     */
+    @Nullable Integer readMessageSize(DataBuffer input);
   }
 
   private class MessageDecoderFunction implements Function<DataBuffer, Iterable<? extends Message>> {
@@ -197,11 +235,14 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
 
     private int messageBytesToRead;
 
-    private int offset;
+    private boolean messageSizeIncomplete;
 
-    public MessageDecoderFunction(ResolvableType elementType, int maxMessageSize) {
+    private final MessageSizeReader messageSizeReader;
+
+    MessageDecoderFunction(ResolvableType elementType, int maxMessageSize, MessageSizeReader messageSizeReader) {
       this.elementType = elementType;
       this.maxMessageSize = maxMessageSize;
+      this.messageSizeReader = messageSizeReader;
     }
 
     @Override
@@ -213,9 +254,16 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
 
         do {
           if (this.output == null) {
-            if (!readMessageSize(input)) {
+            int readableBytes = input.readableBytes();
+            Integer messageSize = this.messageSizeReader.readMessageSize(input);
+            if (messageSize == null) {
+              if (input.readableBytes() < readableBytes) {
+                this.messageSizeIncomplete = true;
+              }
               return messages;
             }
+            this.messageSizeIncomplete = false;
+            this.messageBytesToRead = messageSize;
             if (this.maxMessageSize > 0 && this.messageBytesToRead > this.maxMessageSize) {
               throw new DataBufferLimitException(
                       "The number of bytes to read for message (%d) exceeds the configured limit (%d)"
@@ -262,60 +310,82 @@ public class ProtobufDecoder extends ProtobufCodecSupport implements Decoder<Mes
     }
 
     /**
-     * Parse message size as a varint from the input stream, updating {@code messageBytesToRead} and
-     * {@code offset} fields if needed to allow processing of upcoming chunks.
-     * Inspired from {@link CodedInputStream#readRawVarint32(int, java.io.InputStream)}
-     *
-     * @return {code true} when the message size is parsed successfully, {code false} when the message size is
-     * truncated
-     * @see <a href="https://developers.google.com/protocol-buffers/docs/encoding#varints">Base 128 Varints</a>
+     * Signal an error if the input ended in the middle of a message.
      */
-    private boolean readMessageSize(DataBuffer input) {
+    Flux<Message> endOfInput() {
+      return Flux.defer(() -> {
+        if (this.output != null || this.messageSizeIncomplete) {
+          return Flux.error(new DecodingException("Unexpected end of input, incomplete Protobuf message"));
+        }
+        return Flux.empty();
+      });
+    }
+
+    void discard() {
+      if (this.output != null) {
+        this.output.release();
+      }
+    }
+  }
+
+  /**
+   * Default reader for Protobuf messages.
+   * <p>Parses the message size as a varint from the input stream.
+   * Inspired by {@link CodedInputStream#readRawVarint32(int, java.io.InputStream)}.
+   * @see <a href="https://developers.google.com/protocol-buffers/docs/encoding#varints">Base 128 Varints</a>
+   */
+  private static class DefaultMessageSizeReader implements MessageSizeReader {
+
+    private int offset;
+
+    private int messageSize;
+
+    @Override
+    public @Nullable Integer readMessageSize(DataBuffer input) {
       if (this.offset == 0) {
         if (input.readableBytes() == 0) {
-          return false;
+          return null;
         }
         int firstByte = input.read();
         if ((firstByte & 0x80) == 0) {
-          this.messageBytesToRead = firstByte;
-          return true;
+          this.messageSize = firstByte;
+          return getAndReset();
         }
-        this.messageBytesToRead = firstByte & 0x7f;
+        this.messageSize = firstByte & 0x7f;
         this.offset = 7;
       }
 
       if (this.offset < 32) {
         for (; this.offset < 32; this.offset += 7) {
           if (input.readableBytes() == 0) {
-            return false;
+            return null;
           }
           final int b = input.read();
-          this.messageBytesToRead |= (b & 0x7f) << this.offset;
+          this.messageSize |= (b & 0x7f) << this.offset;
           if ((b & 0x80) == 0) {
-            this.offset = 0;
-            return true;
+            return getAndReset();
           }
         }
       }
       // Keep reading up to 64 bits.
       for (; this.offset < 64; this.offset += 7) {
         if (input.readableBytes() == 0) {
-          return false;
+          return null;
         }
         final int b = input.read();
         if ((b & 0x80) == 0) {
-          this.offset = 0;
-          return true;
+          return getAndReset();
         }
       }
-      this.offset = 0;
+      getAndReset();
       throw new DecodingException("Cannot parse message size: malformed varint");
     }
 
-    public void discard() {
-      if (this.output != null) {
-        output.release();
-      }
+    private Integer getAndReset() {
+      Integer result = this.messageSize;
+      this.offset = 0;
+      this.messageSize = 0;
+      return result;
     }
   }
 
