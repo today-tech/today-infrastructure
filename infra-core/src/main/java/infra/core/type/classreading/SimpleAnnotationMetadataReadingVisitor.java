@@ -137,8 +137,8 @@ final class SimpleAnnotationMetadataReadingVisitor extends ClassVisitor {
   @Override
   @Nullable
   public MethodVisitor visitMethod(int access, String name, String descriptor, @Nullable String signature, String @Nullable [] exceptions) {
-    // Skip bridge methods and constructors - we're only interested in original user methods.
-    if (isBridge(access) || "<init>".equals(name)) {
+    // Skip bridge methods, constructors and static initializers - only original user methods.
+    if (isBridge(access) || name.equals("<init>") || name.equals("<clinit>")) {
       return null;
     }
     if (declaredMethods == null) {
