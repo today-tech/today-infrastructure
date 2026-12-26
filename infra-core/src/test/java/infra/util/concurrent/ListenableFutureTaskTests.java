@@ -99,7 +99,7 @@ class ListenableFutureTaskTests {
     SuccessCallback<String> successCallback = mock(SuccessCallback.class);
     FailureCallback failureCallback = mock(FailureCallback.class);
     ListenableFutureTask<String> task = Future.forFutureTask(callable, Runnable::run);
-    task.onCompleted(successCallback, failureCallback);
+    task.onSuccessOrError(successCallback, failureCallback);
     task.run();
     verify(successCallback).onSuccess(s);
     verifyNoInteractions(failureCallback);
@@ -120,7 +120,7 @@ class ListenableFutureTaskTests {
     SuccessCallback<String> successCallback = mock(SuccessCallback.class);
     FailureCallback failureCallback = mock(FailureCallback.class);
     ListenableFutureTask<String> task = Future.forFutureTask(callable, Runnable::run);
-    task.onCompleted(successCallback, failureCallback);
+    task.onSuccessOrError(successCallback, failureCallback);
     task.run();
     verify(failureCallback).onFailure(ex);
     verifyNoInteractions(successCallback);
@@ -216,7 +216,7 @@ class ListenableFutureTaskTests {
     }, Runnable::run);
 
     FailureCallback failureCallback = mock(FailureCallback.class);
-    task.onCompleted(s -> fail("Should not succeed"), failureCallback);
+    task.onSuccessOrError(s -> fail("Should not succeed"), failureCallback);
 
     task.run();
 
