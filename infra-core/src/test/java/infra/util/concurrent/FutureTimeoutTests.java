@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -127,6 +128,34 @@ class FutureTimeoutTests {
       callbacks.shutdownNow();
       timer.shutdownNow();
     }
+  }
+
+  @Test
+  void queuedTimeoutDoesNotUpgradeAnExplicitNonInterruptingCancellation() {
+    var notifications = new ArrayDeque<Runnable>();
+    Scheduler scheduler = new Scheduler() {
+      @Override
+      public void execute(Runnable command) {
+        notifications.add(command);
+      }
+
+      @Override
+      public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
+        command.run();
+        return mock(ScheduledFuture.class);
+      }
+    };
+    Promise<String> source = Future.forPromise(Runnable::run);
+    Future<String> result = source.timeout(Duration.ZERO, scheduler);
+
+    result.cancel("explicit", false);
+    while (!notifications.isEmpty()) {
+      notifications.remove().run();
+    }
+
+    assertThat(source).isCancelled();
+    assertThat(source.getCause()).isSameAs(result.getCause());
+    assertThat(source.wasInterruptRequested()).isFalse();
   }
 
   @Test

@@ -57,8 +57,8 @@ class WsClientTests {
     CountDownLatch latch = new CountDownLatch(1);
     client.connect(new ClientWebSocketHandler(latch), "ws://localhost:8082/websocket")
             .onSuccess(session -> session.sendText("Hello World"))
-            .onFailure(Throwable::printStackTrace)
-            .onFailure(e -> {
+            .onError(Throwable::printStackTrace)
+            .onError(e -> {
               latch.countDown();
               fail("connected failed");
             });

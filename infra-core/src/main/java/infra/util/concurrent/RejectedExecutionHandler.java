@@ -59,7 +59,9 @@ public interface RejectedExecutionHandler {
   };
 
   /**
-   * Logs a warning and drops the rejected task without executing it.
+   * Logs a warning and drops the rejected task without executing it. The
+   * framework fails dependent futures with the rejection exception. A custom
+   * handler that takes ownership of a task must arrange for it to run.
    */
   RejectedExecutionHandler DISCARD = (executor, task, cause) ->
           LoggerFactory.getLogger(Future.class).warn("Failed to submit a task to {}; the task is discarded",

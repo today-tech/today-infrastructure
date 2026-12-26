@@ -61,7 +61,7 @@ public class ExceptionWebSocketHandler extends WebSocketHandler {
     try {
       Future<Void> future = super.handleMessage(session, message);
       if (future != null) {
-        future.onFailed(ex -> tryCloseWithError(session, ex, logger));
+        future.onFailure(ex -> tryCloseWithError(session, ex, logger));
       }
       return future;
     }
@@ -87,7 +87,7 @@ public class ExceptionWebSocketHandler extends WebSocketHandler {
     try {
       Future<Void> future = super.onClose(session, closeStatus);
       if (future != null) {
-        future.onFailed(ex -> logger.warn("Unhandled exception after connection closed for {}", this, ex));
+        future.onFailure(ex -> logger.warn("Unhandled exception after connection closed for {}", this, ex));
       }
       return future;
     }

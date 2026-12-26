@@ -41,7 +41,8 @@ class CompleteFutureTests {
     assertThat(ok.get()).isEqualTo(1);
     assertThat(ok.get(1, TimeUnit.SECONDS)).isEqualTo(1);
     assertThat(ok.isSuccess()).isTrue();
-    assertThat(ok.isFailed()).isFalse();
+    assertThat(ok.isFailure()).isFalse();
+    assertThat(ok.isError()).isFalse();
     assertThat(ok.isCancelled()).isFalse();
     assertThat(ok.isDone()).isTrue();
     assertThat(ok.awaitUninterruptibly().getNow()).isEqualTo(1);
@@ -77,8 +78,8 @@ class CompleteFutureTests {
     Future<Integer> future = Future.failed(cause);
 
     assertThat(future.isCancelled()).isTrue();
-    assertThat(future.isFailure()).isFalse();
-    assertThat(future.isFailed()).isTrue();
+    assertThat(future.isError()).isFalse();
+    assertThat(future.isFailure()).isTrue();
     assertThat(future.getCause()).isSameAs(cause);
 
     assertThatThrownBy(future::get)

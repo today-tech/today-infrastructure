@@ -23,6 +23,7 @@ import java.lang.invoke.VarHandle;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.RunnableFuture;
 
 import infra.util.Assert;
@@ -164,6 +165,15 @@ public class ListenableFutureTask<V extends @Nullable Object> extends AbstractFu
    */
   protected ListenableFutureTask<V> execute() {
     executor.execute(this);
+    return this;
+  }
+
+  // A combinator has a result to complete on rejection, unlike a direct run() submission.
+  ListenableFutureTask<V> executeDependent() {
+    RejectedExecutionException rejection = safeExecute(executor, this);
+    if (rejection != null) {
+      tryFailure(rejection);
+    }
     return this;
   }
 

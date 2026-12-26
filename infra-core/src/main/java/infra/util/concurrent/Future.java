@@ -67,66 +67,42 @@ import static java.util.concurrent.TimeUnit.NANOSECONDS;
  * a given thread of execution. The operation can either be performing
  * computation, or I/O, or both.
  *
- * <p>A {@link Future} is either <em>uncompleted</em> or <em>completed</em>.
- * When an operation begins, a new future object is created. The new
- * future is uncompleted initially - it is neither succeeded, failed, nor
- * cancelled because the operation is not finished yet. If the operation
- * is finished either successfully, with failure, or by cancellation, the
- * future is marked as completed with more specific information, such as
- * the cause of the failure. Please note that even failure and cancellation
- * belong to the completed state.
+ * <p>A future completes exactly once, with a result (possibly {@code null}),
+ * an error, or a cancellation. Both errors and cancellations are
+ * {@linkplain #isFailure() failures} with a non-null {@link #getCause() cause}.
  * <pre>
- *                                      +---------------------------+
- *                                      | Completed successfully    |
- *                                      +---------------------------+
- *                                      |    isFailed() = false     |
- *                                      |    getCause() = null      |
- *                                 +---->      isDone() = true      |
- * +--------------------------+    |    |   isSuccess() = true      |
- * |        Uncompleted       |    |    +===========================+
- * +--------------------------+    |    | Completed with failure    |
- * |      isDone() = false    |    |    +---------------------------+
- * |   isSuccess() = false    |----+---->      isDone() = true      |
- * |    isFailed() = false    |    |    |    isFailed() = true      |
- * | isCancelled() = false    |    |    |    getCause() = non-null  |
- * |    getCause() = null     |    |    +===========================+
- * |      getNow() = null     |    |    | Completed by cancellation |
- * |                          |    |    +---------------------------+
- * +--------------------------+    +---->      isDone() = true      |
- *                                      |    isFailed() = true      |
- *                                      | isCancelled() = true      |
- *                                      |    getCause() = non-null  |
- *                                      +---------------------------+
+ *              isDone  isSuccess  isFailure  isError  isCancelled
+ * Pending       false    false      false     false      false
+ * Success       true     true       false     false      false
+ * Error         true     false      true      true       false
+ * Cancellation  true     false      true      false      true
  * </pre>
- * <p>
- * Various methods are provided to let you check if the operation has been
- * completed, wait for the completion, and retrieve the result of the operation.
- * It also allows you to add {@link FutureListener}s so you can get notified
- * when the operation is completed.
+ * <p>Use {@link #onCompleted(FutureListener)} to observe all three outcomes.
+ * {@link #onError(FailureCallback)} and error recovery operators such as
+ * {@link #onErrorResume(Function)} exclude cancellation. Use
+ * {@link #onFailure(FailureCallback)} to observe both errors and cancellations.
  *
- * <p>
- * The {@link #onCompleted(FutureListener)} method is non-blocking. It simply
- * adds the specified {@link FutureListener} to the {@link Future}, and the
- * thread will notify the listeners when the operation associated with the future
- * is done. The {@link FutureListener} and {@link FutureContextListener}
- * callbacks yield the best performance and resource utilization because it
- * does not block at all, but it could be tricky to implement a sequential
- * logic if you are not used to event-driven programming.
+ * <p>Combinators such as {@link #map(ThrowingFunction)} propagate cancellation
+ * in both directions. Cancelling a derived future requests cancellation of its
+ * source with the same interruption preference. For shared work, create a
+ * separate {@link #withoutUpstreamCancellation()} view for each consumer.
  *
  * <h3>Listener notification threads and ordering</h3>
  * <p>
- * Listeners are always notified by a task submitted to this future's
- * {@code executor} — never on the thread that completes this future, and never
- * on the thread that registers the listener. If this future is already done when
+ * Listener notifications are submitted to this future's {@link #executor()}.
+ * An executor that runs tasks inline may invoke a listener on the thread
+ * completing the future or registering the listener. If this future is already done when
  * a listener is registered, the notification task is submitted to the executor
  * without delay. If the executor rejects the notification task (for example
  * because it has been shut down), the task is handed to the currently configured
  * {@link RejectedExecutionHandler}; the default {@link
- * RejectedExecutionHandler#DISCARD} drops the task after logging a warning.
+ * RejectedExecutionHandler#DISCARD} drops observer callbacks after logging a
+ * warning. A dependent future whose computation was discarded completes with
+ * the {@link RejectedExecutionException}.
  *
  * <p>Listeners registered before this future completes are notified sequentially,
  * in registration order, by a single notification task. Listeners registered after
- * completion are each notified by a newly submitted task; when the executor runs
+ * completion may be batched into subsequent tasks. When the executor runs
  * its tasks on multiple threads — as the {@linkplain #defaultScheduler default
  * scheduler} does — such late notifications may execute concurrently with
  * notifications of earlier listeners that are still in flight. If a strict total
@@ -137,7 +113,7 @@ import static java.util.concurrent.TimeUnit.NANOSECONDS;
  * <p>
  * The timeout value you specify with {@link #await(long, TimeUnit)} is
  * not related to the timeout at all. If an operation times out, the future
- * will be marked as 'completed with failure,' as depicted in the diagram above.
+ * will be marked as completed with an error.
  * For example, connect timeout should be configured via a transport-specific option:
  * <pre> {@code
  * // BAD - NEVER DO THIS
@@ -181,8 +157,8 @@ import static java.util.concurrent.TimeUnit.NANOSECONDS;
  *   System.out.println("Operation succeeded with result: " + result);
  * });
  *
- * // Register a failure callback
- * future.onFailure(cause -> {
+ * // Register an error callback
+ * future.onError(cause -> {
  *   System.err.println("Operation failed with cause: " + cause.getMessage());
  * });
  *
@@ -259,9 +235,9 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * Strategy used by {@link #safeExecute(Executor, Runnable)} when the
    * {@link Executor} rejects the listener notification task.
    *
-   * <p>Defaults to {@link RejectedExecutionHandler#DISCARD}: the rejected task is
-   * dropped after logging a warning, so a rejected notification never blocks the
-   * thread that completes the future. Applications may install their own policy,
+   * <p>Defaults to {@link RejectedExecutionHandler#DISCARD}: observer callbacks
+   * are dropped and dependent futures fail with the rejection exception.
+   * Applications may install their own policy,
    * for example {@link RejectedExecutionHandler#CALLER_RUNS}, via
    * {@link #setRejectedExecutionHandler(RejectedExecutionHandler)}.
    */
@@ -296,50 +272,30 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   public abstract boolean isSuccess();
 
   /**
-   * Returns {@code true} if and only if the operation was completed and failed or cancelled.
+   * Return whether this future completed with an error or was cancelled.
    *
-   * <p>Returns {@code true} this future maybe {@link #isCancelled() cancelled}
-   *
-   * @see #getCause()
+   * @see #isError()
    * @see #isCancelled()
+   * @see #getCause()
    */
-  public abstract boolean isFailed();
+  public abstract boolean isFailure();
 
   /**
-   * Checks if the current operation is considered a failure.
-   * An operation is deemed a failure if it has failed (as indicated
-   * by {@link #isFailed()}) and has not been cancelled (as indicated
-   * by {@link #isCancelled()}).
+   * Return whether this future completed with an error, excluding cancellation.
+   * An error may be any {@link Throwable} other than a {@link CancellationException}.
    *
-   * <p>Example usage:
-   * <pre>{@code
-   * Future status = new OperationStatus();
-   *
-   * if (status.isFailure()) {
-   *   System.out.println("The operation has failed.");
-   * }
-   * else {
-   *   System.out.println("The operation is either successful or cancelled.");
-   * }
-   * }</pre>
-   *
-   * @return true if the operation has failed and was not cancelled,
-   * false otherwise.
-   * @see AbstractFuture#tryFailure(Throwable)
+   * @see #isFailure()
+   * @see #onError(FailureCallback)
    */
-  public boolean isFailure() {
-    return isFailed() && !isCancelled();
+  public boolean isError() {
+    return isFailure() && !isCancelled();
   }
 
   /**
-   * Return {@code true} if this operation has been {@linkplain #cancel() cancelled}.
-   * And {@link #getCause()} will returns {@link CancellationException}
+   * Return whether this future was cancelled. In that case, {@link #getCause()}
+   * returns the {@link CancellationException} describing the cancellation.
    *
-   * <p>Cancelled future is a {@link #isFailed() failed} future
-   *
-   * @return {@code true} if this operation has been cancelled, otherwise {@code false}.
-   * @see CancellationException
-   * @see #isFailed()
+   * @see #isFailure()
    */
   @Override
   public abstract boolean isCancelled();
@@ -348,8 +304,8 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * Returns {@code true} if this task completed.
    * <p>
    * Completion may be due to normal termination, an exception, or
-   * cancellation -- in all of these cases, this method will return
-   * {@code true}.
+   * cancellation. Once this method returns {@code true}, the outcome is
+   * visible through {@link #getNow()} or {@link #getCause()}.
    *
    * @return {@code true} if this task completed
    */
@@ -363,28 +319,22 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    *
    * @return the cause of the failure. {@code null} if succeeded or
    * this future is not completed yet.
-   * @see #isFailed()
+   * @see #isFailure()
    * @see #isCancelled()
    * @see CancellationException
    */
   public abstract @Nullable Throwable getCause();
 
   /**
-   * Java 8 lambda-friendly alternative with success and failure callbacks.
-   *
-   * <p> Adapts {@link AbstractFuture#trySuccess(Object)},
-   * {@link Promise#setFailure(Throwable)} and
-   * {@link AbstractFuture#tryFailure(Throwable)} operations
+   * Register a single listener for success or error. Cancellation invokes
+   * neither callback. Use {@link #onCompleted(FutureListener)} for all outcomes.
    *
    * @param successCallback the success callback
-   * @param failureCallback the failure callback
-   * @return this future object.
-   * @see AbstractFuture#trySuccess(Object)
-   * @see Promise#setFailure(Throwable)
-   * @see AbstractFuture#tryFailure(Throwable)
+   * @param errorCallback the error callback, or {@code null} to ignore errors
+   * @return this future
    */
-  public final Future<V> onCompleted(SuccessCallback<V> successCallback, @Nullable FailureCallback failureCallback) {
-    return onCompleted(FutureListener.of(successCallback, failureCallback));
+  public final Future<V> onSuccessOrError(SuccessCallback<V> successCallback, @Nullable FailureCallback errorCallback) {
+    return onCompleted(FutureListener.of(successCallback, errorCallback));
   }
 
   /**
@@ -394,7 +344,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * @return this future object.
    */
   public final Future<V> onSuccess(SuccessCallback<V> successCallback) {
-    return onCompleted(successCallback, null);
+    return onSuccessOrError(successCallback, null);
   }
 
   /**
@@ -413,56 +363,43 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Add behavior triggered when the {@link Future} completes with
-   * an error matching the given exception type.
+   * Register a callback for errors, excluding cancellation.
    *
-   * <p>
-   * This error must non-cancelled {@link Future#isFailed() failed}
-   *
-   * @param failureCallback the failure callback
-   * @return this future object.
-   * @see Promise#setFailure(Throwable)
-   * @see AbstractFuture#tryFailure(Throwable)
-   * @see Future#isFailure()
+   * @param errorCallback the error callback
+   * @return this future
+   * @see #isError()
+   * @see #onFailure(FailureCallback)
    */
-  public final Future<V> onFailure(FailureCallback failureCallback) {
-    return onCompleted(FutureListener.forFailure(failureCallback));
+  public final Future<V> onError(FailureCallback errorCallback) {
+    return onCompleted(FutureListener.forError(errorCallback));
   }
 
   /**
-   * Add behavior triggered when the {@link Future} completes with
-   * an error matching the given exception type.
-   *
-   * <p>
-   * This error must non-cancelled {@link Future#isFailed() failed}
+   * Register a callback for errors of the given type, excluding cancellation.
    *
    * @param exceptionType the type of exceptions to handle
-   * @param failureCallback the error handler for relevant errors
+   * @param errorCallback the error handler for relevant errors
    * @param <E> type of the error to handle
    * @return this {@link Future}
    */
-  public final <E extends Throwable> Future<V> onFailure(Class<E> exceptionType, ThrowingConsumer<E> failureCallback) {
-    return onFailure(exceptionType::isInstance, failureCallback);
+  public final <E extends Throwable> Future<V> onError(Class<E> exceptionType, ThrowingConsumer<E> errorCallback) {
+    Assert.notNull(errorCallback, "errorCallback is required");
+    return onError(exceptionType::isInstance, ex -> errorCallback.acceptWithException(exceptionType.cast(ex)));
   }
 
   /**
-   * Add behavior triggered when the {@link Future} completes with an
-   * error matching the given predicate.
-   *
-   * <p>
-   * This error must non-cancelled {@link Future#isFailed() failed}
+   * Register a callback for errors matching the predicate, excluding cancellation.
    *
    * @param predicate the matcher for exceptions to handle
-   * @param failureCallback the error handler for relevant error
+   * @param errorCallback the error handler for relevant errors
    * @return this {@link Future}
    */
-  @SuppressWarnings("unchecked")
-  public final <E extends Throwable> Future<V> onFailure(Predicate<Throwable> predicate, ThrowingConsumer<E> failureCallback) {
+  public final Future<V> onError(Predicate<Throwable> predicate, ThrowingConsumer<Throwable> errorCallback) {
     Assert.notNull(predicate, "predicate is required");
-    Assert.notNull(failureCallback, "failureCallback is required");
-    return onFailure(ex -> {
+    Assert.notNull(errorCallback, "errorCallback is required");
+    return onError(ex -> {
       if (predicate.test(ex)) {
-        failureCallback.acceptWithException((E) ex);
+        errorCallback.acceptWithException(ex);
       }
     });
   }
@@ -500,15 +437,15 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Java 8 lambda-friendly alternative with failed callbacks.
+   * Register a callback for both errors and cancellations.
    *
-   * @param failedCallback failed callback
-   * @return this future object
-   * @see #isFailed()
-   * @see #isCancelled()
+   * @param failureCallback the callback to receive the failure cause
+   * @return this future
+   * @see #isFailure()
+   * @see #onError(FailureCallback)
    */
-  public final Future<V> onFailed(FailureCallback failedCallback) {
-    return onCompleted(FutureListener.forFailed(failedCallback));
+  public final Future<V> onFailure(FailureCallback failureCallback) {
+    return onCompleted(FutureListener.forFailure(failureCallback));
   }
 
   /**
@@ -549,8 +486,8 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * completed, the specified listener is notified immediately.
    *
    * <p>"Immediately" means the notification task is submitted to this future's
-   * {@code executor} without delay; the listener is still invoked on the executor,
-   * not on the calling thread. With a multi-threaded executor, notifications of
+   * {@code executor} without delay. The executor may run the task inline.
+   * With a multi-threaded executor, notifications of
    * listeners registered after completion may run concurrently with in-flight
    * notifications of earlier listeners — see the class-level documentation for
    * the exact ordering guarantees. If the executor rejects the notification
@@ -780,7 +717,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * completed.
    * <p>
    * A cancelled operation is considered to be {@linkplain #isDone() done}
-   * and {@linkplain #isFailed() failed}.
+   * and a {@linkplain #isFailure() failure}.
    * <p>
    * If the cancellation was successful, the result of this operation
    * will be that it has failed with a {@link CancellationException}.
@@ -963,31 +900,20 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Creates a <strong>new</strong> {@link Future} that will complete
-   * with the result of this {@link Future} {@link #isCancelled() cancelled}.
-   * <p>
-   * If this future fails, then the returned future will fail as well,
-   * with the same exception. Cancellation of new future will cancel
-   * this future.
+   * Replace cancellation with the given value. Success and error pass through
+   * unchanged. Cancelling the returned future requests cancellation of this future.
    *
-   * @param cancelledValue cancelled value
-   * @return A new future instance that will complete with the mapped
-   * result of this future.
+   * @param cancelledValue the fallback value
    */
   public final Future<V> switchIfCancelled(V cancelledValue) {
     return Futures.switchIfCancelled(this, () -> cancelledValue);
   }
 
   /**
-   * Creates a <strong>new</strong> {@link Future} that will complete
-   * with the result of this {@link Future} {@link #isCancelled() cancelled}.
-   * <p>
-   * If this future fails, then the returned future will fail as well,
-   * with the same exception. Cancellation of new future will cancel
-   * this future.
+   * Supply a fallback value on cancellation. Success and error pass through
+   * unchanged. Cancelling the returned future requests cancellation of this future.
    *
-   * @return A new future instance that will complete with the mapped
-   * result of this future.
+   * @param cancelledMapper the supplier of the fallback value
    */
   public final Future<V> switchIfCancelled(ThrowingSupplier<V> cancelledMapper) {
     Assert.notNull(cancelledMapper, "cancelledMapper is required");
@@ -995,16 +921,10 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Creates a <strong>new</strong> {@link Future} that will complete
-   * with the result of this {@link Future} {@link #isCancelled() cancelled}.
-   * <p>
-   * If this future fails, then the returned future will fail as well,
-   * with the same exception. Cancellation of new future will cancel
-   * this future.
+   * Switch to the given future on cancellation. Success and error pass through
+   * unchanged. Cancelling the returned future cancels the active operation.
    *
-   * @param cancelledFuture cancelled value
-   * @return A new future instance that will complete with the mapped
-   * result of this future.
+   * @param cancelledFuture the fallback future
    */
   public final Future<V> switchIfCancelled(Future<V> cancelledFuture) {
     Assert.notNull(cancelledFuture, "cancelled Future is required");
@@ -1012,16 +932,10 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Creates a <strong>new</strong> {@link Future} that will complete
-   * with the result of this {@link Future} {@link #isCancelled() cancelled}.
-   * <p>
-   * If this future fails, then the returned future will fail as well,
-   * with the same exception. Cancellation of new future will cancel
-   * this future.
+   * Supply a fallback future on cancellation. Success and error pass through
+   * unchanged. Cancelling the returned future cancels the active operation.
    *
-   * @param cancelledFuture cancelled value
-   * @return A new future instance that will complete with the mapped
-   * result of this future.
+   * @param cancelledFuture the supplier of the fallback future
    */
   public final Future<V> switchIfCancelled(Supplier<Future<V>> cancelledFuture) {
     Assert.notNull(cancelledFuture, "cancelled Future Supplier is required");
@@ -1205,6 +1119,24 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
+   * Return a view that receives this future's result, error, or cancellation
+   * without propagating cancellation back to this future.
+   * <p>Create a separate view for each independent consumer of shared work.
+   * For example, a timeout on the following branch leaves the shared task running:
+   * <pre>{@code
+   * Future<User> branch = shared.withoutUpstreamCancellation().timeout(Duration.ofSeconds(1));
+   * }</pre>
+   *
+   * @return a future using the same executor with independent cancellation
+   * @see #cascadeTo(Promise)
+   */
+  public final Future<V> withoutUpstreamCancellation() {
+    Promise<V> view = forPromise(executor());
+    Futures.forwardTo(this, view);
+    return view;
+  }
+
+  /**
    * Switches downstream operations of this future to the given {@link Executor}.
    *
    * <p>The returned future delegates to this future: it completes with the same
@@ -1226,7 +1158,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Handles a failure of this Future by returning another result.
+   * Recover from an {@linkplain #isError() error}, leaving cancellation unchanged.
    * <p>
    * Example:
    * <pre>{@code
@@ -1247,7 +1179,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Handles a failure of this Future by returning another result.
+   * Recover from an error of the given type, leaving cancellation unchanged.
    * <p>
    * Example:
    * <pre>{@code
@@ -1271,7 +1203,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Handles a failure of this Future by returning another result.
+   * Recover from an error with a matching cause, leaving cancellation unchanged.
    * <p>
    * Example:
    * <pre>{@code
@@ -1295,7 +1227,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Handles a failure of this Future by returning another result.
+   * Recover from an error with a matching root cause, leaving cancellation unchanged.
    * <p>
    * Example:
    * <pre>{@code
@@ -1393,7 +1325,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Simply complete the Future by replacing an {@link #isFailure() failure signal}
+   * Simply complete the Future by replacing an {@link #isError() error signal}
    * with an {@link #isSuccess() null-result}. All other signals are propagated as-is.
    *
    * @return a new {@link Future} falling back on completion when an onError occurs
@@ -1404,7 +1336,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Simply complete the Future by replacing an {@link #isFailure() failure signal}
+   * Simply complete the Future by replacing an {@link #isError() error signal}
    * with an {@link #isSuccess() null-result} if the error matches the given
    * {@link Class}. All other signals, including non-matching failure, are propagated as-is.
    *
@@ -1417,7 +1349,7 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Simply complete the Future by replacing an {@link #isFailure() failure signal}
+   * Simply complete the Future by replacing an {@link #isError() error signal}
    * with an {@link #isSuccess() null-result} if the error matches the given
    * {@link Predicate}. All other signals, including non-matching failure, are propagated as-is.
    *
@@ -1667,10 +1599,9 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    *
    * <p>The listener is submitted to this future's executor. It may complete the
    * returned promise with a fallback value or failure; an exception thrown by the
-   * listener fails that promise if it has not already completed. This
-   * original future is cancelled via {@link #cancel(boolean) cancel(true)} after
-   * the listener returns. Whether the underlying task is actually interrupted
-   * depends on this future's implementation.
+   * listener fails that promise if it has not already completed. After the
+   * listener returns, this future is cancelled with an interrupt request unless
+   * the promise was explicitly cancelled with a different preference.
    *
    * @param duration timeout duration
    * @param timeoutListener the listener used to complete the returned promise on timeout
@@ -1688,10 +1619,9 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * <p>The listener is submitted to this future's executor, rather than invoked
    * directly by the supplied scheduled executor. It receives the returned promise
    * and may complete it with a fallback value or failure. An exception thrown by
-   * the listener fails the promise if it has not already completed. This
-   * original future is cancelled via {@link #cancel(boolean) cancel(true)} after
-   * the listener returns. Whether the underlying task is actually interrupted
-   * depends on this future's implementation.
+   * the listener fails the promise if it has not already completed. After the
+   * listener returns, this future is cancelled with an interrupt request unless
+   * the promise was explicitly cancelled with a different preference.
    *
    * @param duration timeout duration
    * @param scheduled The executor service to enforce the timeout.
@@ -1713,9 +1643,9 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * scheduler determines its own execution policy. The listener receives the
    * returned promise and may complete it with a fallback value or failure. An
    * exception thrown by the listener fails the promise if it has not already
-   * completed. This original future is cancelled via
-   * {@link #cancel(boolean) cancel(true)} after the listener returns. Whether the
-   * underlying task is actually interrupted depends on this future's implementation.
+   * completed. After the listener returns, this future is cancelled with an
+   * interrupt request unless the promise was explicitly cancelled with a
+   * different preference.
    * If submission is rejected, the returned promise fails with
    * the rejection exception and this future is cancelled.
    *
@@ -1914,11 +1844,18 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   /**
    * Expose this {@link Future} as a JDK {@link CompletableFuture}.
    */
-  @SuppressWarnings("unchecked")
   public CompletableFuture<V> toCompletableFuture() {
-    final CompletableFuture<V> ret = new CompletableFuture<>();
-    onCompleted(Futures.completableAdapter, ret);
-    return ret;
+    CompletableFuture<V> result = new CompletableFuture<>();
+    onCompleted(new DependentListener<>(completed -> {
+      Throwable cause = completed.getCause();
+      if (cause != null) {
+        result.completeExceptionally(cause);
+      }
+      else {
+        result.complete(completed.getNow());
+      }
+    }, result::completeExceptionally));
+    return result;
   }
 
   /**
@@ -1937,6 +1874,12 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
     }
   }
 
+  // Unlike observers, these listeners own a result that must be settled even
+  // when the notification is discarded. Never run user code on rejection.
+  final void addDependent(AbstractFuture<?> dependent, FutureListener<Future<V>> action) {
+    onCompleted(new DependentListener<>(action, dependent::tryFailure));
+  }
+
   /**
    * Notify a listener that a future has completed.
    *
@@ -1945,13 +1888,21 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
    * @param listener the listener to notify.
    */
   protected static void notifyListener(Executor executor, final Future<?> future, final FutureListener<?> listener) {
-    safeExecute(executor, () -> notifyListener(future, listener));
+    RejectedExecutionException rejection = safeExecute(executor, () -> notifyListener(future, listener, null));
+    if (rejection != null) {
+      notifyListener(future, listener, rejection);
+    }
   }
 
   @SuppressWarnings({ "unchecked", "rawtypes" })
-  static void notifyListener(Future future, FutureListener l) {
+  static void notifyListener(Future future, FutureListener l, @Nullable RejectedExecutionException rejection) {
     try {
-      l.operationComplete(future);
+      if (rejection == null) {
+        l.operationComplete(future);
+      }
+      else if (l instanceof DependentListener<?> dependent) {
+        dependent.onRejected.accept(rejection);
+      }
     }
     catch (Throwable t) {
       LoggerFactory.getLogger(Future.class)
@@ -1959,13 +1910,19 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
     }
   }
 
-  static void safeExecute(Executor executor, Runnable task) {
+  static @Nullable RejectedExecutionException safeExecute(Executor executor, Runnable task) {
     try {
       executor.execute(task);
     }
     catch (RejectedExecutionException ex) {
-      rejectedExecutionHandler.handleRejected(executor, task, ex);
+      RejectedExecutionHandler handler = rejectedExecutionHandler;
+      handler.handleRejected(executor, task, ex);
+      // A custom handler may resubmit asynchronously and owns the task.
+      if (handler == RejectedExecutionHandler.DISCARD) {
+        return ex;
+      }
     }
+    return null;
   }
 
   private static Scheduler createScheduler(Executor executor, ScheduledExecutorService scheduledService) {
@@ -2103,24 +2060,27 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   }
 
   /**
-   * Creates a {@link Future} from the given {@link CompletionStage}.
+   * Creates a {@link Future} from the given {@link CompletionStage}. The stage
+   * publishes its outcome directly; the executor dispatches listener notifications.
+   * A {@link CancellationException} from the stage cancels the returned future.
+   * Cancellation propagates back if the stage implements {@link java.util.concurrent.Future}.
    *
    * @param executor The {@link Executor} which is used to notify the
    * {@code Future} once it is complete.
    */
-  @SuppressWarnings({ "unchecked" })
   public static <V extends @Nullable Object> Future<V> fromCompletionStage(CompletionStage<V> stage, @Nullable Executor executor) {
     return create(promise -> {
-      stage.whenCompleteAsync((v, failure) -> {
+      stage.whenComplete((v, failure) -> {
         if (failure != null) {
           promise.tryFailure(failure);
         }
         else {
           promise.trySuccess(v);
         }
-      }, promise.executor());
-
-      promise.onCompleted(Futures.propagateCancel, stage);
+      });
+      if (stage instanceof java.util.concurrent.Future<?> source && !promise.isDone()) {
+        promise.onCompleted(Futures.propagateCancel, source);
+      }
     }, executor);
   }
 
@@ -2355,6 +2315,15 @@ public abstract class Future<V extends @Nullable Object> implements java.util.co
   public static FutureCombiner combine(Stream /*<Future<?>>*/ futures) {
     Assert.notNull(futures, "Futures is required");
     return new FutureCombiner(true, futures.toList());
+  }
+
+  private record DependentListener<T extends @Nullable Object>(FutureListener<Future<T>> action,
+          Consumer<RejectedExecutionException> onRejected) implements FutureListener<Future<T>> {
+
+    @Override
+    public void operationComplete(Future<T> completed) throws Throwable {
+      action.operationComplete(completed);
+    }
   }
 
 }

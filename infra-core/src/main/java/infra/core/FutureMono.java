@@ -186,7 +186,7 @@ public abstract class FutureMono<T> extends Mono<T> {
         }
         s.onComplete();
       }
-      else if (future.isFailure()) {
+      else if (future.isError()) {
         s.onError(future.getCause());
       }
     }

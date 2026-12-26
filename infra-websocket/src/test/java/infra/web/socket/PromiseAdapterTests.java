@@ -34,7 +34,8 @@ class PromiseAdapterTests {
     source.cancel(false);
 
     assertThat(result.isCancelled()).isTrue();
-    assertThat(result.isFailure()).isFalse();
+    assertThat(result.isFailure()).isTrue();
+    assertThat(result.isError()).isFalse();
     assertThat(result.getCause()).isSameAs(source.cause());
   }
 
