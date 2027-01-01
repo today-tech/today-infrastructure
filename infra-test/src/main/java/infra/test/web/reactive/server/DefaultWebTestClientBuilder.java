@@ -107,7 +107,9 @@ class DefaultWebTestClientBuilder implements WebTestClient.Builder {
     this.connector = connector;
   }
 
-  /** Copy constructor. */
+  /**
+   * Copy constructor.
+   */
   DefaultWebTestClientBuilder(DefaultWebTestClientBuilder other) {
     this.connector = other.connector;
     this.responseTimeout = other.responseTimeout;

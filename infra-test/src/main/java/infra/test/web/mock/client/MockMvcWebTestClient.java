@@ -93,7 +93,9 @@ public interface MockMvcWebTestClient {
     return new StandaloneMockMvcSpec(controllers);
   }
 
-  /** Bind to one or more MVC router functions without starting an HTTP server. */
+  /**
+   * Bind to one or more MVC router functions without starting an HTTP server.
+   */
   static RouterFunctionSpec bindToRouterFunction(RouterFunction<?>... routerFunctions) {
     return new RouterFunctionMockMvcSpec(routerFunctions);
   }
@@ -256,10 +258,14 @@ public interface MockMvcWebTestClient {
      */
     ControllerSpec conversionService(FormattingConversionService conversionService);
 
-    /** Set the API version strategy used by MVC request mappings. */
+    /**
+     * Set the API version strategy used by MVC request mappings.
+     */
     ControllerSpec apiVersionStrategy(@Nullable ApiVersionStrategy strategy);
 
-    /** Set the parser used for MVC request mapping patterns. */
+    /**
+     * Set the parser used for MVC request mapping patterns.
+     */
     ControllerSpec patternParser(@Nullable PathPatternParser parser);
 
     /**
@@ -355,31 +361,49 @@ public interface MockMvcWebTestClient {
     ControllerSpec customHandlerMapping(Supplier<RequestMappingHandlerMapping> factory);
   }
 
-  /** Options for a standalone MVC router function setup. */
+  /**
+   * Options for a standalone MVC router function setup.
+   */
   interface RouterFunctionSpec extends MockMvcServerSpec<RouterFunctionSpec> {
 
-    /** Set message converters for request and response bodies. */
+    /**
+     * Set message converters for request and response bodies.
+     */
     RouterFunctionSpec messageConverters(HttpMessageConverter<?>... converters);
 
-    /** Add interceptors for all paths. */
+    /**
+     * Add interceptors for all paths.
+     */
     RouterFunctionSpec interceptors(HandlerInterceptor... interceptors);
 
-    /** Add interceptors for the supplied patterns. */
+    /**
+     * Add interceptors for the supplied patterns.
+     */
     RouterFunctionSpec mappedInterceptors(@Nullable String[] patterns, HandlerInterceptor... interceptors);
 
-    /** Configure the timeout for asynchronous requests. */
+    /**
+     * Configure the timeout for asynchronous requests.
+     */
     RouterFunctionSpec asyncRequestTimeout(Duration timeout);
 
-    /** Configure MVC exception handlers. */
+    /**
+     * Configure MVC exception handlers.
+     */
     RouterFunctionSpec handlerExceptionHandlers(HandlerExceptionHandler... handlers);
 
-    /** Configure view resolution for rendering responses. */
+    /**
+     * Configure view resolution for rendering responses.
+     */
     RouterFunctionSpec viewResolvers(ViewResolver... resolvers);
 
-    /** Use a single view for every view name. */
+    /**
+     * Use a single view for every view name.
+     */
     RouterFunctionSpec singleView(View view);
 
-    /** Set the parser used for router function patterns. */
+    /**
+     * Set the parser used for router function patterns.
+     */
     RouterFunctionSpec patternParser(@Nullable PathPatternParser parser);
   }
 

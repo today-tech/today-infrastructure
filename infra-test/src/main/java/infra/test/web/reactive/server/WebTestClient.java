@@ -240,10 +240,14 @@ public interface WebTestClient {
      */
     Builder defaultCookies(Consumer<MultiValueMap<String, String>> cookiesConsumer);
 
-    /** Set the default API version for requests that do not specify a version. */
+    /**
+     * Set the default API version for requests that do not specify a version.
+     */
     Builder defaultApiVersion(Object version);
 
-    /** Configure how to insert the API version into the URI or headers. */
+    /**
+     * Configure how to insert the API version into the URI or headers.
+     */
     Builder apiVersionInserter(@Nullable ApiVersionInserter inserter);
 
     /**
@@ -486,7 +490,9 @@ public interface WebTestClient {
      */
     S headers(Consumer<HttpHeaders> headersConsumer);
 
-    /** Override the default API version for this request, or pass {@code null} to omit it. */
+    /**
+     * Override the default API version for this request, or pass {@code null} to omit it.
+     */
     S apiVersion(@Nullable Object version);
 
     /**
@@ -515,7 +521,9 @@ public interface WebTestClient {
      */
     ResponseSpec exchange();
 
-    /** Perform the request and assert a successful (2xx) response. */
+    /**
+     * Perform the request and assert a successful (2xx) response.
+     */
     default ResponseSpec exchangeSuccessfully() {
       return exchange().expectStatus().is2xxSuccessful();
     }
@@ -717,7 +725,9 @@ public interface WebTestClient {
      */
     BodyContentSpec expectBody();
 
-    /** Return the exchange result with access to the raw response content. */
+    /**
+     * Return the exchange result with access to the raw response content.
+     */
     default ExchangeResult returnResult() {
       return returnResult(byte[].class);
     }
@@ -778,7 +788,9 @@ public interface WebTestClient {
      */
     <T extends S> T value(Consumer<B> consumer);
 
-    /** Transform the decoded body and assert the mapped value with a consumer. */
+    /**
+     * Transform the decoded body and assert the mapped value with a consumer.
+     */
     <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Consumer<? super R> consumer);
 
     /**
@@ -869,10 +881,14 @@ public interface WebTestClient {
      */
     BodyContentSpec json(String expectedJson, boolean strict);
 
-    /** Compare JSON content using the given comparison mode. */
+    /**
+     * Compare JSON content using the given comparison mode.
+     */
     BodyContentSpec json(String expectedJson, JsonCompareMode compareMode);
 
-    /** Compare JSON content using a custom comparator. */
+    /**
+     * Compare JSON content using a custom comparator.
+     */
     BodyContentSpec json(String expectedJson, JsonComparator comparator);
 
     /**

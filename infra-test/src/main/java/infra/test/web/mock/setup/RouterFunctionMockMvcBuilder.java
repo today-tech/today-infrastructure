@@ -43,48 +43,64 @@ public final class RouterFunctionMockMvcBuilder extends AbstractMockMvcBuilder<R
     this.setup = new StandaloneMockMvcBuilder(route);
   }
 
-  /** Configure message conversion for request and response bodies. */
+  /**
+   * Configure message conversion for request and response bodies.
+   */
   public RouterFunctionMockMvcBuilder setMessageConverters(HttpMessageConverter<?>... converters) {
     this.setup.setMessageConverters(converters);
     return this;
   }
 
-  /** Add interceptors for all paths. */
+  /**
+   * Add interceptors for all paths.
+   */
   public RouterFunctionMockMvcBuilder addInterceptors(HandlerInterceptor... interceptors) {
     return addMappedInterceptors(null, interceptors);
   }
 
-  /** Add interceptors for the supplied path patterns. */
+  /**
+   * Add interceptors for the supplied path patterns.
+   */
   public RouterFunctionMockMvcBuilder addMappedInterceptors(@Nullable String[] patterns, HandlerInterceptor... interceptors) {
     this.setup.addMappedInterceptors(patterns, interceptors);
     return this;
   }
 
-  /** Configure the exception handlers for the supplied routes. */
+  /**
+   * Configure the exception handlers for the supplied routes.
+   */
   public RouterFunctionMockMvcBuilder setHandlerExceptionHandlers(HandlerExceptionHandler... handlers) {
     this.setup.setHandlerExceptionHandlers(handlers);
     return this;
   }
 
-  /** Configure the exception handlers for the supplied routes. */
+  /**
+   * Configure the exception handlers for the supplied routes.
+   */
   public RouterFunctionMockMvcBuilder setHandlerExceptionHandlers(List<HandlerExceptionHandler> handlers) {
     this.setup.setHandlerExceptionHandlers(handlers);
     return this;
   }
 
-  /** Configure view resolution for rendering responses. */
+  /**
+   * Configure view resolution for rendering responses.
+   */
   public RouterFunctionMockMvcBuilder setViewResolvers(ViewResolver... resolvers) {
     this.setup.setViewResolvers(resolvers);
     return this;
   }
 
-  /** Resolve every view name to the supplied view. */
+  /**
+   * Resolve every view name to the supplied view.
+   */
   public RouterFunctionMockMvcBuilder setSingleView(View view) {
     this.setup.setSingleView(view);
     return this;
   }
 
-  /** Set the timeout for asynchronous requests. */
+  /**
+   * Set the timeout for asynchronous requests.
+   */
   public RouterFunctionMockMvcBuilder setAsyncRequestTimeout(@Nullable Duration timeout) {
     this.setup.setAsyncRequestTimeout(timeout);
     return this;

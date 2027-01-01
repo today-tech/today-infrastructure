@@ -153,7 +153,9 @@ public interface RestTestClient {
     return new DefaultRestTestClientBuilder.DefaultStandaloneSetupBuilder(controllers);
   }
 
-  /** Bind to one or more MVC router functions without starting an HTTP server. */
+  /**
+   * Bind to one or more MVC router functions without starting an HTTP server.
+   */
   static RouterFunctionSetupBuilder bindToRouterFunction(RouterFunction<?>... routerFunctions) {
     return new DefaultRestTestClientBuilder.DefaultRouterFunctionSetupBuilder(routerFunctions);
   }
@@ -366,7 +368,9 @@ public interface RestTestClient {
   interface StandaloneSetupBuilder extends MockMvcSetupBuilder<StandaloneSetupBuilder, StandaloneMockMvcBuilder> {
   }
 
-  /** Customize the standalone MockMvc setup for MVC router functions. */
+  /**
+   * Customize the standalone MockMvc setup for MVC router functions.
+   */
   interface RouterFunctionSetupBuilder extends MockMvcSetupBuilder<RouterFunctionSetupBuilder, RouterFunctionMockMvcBuilder> {
   }
 

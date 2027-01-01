@@ -101,12 +101,16 @@ public class MockCookie extends Cookie {
     return getAttribute(SAME_SITE);
   }
 
-  /** Set or remove the Partitioned flag. */
+  /**
+   * Set or remove the Partitioned flag.
+   */
   public void setPartitioned(boolean partitioned) {
     setAttribute(PARTITIONED, partitioned ? "" : null);
   }
 
-  /** Return whether the Partitioned flag is present. */
+  /**
+   * Return whether the Partitioned flag is present.
+   */
   public boolean isPartitioned() {
     return getAttribute(PARTITIONED) != null;
   }
