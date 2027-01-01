@@ -22,6 +22,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.Charset;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import infra.context.ApplicationContext;
@@ -80,6 +81,12 @@ public abstract class AbstractMockMvcBuilder<B extends AbstractMockMvcBuilder<B>
 
   @Override
   public final <T extends B> T addFilters(Filter... filters) {
+    Assert.notNull(filters, "filters is required");
+    return addFilters(Arrays.asList(filters));
+  }
+
+  @Override
+  public <T extends B> T addFilters(List<Filter> filters) {
     Assert.notNull(filters, "filters is required");
     for (Filter filter : filters) {
       Assert.notNull(filter, "filters cannot contain null values");

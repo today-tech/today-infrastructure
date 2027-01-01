@@ -23,17 +23,21 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
 
 import infra.context.ApplicationContext;
-import infra.web.mock.MockServerHttpExchange;
-import infra.web.mock.MockRequest;
-import infra.web.mock.MockResponse;
 import infra.stereotype.Controller;
+import infra.test.web.mock.MockMvc;
 import infra.web.Filter;
 import infra.web.annotation.RequestMapping;
 import infra.web.handler.method.HandlerMethod;
 import infra.web.handler.method.RequestMappingHandlerMapping;
+import infra.web.mock.MockRequest;
+import infra.web.mock.MockResponse;
+import infra.web.mock.MockServerHttpExchange;
 
+import static infra.test.web.mock.request.MockMvcRequestBuilders.get;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -80,10 +84,45 @@ class StandaloneMockMvcBuilderTests {
   }
 
   @Test
-  void addFiltersFiltersNull() {
+  void addFiltersFromListAppliesFiltersInOrderToEveryRequest() throws Exception {
+    ConfigurableMockMvcBuilder<?> builder = MockMvcBuilders.standaloneSetup(new PersonController());
+    MockMvc mvc = builder.addFilters(List.of(headerFilter("first"), headerFilter("second")))
+            .addFilters(headerFilter("third"))
+            .build();
+
+    for (String path : List.of("/persons", "/forward")) {
+      MockResponse response = mvc.perform(get(path)).andReturn().getResponse();
+      assertThat(response.getHeaders("X-Filter")).containsExactly("first", "second", "third");
+    }
+  }
+
+  @Test
+  void addFiltersWithEmptyListPreservesExistingFilters() throws Exception {
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(new PersonController())
+            .addFilter(headerFilter("existing"))
+            .addFilters(List.of())
+            .build();
+
+    MockResponse response = mvc.perform(get("/persons")).andReturn().getResponse();
+    assertThat(response.getHeaders("X-Filter")).containsExactly("existing");
+  }
+
+  @Test
+  void addFiltersRejectsNullArrayOrList() {
     StandaloneMockMvcBuilder builder = MockMvcBuilders.standaloneSetup(new PersonController());
     assertThatIllegalArgumentException().isThrownBy(() -> builder.addFilters((Filter[]) null))
             .withMessage("filters is required");
+    assertThatIllegalArgumentException().isThrownBy(() -> builder.addFilters((List<Filter>) null))
+            .withMessage("filters is required");
+  }
+
+  @Test
+  void addFiltersRejectsNullElement() {
+    StandaloneMockMvcBuilder builder = MockMvcBuilders.standaloneSetup(new PersonController());
+    assertThatIllegalArgumentException().isThrownBy(() -> builder.addFilters(Collections.singletonList(null)))
+            .withMessage("filters cannot contain null values");
+    assertThatIllegalArgumentException().isThrownBy(() -> builder.addFilters((Filter) null))
+            .withMessage("filters cannot contain null values");
   }
 
   @Test
@@ -106,6 +145,13 @@ class StandaloneMockMvcBuilderTests {
 
     assertThatIllegalArgumentException().isThrownBy(() -> builder.setAsyncRequestTimeout(timeout))
             .withMessage(message);
+  }
+
+  private static Filter headerFilter(String name) {
+    return (exchange, chain) -> {
+      exchange.addHeader("X-Filter", name);
+      chain.doFilter(exchange);
+    };
   }
 
   @Controller

@@ -21,7 +21,9 @@ package infra.test.web.mock.setup;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.Charset;
+import java.util.List;
 
+import infra.http.client.version.ApiVersionInserter;
 import infra.test.web.mock.DispatcherCustomizer;
 import infra.test.web.mock.MockMvcBuilder;
 import infra.test.web.mock.RequestBuilder;
@@ -32,7 +34,6 @@ import infra.test.web.mock.request.MockMvcRequestBuilders;
 import infra.test.web.mock.result.MockMvcResultHandlers;
 import infra.test.web.mock.result.MockMvcResultMatchers;
 import infra.web.Filter;
-import infra.http.client.version.ApiVersionInserter;
 import infra.web.mock.MockDispatcherHandler;
 
 /**
@@ -52,6 +53,13 @@ public interface ConfigurableMockMvcBuilder<B extends ConfigurableMockMvcBuilder
    * @param filters the filters to add
    */
   <T extends B> T addFilters(Filter... filters);
+
+  /**
+   * Add filters mapped to all requests. Filters are invoked in the same order.
+   *
+   * @param filters the filters to add
+   */
+  <T extends B> T addFilters(List<Filter> filters);
 
   /**
    * Add a filter mapped to specific patterns.
