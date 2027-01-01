@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.jdbc;
 
@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
 import infra.test.annotation.DirtiesContext;
+import infra.test.context.TestPropertySource;
 import infra.test.context.junit.jupiter.JUnitConfig;
 
 /**
@@ -33,6 +34,7 @@ import infra.test.context.junit.jupiter.JUnitConfig;
  * @since 1.0
  */
 @JUnitConfig(EmptyDatabaseConfig.class)
+@TestPropertySource(properties = "script.name=data")
 @TestMethodOrder(MethodOrderer.MethodName.class)
 @Sql({ "recreate-schema.sql", "data.sql" })
 @DirtiesContext
@@ -41,6 +43,12 @@ class TransactionalSqlScriptsTests extends AbstractTransactionalTests {
   @Test
   void classLevelScripts() {
     assertNumUsers(1);
+  }
+
+  @Test
+  @Sql({ "recreate-schema.sql", "${script.name}.sql", "data-add-dogbert.sql" })
+  void resolvesScriptLocationsAgainstTheTestEnvironment() {
+    assertNumUsers(2);
   }
 
   @Test

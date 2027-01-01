@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.mock.env;
 
@@ -23,7 +23,7 @@ import infra.core.env.ConfigurableEnvironment;
 
 /**
  * Simple {@link ConfigurableEnvironment} implementation exposing
- * {@link #setProperty(String, String)} and {@link #withProperty(String, String)}
+ * {@link #setProperty(String, Object)} and {@link #withProperty(String, Object)}
  * methods for testing purposes.
  *
  * @author Chris Beams
@@ -46,11 +46,18 @@ public class MockEnvironment extends AbstractEnvironment {
    * Set a property on the underlying {@link MockPropertySource} for this environment.
    */
   public void setProperty(String key, String value) {
+    setProperty(key, (Object) value);
+  }
+
+  /**
+   * Set a property without converting its value to a string.
+   */
+  public void setProperty(String key, Object value) {
     this.propertySource.setProperty(key, value);
   }
 
   /**
-   * Convenient synonym for {@link #setProperty} that returns the current instance.
+   * Convenient synonym for {@link #setProperty(String, String)} that returns the current instance.
    * Useful for method chaining and fluent-style use.
    *
    * @return this {@link MockEnvironment} instance
@@ -58,6 +65,14 @@ public class MockEnvironment extends AbstractEnvironment {
    */
   public MockEnvironment withProperty(String key, String value) {
     this.setProperty(key, value);
+    return this;
+  }
+
+  /**
+   * Set an object-valued property and return this environment for further customization.
+   */
+  public MockEnvironment withProperty(String key, Object value) {
+    setProperty(key, value);
     return this;
   }
 
