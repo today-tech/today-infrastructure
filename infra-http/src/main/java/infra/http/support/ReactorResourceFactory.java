@@ -212,7 +212,7 @@ public class ReactorResourceFactory implements ApplicationContextAware, Initiali
    * @see #setShutdownTimeout(Duration)
    */
   public void setShutdownQuietPeriod(Duration shutdownQuietPeriod) {
-    Assert.notNull(shutdownQuietPeriod, "shutdownQuietPeriod should not be null");
+    Assert.notNull(shutdownQuietPeriod, "shutdownQuietPeriod is required");
     this.shutdownQuietPeriod = shutdownQuietPeriod;
   }
 
@@ -229,7 +229,7 @@ public class ReactorResourceFactory implements ApplicationContextAware, Initiali
    * @see #setShutdownQuietPeriod(Duration)
    */
   public void setShutdownTimeout(Duration shutdownTimeout) {
-    Assert.notNull(shutdownTimeout, "shutdownTimeout should not be null");
+    Assert.notNull(shutdownTimeout, "shutdownTimeout is required");
     this.shutdownTimeout = shutdownTimeout;
   }
 

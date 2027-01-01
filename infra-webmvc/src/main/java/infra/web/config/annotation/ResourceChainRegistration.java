@@ -86,7 +86,7 @@ public class ResourceChainRegistration {
    * @return the current instance for chained method invocation
    */
   public ResourceChainRegistration addResolver(ResourceResolver resolver) {
-    Assert.notNull(resolver, "The provided ResourceResolver should not be null");
+    Assert.notNull(resolver, "The provided ResourceResolver is required");
     this.resolvers.add(resolver);
     if (resolver instanceof VersionResourceResolver) {
       this.hasVersionResolver = true;
@@ -107,7 +107,7 @@ public class ResourceChainRegistration {
    * @return the current instance for chained method invocation
    */
   public ResourceChainRegistration addTransformer(ResourceTransformer transformer) {
-    Assert.notNull(transformer, "The provided ResourceTransformer should not be null");
+    Assert.notNull(transformer, "The provided ResourceTransformer is required");
     this.transformers.add(transformer);
     if (transformer instanceof CssLinkResourceTransformer) {
       this.hasCssLinkTransformer = true;

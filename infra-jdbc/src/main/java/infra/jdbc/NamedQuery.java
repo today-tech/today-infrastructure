@@ -731,12 +731,12 @@ public final class NamedQuery extends AbstractQuery {
     final Object[] values;
 
     ArrayParameterBinder(Collection<?> values) {
-      Assert.notNull(values, "Array parameter cannot be null");
+      Assert.notNull(values, "Array parameter is required");
       this.values = values.toArray();
     }
 
     ArrayParameterBinder(Object[] values) {
-      Assert.notNull(values, "Array parameter cannot be null");
+      Assert.notNull(values, "Array parameter is required");
       this.values = values;
     }
 

@@ -82,8 +82,8 @@ class StandaloneMockMvcBuilderTests {
   @Test
   void addFiltersFiltersNull() {
     StandaloneMockMvcBuilder builder = MockMvcBuilders.standaloneSetup(new PersonController());
-    assertThatIllegalArgumentException().isThrownBy(() ->
-            builder.addFilters((Filter[]) null));
+    assertThatIllegalArgumentException().isThrownBy(() -> builder.addFilters((Filter[]) null))
+            .withMessage("filters is required");
   }
 
   @Test

@@ -117,7 +117,7 @@ class BeanValidationBeanRegistrationAotProcessor implements BeanRegistrationAotP
     private static void processAheadOfTime(Class<?> clazz, Set<Class<?>> visitedClasses, Set<Class<?>> validatedClasses,
             Set<Class<? extends ConstraintValidator<?, ?>>> constraintValidatorClasses) {
 
-      Assert.notNull(validator, "Validator cannot be null");
+      Assert.notNull(validator, "Validator is required");
 
       if (!visitedClasses.add(clazz)) {
         return;

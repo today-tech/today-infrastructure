@@ -80,7 +80,7 @@ public abstract class AbstractMockMvcBuilder<B extends AbstractMockMvcBuilder<B>
 
   @Override
   public final <T extends B> T addFilters(Filter... filters) {
-    Assert.notNull(filters, "filters cannot be null");
+    Assert.notNull(filters, "filters is required");
     for (Filter filter : filters) {
       Assert.notNull(filter, "filters cannot contain null values");
       this.filters.add(filter);
@@ -90,8 +90,8 @@ public abstract class AbstractMockMvcBuilder<B extends AbstractMockMvcBuilder<B>
 
   @Override
   public final <T extends B> T addFilter(Filter filter, String... urlPatterns) {
-    Assert.notNull(filter, "filter cannot be null");
-    Assert.notNull(urlPatterns, "urlPatterns cannot be null");
+    Assert.notNull(filter, "filter is required");
+    Assert.notNull(urlPatterns, "urlPatterns is required");
     if (urlPatterns.length > 0) {
       filter = new MockMvcFilterDecorator(filter, urlPatterns);
     }

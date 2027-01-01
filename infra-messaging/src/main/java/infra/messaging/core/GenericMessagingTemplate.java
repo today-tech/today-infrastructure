@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2017 - 2026 the TODAY authors.
+
 package infra.messaging.core;
 
 import org.jspecify.annotations.Nullable;
@@ -111,7 +113,7 @@ public class GenericMessagingTemplate extends AbstractDestinationResolvingMessag
    *
    */
   public void setSendTimeoutHeader(String sendTimeoutHeader) {
-    Assert.notNull(sendTimeoutHeader, "'sendTimeoutHeader' cannot be null");
+    Assert.notNull(sendTimeoutHeader, "'sendTimeoutHeader' is required");
     this.sendTimeoutHeader = sendTimeoutHeader;
   }
 
@@ -130,7 +132,7 @@ public class GenericMessagingTemplate extends AbstractDestinationResolvingMessag
    *
    */
   public void setReceiveTimeoutHeader(String receiveTimeoutHeader) {
-    Assert.notNull(receiveTimeoutHeader, "'receiveTimeoutHeader' cannot be null");
+    Assert.notNull(receiveTimeoutHeader, "'receiveTimeoutHeader' is required");
     this.receiveTimeoutHeader = receiveTimeoutHeader;
   }
 
