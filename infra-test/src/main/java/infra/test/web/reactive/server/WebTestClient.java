@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
@@ -36,16 +36,19 @@ import infra.core.ReactiveAdapterRegistry;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.codec.BodyInserter;
 import infra.http.codec.BodyInserters;
 import infra.http.codec.ClientCodecConfigurer;
 import infra.http.reactive.client.ClientHttpConnector;
 import infra.http.reactive.client.ClientHttpRequest;
-import infra.test.util.XmlExpectationsHelper;
-import infra.util.MultiValueMap;
-import infra.web.handler.function.RouterFunction;
 import infra.http.uri.UriBuilder;
 import infra.http.uri.UriBuilderFactory;
+import infra.test.json.JsonComparator;
+import infra.test.json.JsonCompareMode;
+import infra.test.util.XmlExpectationsHelper;
+import infra.test.web.mock.client.MockMvcWebTestClient;
+import infra.util.MultiValueMap;
 import infra.webclient.ExchangeFilterFunction;
 import infra.webclient.ExchangeStrategies;
 import infra.webclient.WebClient;
@@ -53,15 +56,8 @@ import infra.webclient.WebClient;
 /**
  * Client for testing web servers that uses {@link WebClient} internally to
  * perform requests while also providing a fluent API to verify responses.
- * This client can connect to any server over HTTP, or to a Reactive application
- * via mock request and response objects.
- *
- * <p>Use one of the bindToXxx methods to create an instance. For example:
- * <ul>
- * <li>{@link #bindToRouterFunction(RouterFunction)}
- * <li>{@link #bindToServer()}
- * <li>...
- * </ul>
+ * Use {@link #bindToServer()} for a live server, {@link #bindToServer(ClientHttpConnector)}
+ * for a custom connector, or {@link MockMvcWebTestClient} for MVC controllers and router functions.
  *
  * @author Rossen Stoyanchev
  * @author Brian Clozel
@@ -160,20 +156,6 @@ public interface WebTestClient {
   // Static factory methods
 
   /**
-   * Use this option to set up a server from a {@link RouterFunction}.
-   * Internally the provided configuration is passed to
-   * {@code RouterFunctions#toWebHandler}. The resulting Reactive application
-   * will be tested without an HTTP server using a mock request and response.
-   *
-   * @param routerFunction the RouterFunction to test
-   * @return chained API to customize server and client config; use
-   * {@link MockServerSpec#configureClient()} to transition to client config
-   */
-  static RouterFunctionSpec bindToRouterFunction(RouterFunction<?> routerFunction) {
-    return new DefaultRouterFunctionSpec(routerFunction);
-  }
-
-  /**
    * This server setup option allows you to connect to a live server through
    * a Reactor Netty client connector.
    * <p><pre class="code">
@@ -195,38 +177,6 @@ public interface WebTestClient {
    */
   static Builder bindToServer(ClientHttpConnector connector) {
     return new DefaultWebTestClientBuilder(connector);
-  }
-
-  /**
-   * Base specification for setting up tests without a server.
-   *
-   * @param <B> a self reference to the builder type
-   */
-  interface MockServerSpec<B extends MockServerSpec<B>> {
-
-    /**
-     * Shortcut for pre-packaged customizations to the mock server setup.
-     *
-     * @param configurer the configurer to apply
-     */
-    <T extends B> T apply(MockServerConfigurer configurer);
-
-    /**
-     * Proceed to configure and build the test client.
-     */
-    Builder configureClient();
-
-    /**
-     * Shortcut to build the test client.
-     */
-    WebTestClient build();
-  }
-
-  /**
-   * Specification for customizing router function configuration.
-   */
-  interface RouterFunctionSpec extends MockServerSpec<RouterFunctionSpec> {
-
   }
 
   /**
@@ -289,6 +239,12 @@ public interface WebTestClient {
      * @return this builder
      */
     Builder defaultCookies(Consumer<MultiValueMap<String, String>> cookiesConsumer);
+
+    /** Set the default API version for requests that do not specify a version. */
+    Builder defaultApiVersion(Object version);
+
+    /** Configure how to insert the API version into the URI or headers. */
+    Builder apiVersionInserter(@Nullable ApiVersionInserter inserter);
 
     /**
      * Add the given filter to the filter chain.
@@ -530,6 +486,9 @@ public interface WebTestClient {
      */
     S headers(Consumer<HttpHeaders> headersConsumer);
 
+    /** Override the default API version for this request, or pass {@code null} to omit it. */
+    S apiVersion(@Nullable Object version);
+
     /**
      * Set the attribute with the given name to the given value.
      *
@@ -555,6 +514,11 @@ public interface WebTestClient {
      * @return spec for decoding the response
      */
     ResponseSpec exchange();
+
+    /** Perform the request and assert a successful (2xx) response. */
+    default ResponseSpec exchangeSuccessfully() {
+      return exchange().expectStatus().is2xxSuccessful();
+    }
   }
 
   /**
@@ -753,6 +717,11 @@ public interface WebTestClient {
      */
     BodyContentSpec expectBody();
 
+    /** Return the exchange result with access to the raw response content. */
+    default ExchangeResult returnResult() {
+      return returnResult(byte[].class);
+    }
+
     /**
      * Exit the chained flow in order to consume the response body
      * externally, e.g. via {@link reactor.test.StepVerifier}.
@@ -808,6 +777,9 @@ public interface WebTestClient {
      * Assert the extracted body with a {@link Consumer}.
      */
     <T extends S> T value(Consumer<B> consumer);
+
+    /** Transform the decoded body and assert the mapped value with a consumer. */
+    <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Consumer<? super R> consumer);
 
     /**
      * Assert the exchange result with the given {@link Consumer}.
@@ -896,6 +868,12 @@ public interface WebTestClient {
      * @see #json(String)
      */
     BodyContentSpec json(String expectedJson, boolean strict);
+
+    /** Compare JSON content using the given comparison mode. */
+    BodyContentSpec json(String expectedJson, JsonCompareMode compareMode);
+
+    /** Compare JSON content using a custom comparator. */
+    BodyContentSpec json(String expectedJson, JsonComparator comparator);
 
     /**
      * Parse expected and actual response content as XML and assert that

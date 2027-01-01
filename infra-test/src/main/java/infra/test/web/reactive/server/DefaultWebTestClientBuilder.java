@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
@@ -28,6 +28,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 import infra.http.HttpHeaders;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.codec.ClientCodecConfigurer;
 import infra.http.reactive.client.ClientHttpConnector;
 import infra.http.reactive.client.HttpComponentsClientHttpConnector;
@@ -80,6 +81,10 @@ class DefaultWebTestClientBuilder implements WebTestClient.Builder {
   @Nullable
   private MultiValueMap<String, String> defaultCookies;
 
+  private @Nullable Object defaultApiVersion;
+
+  private @Nullable ApiVersionInserter apiVersionInserter;
+
   @Nullable
   private List<ExchangeFilterFunction> filters;
 
@@ -106,6 +111,8 @@ class DefaultWebTestClientBuilder implements WebTestClient.Builder {
   DefaultWebTestClientBuilder(DefaultWebTestClientBuilder other) {
     this.connector = other.connector;
     this.responseTimeout = other.responseTimeout;
+    this.defaultApiVersion = other.defaultApiVersion;
+    this.apiVersionInserter = other.apiVersionInserter;
 
     this.baseUrl = other.baseUrl;
     this.uriBuilderFactory = other.uriBuilderFactory;
@@ -159,6 +166,19 @@ class DefaultWebTestClientBuilder implements WebTestClient.Builder {
   @Override
   public WebTestClient.Builder defaultCookies(Consumer<MultiValueMap<String, String>> cookiesConsumer) {
     cookiesConsumer.accept(initCookies());
+    return this;
+  }
+
+  @Override
+  public WebTestClient.Builder defaultApiVersion(Object version) {
+    Assert.notNull(version, "version is required");
+    this.defaultApiVersion = version;
+    return this;
+  }
+
+  @Override
+  public WebTestClient.Builder apiVersionInserter(@Nullable ApiVersionInserter inserter) {
+    this.apiVersionInserter = inserter;
     return this;
   }
 
@@ -261,7 +281,8 @@ class DefaultWebTestClientBuilder implements WebTestClient.Builder {
     return new DefaultWebTestClient(connectorToUse, exchangeStrategies, exchangeFactory, initUriBuilderFactory(),
             this.defaultHeaders != null ? HttpHeaders.copyOf(this.defaultHeaders).asReadOnly() : null,
             this.defaultCookies != null ? MultiValueMap.copyOf(this.defaultCookies).deepCopy().asReadOnly() : null,
-            this.entityResultConsumer, this.responseTimeout, new DefaultWebTestClientBuilder(this));
+            this.defaultApiVersion, this.apiVersionInserter, this.entityResultConsumer,
+            this.responseTimeout, new DefaultWebTestClientBuilder(this));
   }
 
   private static ClientHttpConnector initConnector() {

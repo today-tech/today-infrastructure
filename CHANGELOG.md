@@ -9,6 +9,8 @@
 - 支持通过 `infra-starter-log4j2` 选用 Log4j2 日志后端。
 - `MockEnvironment` 支持对象属性；`MockRestServiceServer` 支持匹配完整参数值列表、请求头值列表和查询参数名数量。
 - MockMvc 支持断言 Cookie 的 `Partitioned` 标志和扩展属性，以及用比较模式和自定义比较器断言 JSON。
+- `MockMvcBuilders.routerFunctions(...)`、`MockMvcWebTestClient.bindToRouterFunction(...)` 和 `RestTestClient.bindToRouterFunction(...)` 支持在进程内测试 MVC 函数式路由。独立测试可配置路径解析器和 API 版本策略。
+- `WebTestClient` 支持默认和单次请求的 API 版本、`exchangeSuccessfully()`、无参 `returnResult()`、映射值断言和自定义 JSON 比较器。
 
 ### Changed
 
@@ -17,6 +19,7 @@
 ### Removed
 
 - 移除 `infra.test.web.client.MockMvcClientHttpRequestFactory`。请改用 `infra.test.web.mock.client.MockMvcClientHttpRequestFactory` 并重新编译。
+- 移除绕过传入路由的 `WebTestClient.bindToRouterFunction(...)` 及其 `MockServerSpec`、`RouterFunctionSpec`、`MockServerConfigurer`。请改用 `MockMvcWebTestClient.bindToRouterFunction(...)` 并重新编译。
 
 ### Fixed
 
