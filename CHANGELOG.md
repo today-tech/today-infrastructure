@@ -11,3 +11,7 @@
 ### Changed
 
 - 1.0 开发线的 Maven groupId 改为 `cn.infra-tech`，应用 Gradle 插件 ID 改为 `cn.infra-tech.application`，Java 包名仍为 `infra.*`。
+
+### Removed
+
+- 移除 `infra.test.web.client.MockMvcClientHttpRequestFactory`。请改用 `infra.test.web.mock.client.MockMvcClientHttpRequestFactory` 并重新编译。

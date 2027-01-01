@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.client;
 
@@ -32,6 +32,7 @@ import infra.test.context.ContextConfiguration;
 import infra.test.context.junit.jupiter.InfraExtension;
 import infra.test.context.web.WebAppConfiguration;
 import infra.test.web.mock.MockMvc;
+import infra.test.web.mock.client.MockMvcClientHttpRequestFactory;
 import infra.test.web.mock.setup.MockMvcBuilders;
 import infra.web.ServerHttpExchange;
 import infra.web.annotation.RequestMapping;
