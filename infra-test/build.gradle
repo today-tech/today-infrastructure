@@ -45,6 +45,7 @@ dependencies {
     exclude group: "net.bytebuddy", module: "byte-buddy"
   }
   optional("org.xmlunit:xmlunit-matchers")
+  optional("net.javacrumbs.json-unit:json-unit-core")
   optional("org.skyscreamer:jsonassert")
   optional("com.jayway.jsonpath:json-path")
   optional("io.projectreactor:reactor-test")

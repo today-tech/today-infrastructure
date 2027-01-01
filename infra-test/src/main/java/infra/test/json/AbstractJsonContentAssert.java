@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.json;
 
@@ -208,7 +208,7 @@ public abstract class AbstractJsonContentAssert<SELF extends AbstractJsonContent
     return this.myself;
   }
 
-  // JsonAssert support
+  // JSON comparisons
 
   /**
    * Verify that the actual value is {@linkplain JsonCompareMode#STRICT strictly}
@@ -526,7 +526,7 @@ public abstract class AbstractJsonContentAssert<SELF extends AbstractJsonContent
   }
 
   private JsonComparison compare(@Nullable CharSequence expectedJson, JsonCompareMode compareMode) {
-    return compare(expectedJson, JsonAssert.comparator(compareMode));
+    return compare(expectedJson, JsonComparator.of(compareMode));
   }
 
   private JsonComparison compare(@Nullable CharSequence expectedJson, JsonComparator comparator) {

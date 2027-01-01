@@ -53,7 +53,6 @@ import infra.http.reactive.client.ClientHttpConnector;
 import infra.http.reactive.client.ClientHttpRequest;
 import infra.http.uri.UriBuilder;
 import infra.http.uri.UriBuilderFactory;
-import infra.test.json.JsonAssert;
 import infra.test.json.JsonComparator;
 import infra.test.json.JsonCompareMode;
 import infra.test.util.AssertionErrors;
@@ -690,7 +689,7 @@ class DefaultWebTestClient implements WebTestClient {
 
     @Override
     public BodyContentSpec json(String expectedJson, JsonCompareMode compareMode) {
-      return json(expectedJson, JsonAssert.comparator(compareMode));
+      return json(expectedJson, JsonComparator.of(compareMode));
     }
 
     @Override

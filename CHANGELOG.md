@@ -17,6 +17,8 @@
 - `WebTestClientResponse.from(...)` 支持使用 AssertJ 验证响应状态、头、Cookie、正文及 JSON，并复用客户端的 JSON 编解码器进行类型转换。
 - `MockClientHttpResponse()` 可直接创建正文为空的 `200 OK` 响应。
 - `MockMvcBuilders.routerFunctions(...)` 支持通过 `setCustomHandlerMapping(...)` 自定义 `RouterFunctionMapping`，保留 MVC 的路径解析、消息转换及拦截器配置。
+- `JsonComparator.of(...)` 及测试客户端、MockMvc、MockRestServiceServer 和 AssertJ 的 JSON 比较优先使用可选的 JsonUnit，未引入时继续使用 JSONassert。
+- TestContext 在测试方法执行前使用已有应用上下文中的 `ObservationRegistry`，方法结束后恢复原注册表；缺少 Micrometer Observation 或 Context Propagation 时自动跳过。
 
 ### Changed
 

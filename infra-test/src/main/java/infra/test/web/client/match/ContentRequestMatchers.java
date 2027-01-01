@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.client.match;
 
@@ -46,12 +46,11 @@ import infra.http.HttpHeaders;
 import infra.http.MediaType;
 import infra.http.client.ClientHttpRequest;
 import infra.http.converter.FormHttpMessageConverter;
-import infra.test.mock.http.MockHttpInputMessage;
-import infra.test.mock.http.client.MockClientHttpRequest;
-import infra.test.json.JsonAssert;
 import infra.test.json.JsonComparator;
 import infra.test.json.JsonCompareMode;
 import infra.test.json.JsonComparison;
+import infra.test.mock.http.MockHttpInputMessage;
+import infra.test.mock.http.client.MockClientHttpRequest;
 import infra.test.util.XmlExpectationsHelper;
 import infra.test.web.client.RequestMatcher;
 import infra.util.DataSize;
@@ -343,8 +342,7 @@ public class ContentRequestMatchers {
    * are "similar" - i.e. they contain the same attribute-value pairs
    * regardless of formatting with a lenient checking (extensible, and non-strict array
    * ordering).
-   * <p>Use of this matcher requires the <a
-   * href="https://jsonassert.skyscreamer.org/">JSONassert</a> library.
+   * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
    *
    * @param expectedJsonContent the expected JSON content
    */
@@ -361,8 +359,7 @@ public class ContentRequestMatchers {
    * <li>{@code true}: strict checking. Not extensible, and strict array ordering.</li>
    * <li>{@code false}: lenient checking. Extensible, and non-strict array ordering.</li>
    * </ul>
-   * <p>Use of this matcher requires the <a
-   * href="https://jsonassert.skyscreamer.org/">JSONassert</a> library.
+   * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
    *
    * @param expectedJsonContent the expected JSON content
    * @param strict enables strict checking
@@ -376,14 +373,13 @@ public class ContentRequestMatchers {
    * Parse the request body and the given string as JSON and assert the two
    * using the given {@linkplain JsonCompareMode mode}. If the comparison failed,
    * throws an {@link AssertionError} with the message of the {@link JsonComparison}.
-   * <p>Use of this matcher requires the <a
-   * href="https://jsonassert.skyscreamer.org/">JSONassert</a> library.
+   * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
    *
    * @param expectedJsonContent the expected JSON content
    * @param compareMode the compare mode
    */
   public RequestMatcher json(String expectedJsonContent, JsonCompareMode compareMode) {
-    return json(expectedJsonContent, JsonAssert.comparator(compareMode));
+    return json(expectedJsonContent, JsonComparator.of(compareMode));
   }
 
   /**

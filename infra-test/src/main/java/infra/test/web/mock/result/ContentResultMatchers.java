@@ -29,7 +29,6 @@ import javax.xml.transform.Source;
 import javax.xml.transform.dom.DOMSource;
 
 import infra.http.MediaType;
-import infra.test.json.JsonAssert;
 import infra.test.json.JsonComparator;
 import infra.test.json.JsonCompareMode;
 import infra.test.util.XmlExpectationsHelper;
@@ -217,8 +216,7 @@ public class ContentResultMatchers {
    * <li>{@code true}: strict checking. Not extensible, and strict array ordering.</li>
    * <li>{@code false}: lenient checking. Extensible, and non-strict array ordering.</li>
    * </ul>
-   * <p>Use of this matcher requires the <a
-   * href="https://jsonassert.skyscreamer.org/">JSONassert</a> library.
+   * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
    *
    * @param jsonContent the expected JSON content
    * @param strict enables strict checking
@@ -231,7 +229,7 @@ public class ContentResultMatchers {
    * Compare JSON response content using the selected comparison mode.
    */
   public ResultMatcher json(String expectedJson, JsonCompareMode compareMode) {
-    return json(expectedJson, JsonAssert.comparator(compareMode));
+    return json(expectedJson, JsonComparator.of(compareMode));
   }
 
   /**

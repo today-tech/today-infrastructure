@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context;
 
@@ -32,6 +32,7 @@ import infra.test.context.bean.override.mockito.MockitoResetTestExecutionListene
 import infra.test.context.event.ApplicationEventsTestExecutionListener;
 import infra.test.context.event.EventPublishingTestExecutionListener;
 import infra.test.context.jdbc.SqlScriptsTestExecutionListener;
+import infra.test.context.observation.MicrometerObservationRegistryTestExecutionListener;
 import infra.test.context.support.AbstractTestExecutionListener;
 import infra.test.context.support.CommonCachesTestExecutionListener;
 import infra.test.context.support.DependencyInjectionTestExecutionListener;
@@ -68,6 +69,7 @@ class TestExecutionListenersTests {
             ApplicationEventsTestExecutionListener.class,//
             BeanOverrideTestExecutionListener.class,//
             DependencyInjectionTestExecutionListener.class,//
+            MicrometerObservationRegistryTestExecutionListener.class,
             DirtiesContextTestExecutionListener.class,//
             CommonCachesTestExecutionListener.class, //
             TransactionalTestExecutionListener.class,//
@@ -87,6 +89,7 @@ class TestExecutionListenersTests {
             ApplicationEventsTestExecutionListener.class,//
             BeanOverrideTestExecutionListener.class,//
             DependencyInjectionTestExecutionListener.class,//
+            MicrometerObservationRegistryTestExecutionListener.class,
             DirtiesContextTestExecutionListener.class,//
             CommonCachesTestExecutionListener.class, //
             TransactionalTestExecutionListener.class,//
@@ -105,6 +108,7 @@ class TestExecutionListenersTests {
             ApplicationEventsTestExecutionListener.class,//
             BeanOverrideTestExecutionListener.class,//
             DependencyInjectionTestExecutionListener.class,//
+            MicrometerObservationRegistryTestExecutionListener.class,
             DirtiesContextTestExecutionListener.class,//
             CommonCachesTestExecutionListener.class, //
             TransactionalTestExecutionListener.class,
@@ -125,6 +129,7 @@ class TestExecutionListenersTests {
             BeanOverrideTestExecutionListener.class,//
             DependencyInjectionTestExecutionListener.class,//
             BarTestExecutionListener.class,//
+            MicrometerObservationRegistryTestExecutionListener.class,
             DirtiesContextTestExecutionListener.class,//
             CommonCachesTestExecutionListener.class, //
             TransactionalTestExecutionListener.class,//

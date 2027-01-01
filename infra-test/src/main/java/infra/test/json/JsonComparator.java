@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.json;
 
@@ -42,7 +42,7 @@ public interface JsonComparator {
   JsonComparison compare(@Nullable String expectedJson, @Nullable String actualJson);
 
   /**
-   * Assert that the {@code expectedJson} matches the comparison rules of ths
+   * Assert that the {@code expectedJson} matches the comparison rules of this
    * instance against the {@code actualJson}. Throw an {@link AssertionError}
    * if the comparison does not match.
    *
@@ -54,6 +54,18 @@ public interface JsonComparator {
     if (comparison.getResult() == Result.MISMATCH) {
       throw new AssertionError(comparison.getMessage());
     }
+  }
+
+  /**
+   * Create a comparator for the supplied mode. Prefer JsonUnit when present,
+   * falling back to JSONassert if JsonUnit is unavailable.
+   *
+   * @param compareMode the rules to use when comparing JSON
+   * @return a comparator backed by an available JSON assertion library
+   * @throws IllegalStateException if neither library is available
+   */
+  static JsonComparator of(JsonCompareMode compareMode) {
+    return JsonComparatorUtils.forCompareMode(compareMode);
   }
 
 }

@@ -855,9 +855,7 @@ public interface WebTestClient {
      * comparison verifying that they contain the same attribute-value pairs
      * regardless of formatting with <em>lenient</em> checking (extensible
      * and non-strict array ordering).
-     * <p>Use of this method requires the
-     * <a href="https://jsonassert.skyscreamer.org/">JSONassert</a> library
-     * to be on the classpath.
+     * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
      *
      * @param expectedJson the expected JSON content
      * @see #json(String, boolean)
@@ -875,9 +873,7 @@ public interface WebTestClient {
      * <li>{@code true}: strict checking. Not extensible and strict array ordering.</li>
      * <li>{@code false}: lenient checking. Extensible and non-strict array ordering.</li>
      * </ul>
-     * <p>Use of this method requires the
-     * <a href="https://jsonassert.skyscreamer.org/">JSONassert</a> library
-     * to be on the classpath.
+     * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
      *
      * @param expectedJson the expected JSON content
      * @param strict enables strict checking if {@code true}

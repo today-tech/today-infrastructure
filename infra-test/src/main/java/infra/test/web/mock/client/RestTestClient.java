@@ -777,9 +777,7 @@ public interface RestTestClient {
      * comparison verifying that they contain the same attribute-value pairs
      * regardless of formatting with <em>lenient</em> checking (extensible
      * and non-strict array ordering).
-     * <p>Use of this method requires the
-     * <a href="https://jsonassert.skyscreamer.org/">JSONassert</a> library
-     * to be on the classpath.
+     * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
      *
      * @param expectedJson the expected JSON content
      * @see #json(String, JsonCompareMode)
@@ -793,9 +791,7 @@ public interface RestTestClient {
      * comparison using the given {@linkplain JsonCompareMode mode}. If the
      * comparison failed, throws an {@link AssertionError} with the message
      * of the {@link JsonComparison}.
-     * <p>Use of this method requires the
-     * <a href="https://jsonassert.skyscreamer.org/">JSONassert</a> library
-     * to be on the classpath.
+     * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
      *
      * @param expectedJson the expected JSON content
      * @param compareMode the compare mode

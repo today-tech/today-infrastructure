@@ -48,7 +48,6 @@ import infra.http.client.ClientHttpResponse;
 import infra.http.converter.HttpMessageConverters;
 import infra.http.uri.UriBuilder;
 import infra.restclient.RestClient;
-import infra.test.json.JsonAssert;
 import infra.test.json.JsonComparator;
 import infra.test.json.JsonCompareMode;
 import infra.test.json.JsonConverterDelegate;
@@ -452,7 +451,7 @@ class DefaultRestTestClient implements RestTestClient {
 
     @Override
     public BodyContentSpec json(String expectedJson, JsonCompareMode compareMode) {
-      return json(expectedJson, JsonAssert.comparator(compareMode));
+      return json(expectedJson, JsonComparator.of(compareMode));
     }
 
     @Override
