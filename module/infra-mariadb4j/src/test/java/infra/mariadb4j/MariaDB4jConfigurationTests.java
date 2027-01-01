@@ -58,6 +58,13 @@ class MariaDB4jConfigurationTests {
   }
 
   @Test
+  void usesOverriddenPortForDefaultSocket() {
+    DBConfiguration configuration = loadConfiguration("mariadb4j.port=5678");
+    assertThat(configuration.getPort()).isEqualTo(5678);
+    assertThat(configuration.getSocketFile().getName()).isEqualTo("5678.sock");
+  }
+
+  @Test
   void overridesPortAndDirectories() {
     DBConfiguration configuration = loadConfiguration(
             "mariadb4j.port=5679",
