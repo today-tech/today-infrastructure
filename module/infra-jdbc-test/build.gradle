@@ -43,7 +43,7 @@ dependencies {
 
   testImplementation(testFixtures(project(":infra-app")))
 
-  testRuntimeOnly("ch.qos.logback:logback-classic")
+  testRuntimeOnly(project(":module:infra-app-logging-logback"))
   testRuntimeOnly("com.h2database:h2")
   testRuntimeOnly("org.hsqldb:hsqldb")
 }

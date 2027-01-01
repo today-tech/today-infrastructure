@@ -36,5 +36,5 @@ dependencies {
 
   testFixturesImplementation(project(":infra-tx"))
 
-  testRuntimeOnly("ch.qos.logback:logback-classic")
+  testRuntimeOnly(project(":module:infra-app-logging-logback"))
 }
