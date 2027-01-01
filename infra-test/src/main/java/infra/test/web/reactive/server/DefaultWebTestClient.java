@@ -51,6 +51,8 @@ import infra.http.codec.BodyInserter;
 import infra.http.codec.BodyInserters;
 import infra.http.reactive.client.ClientHttpConnector;
 import infra.http.reactive.client.ClientHttpRequest;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
 import infra.test.json.JsonAssert;
 import infra.test.json.JsonComparator;
 import infra.test.json.JsonCompareMode;
@@ -61,8 +63,6 @@ import infra.util.Assert;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MimeType;
 import infra.util.MultiValueMap;
-import infra.http.uri.UriBuilder;
-import infra.http.uri.UriBuilderFactory;
 import infra.webclient.ClientRequest;
 import infra.webclient.ClientResponse;
 import infra.webclient.ExchangeFunction;
@@ -122,9 +122,9 @@ class DefaultWebTestClient implements WebTestClient {
           Consumer<EntityExchangeResult<?>> entityResultConsumer,
           @Nullable Duration responseTimeout, DefaultWebTestClientBuilder clientBuilder) {
 
-    this.wiretapConnector = new WiretapConnector(connector);
     this.jsonEncoderDecoder = JsonEncoderDecoder.from(
             exchangeStrategies.messageWriters(), exchangeStrategies.messageReaders());
+    this.wiretapConnector = new WiretapConnector(connector, this.jsonEncoderDecoder);
     this.exchangeFunction = exchangeFactory.apply(this.wiretapConnector);
     this.uriBuilderFactory = uriBuilderFactory;
     this.defaultHeaders = headers;

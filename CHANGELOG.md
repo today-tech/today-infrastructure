@@ -11,6 +11,8 @@
 - MockMvc 支持断言 Cookie 的 `Partitioned` 标志和扩展属性，以及用比较模式和自定义比较器断言 JSON。
 - `MockMvcBuilders.routerFunctions(...)`、`MockMvcWebTestClient.bindToRouterFunction(...)` 和 `RestTestClient.bindToRouterFunction(...)` 支持在进程内测试 MVC 函数式路由。独立测试可配置路径解析器和 API 版本策略。
 - `WebTestClient` 支持默认和单次请求的 API 版本、`exchangeSuccessfully()`、无参 `returnResult()`、映射值断言和自定义 JSON 比较器。
+- MockMvc 可通过 `.apply(SharedHttpSessionConfigurer.sharedHttpSession())` 在连续请求间复用会话，直到会话失效或过期。
+- `WebTestClientResponse.from(...)` 支持使用 AssertJ 验证响应状态、头、Cookie、正文及 JSON，并复用客户端的 JSON 编解码器进行类型转换。
 
 ### Changed
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
@@ -35,10 +35,11 @@ import infra.http.MediaType;
 import infra.http.ResponseCookie;
 import infra.http.reactive.client.ClientHttpRequest;
 import infra.http.reactive.client.ClientHttpResponse;
-import infra.util.Assert;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
+import infra.test.json.JsonConverterDelegate;
 import infra.test.web.mock.client.MockMvcWebTestClient;
+import infra.util.Assert;
 import infra.util.MultiValueMap;
 import reactor.core.publisher.Mono;
 
@@ -82,7 +83,11 @@ public class ExchangeResult {
   @Nullable
   private final Object mockServerResult;
 
-  /** Ensure single logging, e.g. for expectAll. */
+  private final @Nullable JsonConverterDelegate jsonConverterDelegate;
+
+  /**
+   * Log diagnostics only once, including when using expectAll.
+   */
   private boolean diagnosticsLogged;
 
   /**
@@ -96,10 +101,11 @@ public class ExchangeResult {
    * @param timeout how long to wait for content to materialize
    * @param uriTemplate the URI template used to set up the request, if any
    * @param serverResult the result of a mock server exchange if applicable.
+   * @param jsonConverterDelegate the JSON codecs of the client, if available
    */
   ExchangeResult(ClientHttpRequest request, ClientHttpResponse response,
           Mono<byte[]> requestBody, Mono<byte[]> responseBody, Duration timeout, @Nullable String uriTemplate,
-          @Nullable Object serverResult) {
+          @Nullable Object serverResult, @Nullable JsonConverterDelegate jsonConverterDelegate) {
 
     Assert.notNull(request, "ClientHttpRequest is required");
     Assert.notNull(response, "ClientHttpResponse is required");
@@ -113,6 +119,7 @@ public class ExchangeResult {
     this.timeout = timeout;
     this.uriTemplate = uriTemplate;
     this.mockServerResult = serverResult;
+    this.jsonConverterDelegate = jsonConverterDelegate;
   }
 
   /**
@@ -126,6 +133,7 @@ public class ExchangeResult {
     this.timeout = other.timeout;
     this.uriTemplate = other.uriTemplate;
     this.mockServerResult = other.mockServerResult;
+    this.jsonConverterDelegate = other.jsonConverterDelegate;
     this.diagnosticsLogged = other.diagnosticsLogged;
   }
 
@@ -199,14 +207,20 @@ public class ExchangeResult {
   }
 
   /**
+   * Return the JSON converter backed by this client's codecs, if available.
+   */
+  public @Nullable JsonConverterDelegate getJsonConverterDelegate() {
+    return this.jsonConverterDelegate;
+  }
+
+  /**
    * Return the raw request body content written to the response.
    * <p><strong>Note:</strong> If the response content has not been consumed
    * yet, use of this method will trigger consumption.
    *
    * @throws IllegalStateException if the response has not been fully read.
    */
-  @Nullable
-  public byte[] getResponseBodyContent() {
+  public byte @Nullable [] getResponseBodyContent() {
     return this.responseBody.block(this.timeout);
   }
 
@@ -292,7 +306,7 @@ public class ExchangeResult {
   private String formatMockServerResult() {
     return (this.mockServerResult != null ?
             "\n======================  MockMvc (Server) ===============================\n" +
-            this.mockServerResult + "\n" : "");
+                    this.mockServerResult + "\n" : "");
   }
 
 }

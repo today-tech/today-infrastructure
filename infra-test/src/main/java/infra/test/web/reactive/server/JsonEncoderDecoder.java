@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
 import org.jspecify.annotations.Nullable;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -27,11 +28,15 @@ import java.util.stream.Stream;
 import infra.core.ResolvableType;
 import infra.core.codec.Decoder;
 import infra.core.codec.Encoder;
+import infra.core.io.buffer.DataBuffer;
+import infra.core.io.buffer.DefaultDataBufferFactory;
 import infra.http.MediaType;
 import infra.http.codec.DecoderHttpMessageReader;
 import infra.http.codec.EncoderHttpMessageWriter;
 import infra.http.codec.HttpMessageReader;
 import infra.http.codec.HttpMessageWriter;
+import infra.test.json.JsonConverterDelegate;
+import infra.util.Assert;
 
 /**
  * {@link Encoder} and {@link Decoder} that is able to handle a map to and from
@@ -45,9 +50,31 @@ import infra.http.codec.HttpMessageWriter;
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
  */
-record JsonEncoderDecoder(Encoder<?> encoder, Decoder<?> decoder) {
+record JsonEncoderDecoder(Encoder<?> encoder, Decoder<?> decoder) implements JsonConverterDelegate {
 
   private static final ResolvableType MAP_TYPE = ResolvableType.forClass(Map.class);
+
+  @Override
+  @SuppressWarnings("unchecked")
+  public <T> T read(String content, ResolvableType targetType) {
+    DataBuffer buffer = DefaultDataBufferFactory.sharedInstance.wrap(content.getBytes(StandardCharsets.UTF_8));
+    Object value = this.decoder.decode(buffer, targetType, MediaType.APPLICATION_JSON, Map.of());
+    Assert.state(value != null, () -> "Could not decode JSON content as " + targetType);
+    return (T) value;
+  }
+
+  @Override
+  @SuppressWarnings("unchecked")
+  public <T> T map(Object value, ResolvableType targetType) {
+    DataBuffer buffer = ((Encoder<Object>) this.encoder).encodeValue(value,
+            DefaultDataBufferFactory.sharedInstance, ResolvableType.forInstance(value), MediaType.APPLICATION_JSON, Map.of());
+    try {
+      return read(buffer.toString(StandardCharsets.UTF_8), targetType);
+    }
+    finally {
+      buffer.release();
+    }
+  }
 
   /**
    * Create a {@link JsonEncoderDecoder} instance based on the specified

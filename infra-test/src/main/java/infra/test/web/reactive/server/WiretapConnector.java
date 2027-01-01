@@ -36,6 +36,7 @@ import infra.http.reactive.client.ClientHttpRequest;
 import infra.http.reactive.client.ClientHttpResponse;
 import infra.http.reactive.client.DelegatingClientHttpRequest;
 import infra.http.reactive.client.DelegatingClientHttpResponse;
+import infra.test.json.JsonConverterDelegate;
 import infra.util.Assert;
 import reactor.core.Scannable;
 import reactor.core.publisher.Flux;
@@ -56,10 +57,17 @@ class WiretapConnector implements ClientHttpConnector {
 
   private final ClientHttpConnector delegate;
 
+  private final @Nullable JsonConverterDelegate jsonConverterDelegate;
+
   private final Map<String, ClientExchangeInfo> exchanges = new ConcurrentHashMap<>();
 
   WiretapConnector(ClientHttpConnector delegate) {
+    this(delegate, null);
+  }
+
+  WiretapConnector(ClientHttpConnector delegate, @Nullable JsonConverterDelegate jsonConverterDelegate) {
     this.delegate = delegate;
+    this.jsonConverterDelegate = jsonConverterDelegate;
   }
 
   @Override
@@ -96,7 +104,7 @@ class WiretapConnector implements ClientHttpConnector {
             clientInfo.getRequest().getRecorder().getContent(),
             clientInfo.getResponse().getRecorder().getContent(),
             timeout, uriTemplate,
-            clientInfo.getResponse().getMockServerResult());
+            clientInfo.getResponse().getMockServerResult(), this.jsonConverterDelegate);
   }
 
   /**
