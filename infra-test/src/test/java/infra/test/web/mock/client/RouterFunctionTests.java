@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.http.client.version.ApiVersionInserter;
 import infra.test.web.mock.setup.MockMvcBuilders;
+import infra.web.ServerHttpExchange;
 import infra.web.accept.DefaultApiVersionStrategy;
 import infra.web.accept.SemanticApiVersionParser;
 import infra.web.annotation.GetMapping;
@@ -30,6 +31,7 @@ import infra.web.annotation.RestController;
 import infra.web.handler.function.RouterFunction;
 import infra.web.handler.function.RouterFunctions;
 import infra.web.handler.function.ServerResponse;
+import infra.web.handler.function.support.RouterFunctionMapping;
 import infra.web.util.pattern.PathPatternParser;
 
 import static infra.test.web.mock.request.MockMvcRequestBuilders.get;
@@ -58,6 +60,34 @@ class RouterFunctionTests {
     assertThat(this.hits).hasValue(1);
     assertThatIllegalArgumentException().isThrownBy(MockMvcBuilders::routerFunctions);
     assertThatIllegalArgumentException().isThrownBy(() -> MockMvcBuilders.routerFunctions(this.route, null));
+  }
+
+  @Test
+  void customRouterMappingHandlesRequestsWithConfiguredParser() throws Exception {
+    var lookups = new AtomicInteger();
+    var mapping = new RouterFunctionMapping() {
+      @Override
+      protected Object getHandlerInternal(ServerHttpExchange exchange) throws Exception {
+        lookups.incrementAndGet();
+        return super.getHandlerInternal(exchange);
+      }
+    };
+    PathPatternParser parser = new PathPatternParser();
+    parser.setCaseSensitive(false);
+    var mvc = MockMvcBuilders.routerFunctions(this.route)
+            .setCustomHandlerMapping(() -> mapping).setPatternParser(parser).build();
+
+    assertThat(mvc.getMockContext().getApplicationContext().getBean(RouterFunctionMapping.class)).isSameAs(mapping);
+    assertThat(mapping.getPatternParser()).isSameAs(parser);
+    mvc.perform(get("/FN")).andExpect(status().isOk()).andExpect(content().string("local"));
+    assertThat(lookups).hasValue(1);
+    assertThat(this.hits).hasValue(1);
+  }
+
+  @Test
+  void rejectsMissingRouterMappingFactory() {
+    assertThatIllegalArgumentException().isThrownBy(() -> MockMvcBuilders.routerFunctions(this.route)
+            .setCustomHandlerMapping(null)).withMessage("factory is required");
   }
 
   @Test

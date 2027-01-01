@@ -70,6 +70,7 @@ import infra.web.config.annotation.WebMvcConfigurer;
 import infra.web.handler.AbstractHandlerMapping;
 import infra.web.handler.MappedInterceptor;
 import infra.web.handler.ReturnValueHandlerManager;
+import infra.web.handler.function.support.RouterFunctionMapping;
 import infra.web.handler.method.ParameterResolvingRegistry;
 import infra.web.handler.method.ParameterResolvingStrategy;
 import infra.web.handler.method.RequestMappingHandlerMapping;
@@ -146,6 +147,8 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
   private final Map<String, Object> placeholderValues = new HashMap<>();
 
   private Supplier<RequestMappingHandlerMapping> handlerMappingFactory = RequestMappingHandlerMapping::new;
+
+  private @Nullable Supplier<RouterFunctionMapping> routerFunctionMappingFactory;
 
   @Nullable
   private RedirectModelManager redirectModelManager;
@@ -362,6 +365,10 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
     return this;
   }
 
+  void setRouterFunctionMappingFactory(Supplier<RouterFunctionMapping> factory) {
+    this.routerFunctionMappingFactory = factory;
+  }
+
   /**
    * Provide a custom manager for storing and retrieving redirect models.
    *
@@ -478,6 +485,16 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
     @Override
     protected RequestMappingHandlerMapping createRequestMappingHandlerMapping() {
       return handlerMappingFactory.get();
+    }
+
+    @Override
+    protected RouterFunctionMapping createRouterFunctionMapping() {
+      if (routerFunctionMappingFactory == null) {
+        return super.createRouterFunctionMapping();
+      }
+      RouterFunctionMapping mapping = routerFunctionMappingFactory.get();
+      Assert.state(mapping != null, "RouterFunctionMapping factory returned null");
+      return mapping;
     }
 
     @Override

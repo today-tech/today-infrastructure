@@ -11,6 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Supplier;
 
 import infra.context.ApplicationContext;
 import infra.http.converter.HttpMessageConverter;
@@ -18,6 +19,7 @@ import infra.util.Assert;
 import infra.web.HandlerExceptionHandler;
 import infra.web.HandlerInterceptor;
 import infra.web.handler.function.RouterFunction;
+import infra.web.handler.function.support.RouterFunctionMapping;
 import infra.web.util.pattern.PathPatternParser;
 import infra.web.view.View;
 import infra.web.view.ViewResolver;
@@ -79,6 +81,18 @@ public final class RouterFunctionMockMvcBuilder extends AbstractMockMvcBuilder<R
    */
   public RouterFunctionMockMvcBuilder setHandlerExceptionHandlers(List<HandlerExceptionHandler> handlers) {
     this.setup.setHandlerExceptionHandlers(handlers);
+    return this;
+  }
+
+  /**
+   * Supply a custom {@link RouterFunctionMapping} for this standalone setup.
+   * The mapping receives the same MVC configuration as the default mapping.
+   *
+   * @param factory the factory to invoke when building MockMvc
+   */
+  public RouterFunctionMockMvcBuilder setCustomHandlerMapping(Supplier<RouterFunctionMapping> factory) {
+    Assert.notNull(factory, "factory is required");
+    this.setup.setRouterFunctionMappingFactory(factory);
     return this;
   }
 

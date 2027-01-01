@@ -14,6 +14,7 @@
 - MockMvc 可通过 `.apply(SharedHttpSessionConfigurer.sharedHttpSession())` 在连续请求间复用会话，直到会话失效或过期。
 - `WebTestClientResponse.from(...)` 支持使用 AssertJ 验证响应状态、头、Cookie、正文及 JSON，并复用客户端的 JSON 编解码器进行类型转换。
 - `MockClientHttpResponse()` 可直接创建正文为空的 `200 OK` 响应。
+- `MockMvcBuilders.routerFunctions(...)` 支持通过 `setCustomHandlerMapping(...)` 自定义 `RouterFunctionMapping`，保留 MVC 的路径解析、消息转换及拦截器配置。
 
 ### Changed
 
