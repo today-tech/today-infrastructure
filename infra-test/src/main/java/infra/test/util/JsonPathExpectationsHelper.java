@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.util;
 
@@ -361,7 +361,7 @@ public class JsonPathExpectationsHelper {
    * @return the result of the evaluation
    * @throws AssertionError if the evaluation fails
    */
-  public <T> T evaluateJsonPath(String content, Class<T> targetType) {
+  public <T> @Nullable T evaluateJsonPath(String content, Class<T> targetType) {
     return evaluateExpression(content, context -> context.read(this.expression, targetType));
   }
 
@@ -377,7 +377,7 @@ public class JsonPathExpectationsHelper {
    * @return the result of the evaluation
    * @throws AssertionError if the evaluation fails
    */
-  public <T> T evaluateJsonPath(String content, ParameterizedTypeReference<T> targetType) {
+  public <T> @Nullable T evaluateJsonPath(String content, ParameterizedTypeReference<T> targetType) {
     return evaluateExpression(content, context ->
             context.read(this.expression, new TypeRefAdapter<>(targetType)));
   }
@@ -397,7 +397,7 @@ public class JsonPathExpectationsHelper {
     return !this.jsonPath.isDefinite();
   }
 
-  private <T> T evaluateExpression(String content, Function<DocumentContext, T> action) {
+  private <T> @Nullable T evaluateExpression(String content, Function<DocumentContext, @Nullable T> action) {
     try {
       DocumentContext context = JsonPath.parse(content, this.configuration);
       return action.apply(context);

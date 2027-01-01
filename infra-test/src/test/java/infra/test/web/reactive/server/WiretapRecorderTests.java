@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,11 +22,13 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-import infra.core.io.buffer.DefaultDataBufferFactory;
 import infra.core.io.buffer.DataBuffer;
+import infra.core.io.buffer.DefaultDataBufferFactory;
+import infra.core.io.buffer.NettyDataBufferFactory;
 import infra.http.HttpMethod;
 import infra.test.mock.http.client.reactive.MockClientHttpRequest;
 import infra.test.mock.http.client.reactive.MockClientHttpResponse;
+import io.netty.buffer.PooledByteBufAllocator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
 
@@ -35,6 +37,21 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 class WiretapRecorderTests {
+
+  @Test
+  void drainsAndReleasesUnconsumedBuffersIncludingNestedPublishers() {
+    var factory = new NettyDataBufferFactory(PooledByteBufAllocator.DEFAULT);
+    var first = factory.allocateBuffer(1);
+    var second = factory.allocateBuffer(1);
+    first.write((byte) 1);
+    second.write((byte) 2);
+    var single = new WiretapConnector.WiretapRecorder(Flux.just(first), null);
+    var nested = new WiretapConnector.WiretapRecorder(null, Flux.just(Flux.just(second)));
+    assertThat(single.getContent().block()).containsExactly(1);
+    assertThat(nested.getContent().block()).containsExactly(2);
+    assertThat(first.isAllocated()).isFalse();
+    assertThat(second.isAllocated()).isFalse();
+  }
 
   @Test
   void validatesPublishersAndEmptyRecordings() {

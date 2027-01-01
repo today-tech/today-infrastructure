@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.client.match;
 
@@ -144,6 +144,44 @@ public abstract class MockRestRequestMatchers {
       for (int i = 0; i < expectedValues.length; i++) {
         assertEquals("Query param [" + name + "]", expectedValues[i], params.get(name).get(i));
       }
+    };
+  }
+
+  /**
+   * Match all values for one query parameter, preserving their order.
+   */
+  public static RequestMatcher queryParamList(String name, Matcher<? super List<String>> matcher) {
+    return request -> {
+      List<String> values = getQueryParams(request).get(name);
+      if (values == null) {
+        fail("Expected query param <" + name + "> to exist but was null");
+      }
+      assertThat("Query param [" + name + "] values", values, matcher);
+    };
+  }
+
+  /**
+   * Assert the number of distinct query parameter names in the request.
+   */
+  public static RequestMatcher queryParamCount(int expectedCount) {
+    return request -> {
+      var names = getQueryParams(request).keySet();
+      if (names.size() != expectedCount) {
+        fail("Expected %d query parameter(s) but found %d: %s".formatted(expectedCount, names.size(), names));
+      }
+    };
+  }
+
+  /**
+   * Match all values for one request header, preserving their order.
+   */
+  public static RequestMatcher headerList(String name, Matcher<? super List<String>> matcher) {
+    return request -> {
+      List<String> values = request.getHeaders().get(name);
+      if (values == null) {
+        fail("Expected header <" + name + "> to exist but was null");
+      }
+      assertThat("Request header [" + name + "] values", values, matcher);
     };
   }
 

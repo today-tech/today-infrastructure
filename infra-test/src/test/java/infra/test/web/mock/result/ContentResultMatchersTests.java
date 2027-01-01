@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.result;
 
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 
+import infra.test.json.JsonCompareMode;
+import infra.test.json.JsonComparison;
 import infra.web.mock.MockResponse;
 import infra.test.web.mock.StubMvcResult;
 
@@ -77,6 +79,16 @@ class ContentResultMatchersTests {
   void bytesNoMatch() throws Exception {
     assertThatExceptionOfType(AssertionError.class).isThrownBy(() ->
             new ContentResultMatchers().bytes("bogus".getBytes()).match(getStubMvcResult(CONTENT)));
+  }
+
+  @Test
+  void jsonWithModeAndCustomComparator() throws Exception {
+    var matchers = new ContentResultMatchers();
+    matchers.json("{}", JsonCompareMode.LENIENT).match(getStubMvcResult(CONTENT));
+    assertThatExceptionOfType(AssertionError.class).isThrownBy(() ->
+            matchers.json("{}", JsonCompareMode.STRICT).match(getStubMvcResult(CONTENT)));
+    matchers.json("expected", (expected, actual) -> "expected".equals(expected) && CONTENT.equals(actual) ?
+            JsonComparison.match() : JsonComparison.mismatch("unexpected content")).match(getStubMvcResult(CONTENT));
   }
 
   @Test

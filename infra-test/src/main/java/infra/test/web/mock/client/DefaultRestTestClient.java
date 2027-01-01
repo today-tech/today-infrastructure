@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
@@ -549,16 +549,19 @@ class DefaultRestTestClient implements RestTestClient {
   private record MessageConverterMappingProvider(JsonConverterDelegate delegate) implements MappingProvider {
 
     @Override
-    public <T> T map(Object value, Class<T> targetType, Configuration configuration) {
+    public <T> @Nullable T map(@Nullable Object value, Class<T> targetType, Configuration configuration) {
       return mapToTargetType(value, ResolvableType.forClass(targetType));
     }
 
     @Override
-    public <T> T map(Object value, TypeRef<T> targetType, Configuration configuration) {
+    public <T> @Nullable T map(@Nullable Object value, TypeRef<T> targetType, Configuration configuration) {
       return mapToTargetType(value, ResolvableType.forType(targetType.getType()));
     }
 
-    private <T> T mapToTargetType(Object value, ResolvableType targetType) {
+    private <T> @Nullable T mapToTargetType(@Nullable Object value, ResolvableType targetType) {
+      if (value == null) {
+        return null;
+      }
       try {
         return delegate().map(value, targetType);
       }

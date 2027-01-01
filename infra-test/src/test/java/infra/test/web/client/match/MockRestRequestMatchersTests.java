@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.client.match;
 
@@ -41,6 +41,23 @@ import static org.hamcrest.Matchers.containsString;
 public class MockRestRequestMatchersTests {
 
   private final MockClientHttpRequest request = new MockClientHttpRequest();
+
+  @Test
+  void matchesListsAndCountsDistinctParameterNames() throws Exception {
+    this.request.setURI(URI.create("/items?tag=a&tag=b&sort=asc"));
+    this.request.getHeaders().add("X-Tag", "a");
+    this.request.getHeaders().add("X-Tag", "b");
+    var values = org.hamcrest.Matchers.equalTo(List.of("a", "b"));
+    MockRestRequestMatchers.queryParamList("tag", values).match(this.request);
+    MockRestRequestMatchers.headerList("X-Tag", values).match(this.request);
+    MockRestRequestMatchers.queryParamCount(2).match(this.request);
+    assertThatThrownBy(() -> MockRestRequestMatchers.queryParamCount(3).match(this.request))
+            .isInstanceOf(AssertionError.class).hasMessageContaining("found 2");
+    assertThatThrownBy(() -> MockRestRequestMatchers.headerList("missing", values).match(this.request))
+            .isInstanceOf(AssertionError.class).hasMessageContaining("missing");
+    assertThatThrownBy(() -> MockRestRequestMatchers.queryParamList("missing", values).match(this.request))
+            .isInstanceOf(AssertionError.class).hasMessageContaining("missing");
+  }
 
   @Test
   public void requestTo() throws Exception {

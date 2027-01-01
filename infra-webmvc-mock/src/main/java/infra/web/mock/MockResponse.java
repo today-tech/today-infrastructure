@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -445,11 +445,25 @@ public class MockResponse {
     if (cookie.isHttpOnly()) {
       buf.append("; HttpOnly");
     }
-    if (cookie instanceof MockCookie mockCookie) {
-      if (StringUtils.hasText(mockCookie.getSameSite())) {
-        buf.append("; SameSite=").append(mockCookie.getSameSite());
-      }
+    if (cookie.getAttribute("Partitioned") != null) {
+      buf.append("; Partitioned");
     }
+    String sameSite = cookie.getAttribute("SameSite");
+    if (StringUtils.hasText(sameSite)) {
+      buf.append("; SameSite=").append(sameSite);
+    }
+    cookie.getAttributes().forEach((name, value) -> {
+      switch (name.toLowerCase(Locale.ROOT)) {
+        case "path", "domain", "max-age", "expires", "secure", "httponly", "partitioned", "samesite" -> {
+        }
+        default -> {
+          buf.append("; ").append(name);
+          if (!value.isEmpty()) {
+            buf.append('=').append(value);
+          }
+        }
+      }
+    });
     return buf.toString();
   }
 

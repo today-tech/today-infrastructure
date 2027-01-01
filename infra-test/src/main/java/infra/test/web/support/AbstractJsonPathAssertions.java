@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.support;
 
@@ -25,8 +25,8 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.Consumer;
 
 import infra.core.ParameterizedTypeReference;
-import infra.util.Assert;
 import infra.test.util.JsonPathExpectationsHelper;
+import infra.util.Assert;
 
 /**
  * Base class for applying
@@ -168,7 +168,7 @@ public abstract class AbstractJsonPathAssertions<B> {
   /**
    * Consume the result of the JSONPath evaluation and provide a target class.
    */
-  public <T> B value(Class<T> targetType, Consumer<T> consumer) {
+  public <T> B value(Class<T> targetType, Consumer<@Nullable T> consumer) {
     T value = this.pathHelper.evaluateJsonPath(this.content, targetType);
     consumer.accept(value);
     return this.bodySpec;
@@ -177,7 +177,7 @@ public abstract class AbstractJsonPathAssertions<B> {
   /**
    * Consume the result of the JSONPath evaluation and provide a parameterized type.
    */
-  public <T> B value(ParameterizedTypeReference<T> targetType, Consumer<T> consumer) {
+  public <T> B value(ParameterizedTypeReference<T> targetType, Consumer<@Nullable T> consumer) {
     T value = this.pathHelper.evaluateJsonPath(this.content, targetType);
     consumer.accept(value);
     return this.bodySpec;

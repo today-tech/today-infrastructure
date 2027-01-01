@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.mock;
 
@@ -27,7 +27,6 @@ import java.time.format.DateTimeFormatter;
 
 import infra.core.style.ToStringBuilder;
 import infra.util.Assert;
-import infra.util.StringUtils;
 import infra.web.mock.api.Cookie;
 
 /**
@@ -45,6 +44,8 @@ public class MockCookie extends Cookie {
   private static final long serialVersionUID = 1L;
 
   private static final String SAME_SITE = "SameSite";
+
+  private static final String PARTITIONED = "Partitioned";
   private static final String EXPIRES = "Expires";
 
   @Nullable
@@ -100,6 +101,16 @@ public class MockCookie extends Cookie {
     return getAttribute(SAME_SITE);
   }
 
+  /** Set or remove the Partitioned flag. */
+  public void setPartitioned(boolean partitioned) {
+    setAttribute(PARTITIONED, partitioned ? "" : null);
+  }
+
+  /** Return whether the Partitioned flag is present. */
+  public boolean isPartitioned() {
+    return getAttribute(PARTITIONED) != null;
+  }
+
   /**
    * Factory method that parses the value of the supplied "Set-Cookie" header.
    *
@@ -119,13 +130,15 @@ public class MockCookie extends Cookie {
 
     MockCookie cookie = new MockCookie(name, value);
     for (String attribute : attributes) {
-      if (StringUtils.startsWithIgnoreCase(attribute, "Domain")) {
+      int separator = attribute.indexOf('=');
+      String key = (separator < 0 ? attribute : attribute.substring(0, separator)).trim();
+      if (key.equalsIgnoreCase("Domain")) {
         cookie.setDomain(extractAttributeValue(attribute, setCookieHeader));
       }
-      else if (StringUtils.startsWithIgnoreCase(attribute, "Max-Age")) {
+      else if (key.equalsIgnoreCase("Max-Age")) {
         cookie.setMaxAge(Integer.parseInt(extractAttributeValue(attribute, setCookieHeader)));
       }
-      else if (StringUtils.startsWithIgnoreCase(attribute, EXPIRES)) {
+      else if (key.equalsIgnoreCase(EXPIRES)) {
         try {
           cookie.setExpires(ZonedDateTime.parse(extractAttributeValue(attribute, setCookieHeader),
                   DateTimeFormatter.RFC_1123_DATE_TIME));
@@ -134,25 +147,28 @@ public class MockCookie extends Cookie {
           // ignore invalid date formats
         }
       }
-      else if (StringUtils.startsWithIgnoreCase(attribute, "Path")) {
+      else if (key.equalsIgnoreCase("Path")) {
         cookie.setPath(extractAttributeValue(attribute, setCookieHeader));
       }
-      else if (StringUtils.startsWithIgnoreCase(attribute, "Secure")) {
+      else if (key.equalsIgnoreCase("Secure")) {
         cookie.setSecure(true);
       }
-      else if (StringUtils.startsWithIgnoreCase(attribute, "HttpOnly")) {
+      else if (key.equalsIgnoreCase("HttpOnly")) {
         cookie.setHttpOnly(true);
       }
-      else if (StringUtils.startsWithIgnoreCase(attribute, SAME_SITE)) {
+      else if (key.equalsIgnoreCase(SAME_SITE)) {
         cookie.setSameSite(extractAttributeValue(attribute, setCookieHeader));
+      }
+      else if (!key.isEmpty()) {
+        cookie.setAttribute(key, separator < 0 ? "" : attribute.substring(separator + 1));
       }
     }
     return cookie;
   }
 
   private static String extractAttributeValue(String attribute, String header) {
-    String[] nameAndValue = attribute.split("=");
-    Assert.isTrue(nameAndValue.length == 2,
+    String[] nameAndValue = attribute.split("=", 2);
+    Assert.isTrue(nameAndValue.length == 2 && !nameAndValue[1].isEmpty(),
             () -> "No value in attribute '" + nameAndValue[0] + "' for Set-Cookie header '" + header + "'");
     return nameAndValue[1];
   }
@@ -174,6 +190,7 @@ public class MockCookie extends Cookie {
             .append("Domain", getDomain())
             .append("Secure", getSecure())
             .append("HttpOnly", isHttpOnly())
+            .append(PARTITIONED, isPartitioned())
             .append(SAME_SITE, getSameSite())
             .append("Max-Age", getMaxAge())
             .append(EXPIRES, getAttribute(EXPIRES))

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
@@ -60,19 +60,22 @@ final class EncoderDecoderMappingProvider implements MappingProvider {
 
   @Nullable
   @Override
-  public <T> T map(Object source, Class<T> targetType, Configuration configuration) {
+  public <T> T map(@Nullable Object source, Class<T> targetType, Configuration configuration) {
     return mapToTargetType(source, ResolvableType.forClass(targetType));
   }
 
   @Nullable
   @Override
-  public <T> T map(Object source, TypeRef<T> targetType, Configuration configuration) {
+  public <T> T map(@Nullable Object source, TypeRef<T> targetType, Configuration configuration) {
     return mapToTargetType(source, ResolvableType.forType(targetType.getType()));
   }
 
   @SuppressWarnings("unchecked")
   @Nullable
-  private <T> T mapToTargetType(Object source, ResolvableType targetType) {
+  private <T> T mapToTargetType(@Nullable Object source, ResolvableType targetType) {
+    if (source == null) {
+      return null;
+    }
     DataBufferFactory bufferFactory = DefaultDataBufferFactory.sharedInstance;
     MimeType mimeType = MimeType.APPLICATION_JSON;
     Map<String, Object> hints = Collections.emptyMap();

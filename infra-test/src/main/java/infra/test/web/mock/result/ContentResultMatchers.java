@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.result;
 
@@ -29,7 +29,9 @@ import javax.xml.transform.Source;
 import javax.xml.transform.dom.DOMSource;
 
 import infra.http.MediaType;
-import infra.test.util.JsonExpectationsHelper;
+import infra.test.json.JsonAssert;
+import infra.test.json.JsonComparator;
+import infra.test.json.JsonCompareMode;
 import infra.test.util.XmlExpectationsHelper;
 import infra.test.web.mock.ResultMatcher;
 import infra.web.mock.MockResponse;
@@ -53,15 +55,12 @@ public class ContentResultMatchers {
 
   private final XmlExpectationsHelper xmlHelper;
 
-  private final JsonExpectationsHelper jsonHelper;
-
   /**
    * Protected constructor.
    * Use {@link MockMvcResultMatchers#content()}.
    */
   protected ContentResultMatchers() {
     this.xmlHelper = new XmlExpectationsHelper();
-    this.jsonHelper = new JsonExpectationsHelper();
   }
 
   /**
@@ -225,10 +224,21 @@ public class ContentResultMatchers {
    * @param strict enables strict checking
    */
   public ResultMatcher json(String jsonContent, boolean strict) {
-    return result -> {
-      String content = result.getResponse().getContentAsString(StandardCharsets.UTF_8);
-      this.jsonHelper.assertJsonEqual(jsonContent, content, strict);
-    };
+    return json(jsonContent, strict ? JsonCompareMode.STRICT : JsonCompareMode.LENIENT);
+  }
+
+  /**
+   * Compare JSON response content using the selected comparison mode.
+   */
+  public ResultMatcher json(String expectedJson, JsonCompareMode compareMode) {
+    return json(expectedJson, JsonAssert.comparator(compareMode));
+  }
+
+  /**
+   * Compare JSON response content using a custom comparator.
+   */
+  public ResultMatcher json(String expectedJson, JsonComparator comparator) {
+    return result -> comparator.assertIsMatch(expectedJson, result.getResponse().getContentAsString(StandardCharsets.UTF_8));
   }
 
 }
