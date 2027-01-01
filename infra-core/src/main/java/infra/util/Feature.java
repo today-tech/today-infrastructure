@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -35,85 +35,199 @@ import java.util.Objects;
  */
 public final class Feature {
 
-  /** infra-app: the core application runtime. */
+  /**
+   * infra-app: the core application runtime.
+   */
   public static final Feature APP = Feature.of("infra.app.Application");
 
-  /** infra-context: the application context and event infrastructure. */
+  /**
+   * infra-context: the application context and event infrastructure.
+   */
   public static final Feature CONTEXT = Feature.of("infra.context.ApplicationContext");
 
-  /** infra-beans: the bean factory and bean definition infrastructure. */
+  /**
+   * infra-beans: the bean factory and bean definition infrastructure.
+   */
   public static final Feature BEANS = Feature.of("infra.beans.BeansException");
 
-  /** infra-aop: aspect-oriented programming support. */
+  /**
+   * infra-aop: aspect-oriented programming support.
+   */
   public static final Feature AOP = Feature.of("infra.aop.Advisor");
 
-  /** infra-expression: the SpEL-like expression language. */
+  /**
+   * infra-expression: the SpEL-like expression language.
+   */
   public static final Feature EXPRESSION = Feature.of("infra.expression.ExpressionParser");
 
-  /** infra-jdbc: JDBC support and {@code JdbcTemplate}. */
+  /**
+   * infra-jdbc: JDBC support and {@code JdbcTemplate}.
+   */
   public static final Feature JDBC = Feature.of("infra.jdbc.Query");
 
-  /** infra-tx: transaction management support. */
+  /**
+   * infra-tx: transaction management support.
+   */
   public static final Feature TX = Feature.of("infra.transaction.TransactionManager");
 
-  /** infra-http: the HTTP abstraction layer. */
+  /**
+   * infra-http: the HTTP abstraction layer.
+   */
   public static final Feature HTTP = Feature.of("infra.http.HttpMethod");
 
-  /** infra-web: the web foundation shared by MVC and reactive stacks. */
+  /**
+   * infra-web: the web foundation shared by MVC and reactive stacks.
+   */
   public static final Feature WEB = Feature.of("infra.web.ErrorResponse");
 
-  /** infra-webmvc: the web MVC stack. */
+  /**
+   * infra-webmvc: the web MVC stack.
+   */
   public static final Feature WEB_MVC = Feature.of("infra.web.ServerHttpExchange");
 
-  /** infra-webclient: the reactive web client. */
+  /**
+   * infra-webclient: the reactive web client.
+   */
   public static final Feature WEB_REACTIVE = Feature.of("infra.webclient.WebClient");
 
-  /** infra-websocket: WebSocket support. */
+  /**
+   * infra-websocket: WebSocket support.
+   */
   public static final Feature WEBSOCKET = Feature.of("infra.web.socket.WebSocketSession");
 
-  /** infra-http-service: HTTP interface / declarative HTTP client support. */
+  /**
+   * infra-http-service: HTTP interface / declarative HTTP client support.
+   */
   public static final Feature HTTP_SERVICE = Feature.of("infra.http.service.annotation.HttpExchange");
 
-  /** Reactive Streams API. */
+  /**
+   * Reactive Streams API.
+   */
   public static final Feature REACTIVE_STREAMS = Feature.of("org.reactivestreams.Publisher");
 
-  /** Project Reactor. */
+  /**
+   * Project Reactor.
+   */
   public static final Feature REACTOR = Feature.of("reactor.core.publisher.Flux");
 
-  /** Jackson (databind). */
+  /**
+   * Netty byte buffers.
+   */
+  public static final Feature NETTY_BUFFER = Feature.of("io.netty.buffer.ByteBuf");
+
+  /**
+   * Jakarta Validation API.
+   */
+  public static final Feature JAKARTA_VALIDATION = Feature.of("jakarta.validation.Validator");
+
+  /**
+   * Jakarta Transactions API.
+   */
+  public static final Feature JAKARTA_TRANSACTION = Feature.of("jakarta.transaction.Transactional");
+
+  /**
+   * HikariCP JDBC connection pool.
+   */
+  public static final Feature HIKARI_CP = Feature.of("com.zaxxer.hikari.HikariDataSource");
+
+  /**
+   * Micrometer Core.
+   */
+  public static final Feature MICROMETER_CORE = Feature.of("io.micrometer.core.instrument.MeterRegistry");
+
+  /**
+   * Micrometer Observation.
+   */
+  public static final Feature MICROMETER_OBSERVATION = Feature.of("io.micrometer.observation.ObservationRegistry");
+
+  /**
+   * Micrometer Context Propagation.
+   */
+  public static final Feature MICROMETER_CONTEXT_PROPAGATION = Feature.of("io.micrometer.context.ContextRegistry");
+
+  /**
+   * Jackson Databind.
+   */
   public static final Feature JACKSON = Feature.of("tools.jackson.databind.ObjectMapper");
 
-  /** Jackson smile */
+  /**
+   * Jackson Smile.
+   */
   public static final Feature JACKSON_SMILE = Feature.of("tools.jackson.dataformat.smile.SmileMapper");
 
-  /** Jackson cbor */
+  /**
+   * Jackson CBOR.
+   */
   public static final Feature JACKSON_CBOR = Feature.of("tools.jackson.dataformat.cbor.CBORMapper");
 
-  /** Jackson XML */
+  /**
+   * Jackson XML.
+   */
   public static final Feature JACKSON_XML = Feature.of("tools.jackson.dataformat.xml.XmlMapper");
 
-  /** Jackson YAML */
+  /**
+   * Jackson YAML.
+   */
   public static final Feature JACKSON_YAML = Feature.of("tools.jackson.dataformat.yaml.YAMLMapper");
 
-  /** Jackson annotation */
+  /**
+   * Jackson annotations.
+   */
   public static final Feature JACKSON_ANNOTATION = Feature.of("com.fasterxml.jackson.annotation.JacksonAnnotation");
 
-  /** Gson. */
+  /**
+   * Gson.
+   */
   public static final Feature GSON = Feature.of("com.google.gson.Gson");
 
-  /** Jsonb */
+  /**
+   * Jakarta JSON Binding (JSON-B).
+   */
   public static final Feature JSONB = Feature.of("jakarta.json.bind.Jsonb");
 
-  /** protobuf */
+  /**
+   * Jakarta XML Binding (JAXB).
+   */
+  public static final Feature JAXB = Feature.of("jakarta.xml.bind.Binder");
+
+  /**
+   * SnakeYAML.
+   */
+  public static final Feature SNAKEYAML = Feature.of("org.yaml.snakeyaml.Yaml");
+
+  /**
+   * ROME support for RSS and Atom feeds.
+   */
+  public static final Feature ROME = Feature.of("com.rometools.rome.feed.WireFeed");
+
+  /**
+   * Protocol Buffers.
+   */
   public static final Feature PROTOBUF = Feature.of("com.google.protobuf.Message");
 
-  /** protobuf util */
+  /**
+   * Protocol Buffers utilities.
+   */
   public static final Feature PROTOBUF_UTIL = Feature.of("com.google.protobuf.util.JsonFormat");
 
-  /** Mockito. */
+  /**
+   * WebJars Locator Core for locating assets.
+   */
+  public static final Feature WEBJARS_LOCATOR = Feature.of("org.webjars.WebJarAssetLocator");
+
+  /**
+   * WebJars Locator Lite for resolving versions.
+   */
+  public static final Feature WEBJARS_LOCATOR_LITE = Feature.of("org.webjars.WebJarVersionLocator");
+
+  /**
+   * Mockito.
+   */
   public static final Feature MOCKITO = Feature.of("org.mockito.Mockito");
 
-  /** AspectJ. */
+  /**
+   * AspectJ.
+   */
   public static final Feature ASPECTJ = Feature.of("org.aspectj.lang.annotation.Aspect");
 
   private final String indicatorClassName;

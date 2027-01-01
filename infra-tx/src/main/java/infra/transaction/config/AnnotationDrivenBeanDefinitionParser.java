@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.transaction.config;
 
@@ -32,7 +32,8 @@ import infra.beans.factory.xml.ParserContext;
 import infra.transaction.event.TransactionalEventListenerFactory;
 import infra.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor;
 import infra.transaction.interceptor.TransactionInterceptor;
-import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 
 /**
  * {@link BeanDefinitionParser
@@ -68,7 +69,7 @@ class AnnotationDrivenBeanDefinitionParser implements BeanDefinitionParser {
     if ("aspectj".equals(mode)) {
       // mode="aspectj"
       registerTransactionAspect(element, parserContext);
-      if (ClassUtils.isPresent("jakarta.transaction.Transactional", getClass().getClassLoader())) {
+      if (FeatureDetector.isPresent(Feature.JAKARTA_TRANSACTION, getClass().getClassLoader())) {
         registerJtaTransactionAspect(element, parserContext);
       }
     }

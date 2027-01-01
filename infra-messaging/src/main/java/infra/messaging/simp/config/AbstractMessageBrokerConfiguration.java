@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2017 - 2027 the TODAY authors.
+
 package infra.messaging.simp.config;
 
 import org.jspecify.annotations.Nullable;
@@ -63,7 +65,6 @@ import infra.scheduling.concurrent.ExecutorConfigurationSupport;
 import infra.scheduling.concurrent.ThreadPoolTaskExecutor;
 import infra.scheduling.concurrent.ThreadPoolTaskScheduler;
 import infra.util.Assert;
-import infra.util.ClassUtils;
 import infra.util.CustomizableThreadCreator;
 import infra.util.Feature;
 import infra.util.MimeType;
@@ -563,7 +564,7 @@ public abstract class AbstractMessageBrokerConfiguration implements ApplicationC
       if (this.applicationContext != null && this.applicationContext.containsBean(MVC_VALIDATOR_NAME)) {
         validator = this.applicationContext.getBean(MVC_VALIDATOR_NAME, Validator.class);
       }
-      else if (ClassUtils.isPresent("jakarta.validation.Validator", getClass().getClassLoader())) {
+      else if (isPresent(Feature.JAKARTA_VALIDATION, getClass().getClassLoader())) {
         try {
           validator = new OptionalValidatorFactoryBean();
         }

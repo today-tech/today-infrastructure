@@ -14,16 +14,17 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.validation;
 
 import org.jspecify.annotations.Nullable;
 
-import infra.util.Assert;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
-import infra.util.ClassUtils;
+import infra.util.Assert;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 import infra.util.ObjectUtils;
 import infra.util.StringUtils;
 
@@ -45,8 +46,11 @@ public abstract class ValidationUtils {
 
   private static final Logger logger = LoggerFactory.getLogger(ValidationUtils.class);
 
+  /**
+   * Whether the Jakarta Validation API is available to this class.
+   */
   public static final boolean BEAN_VALIDATION_PRESENT =
-          ClassUtils.isPresent("jakarta.validation.Validator", ValidationUtils.class);
+          FeatureDetector.isPresent(Feature.JAKARTA_VALIDATION, ValidationUtils.class.getClassLoader());
 
   /**
    * Invoke the given {@link Validator} for the supplied object and

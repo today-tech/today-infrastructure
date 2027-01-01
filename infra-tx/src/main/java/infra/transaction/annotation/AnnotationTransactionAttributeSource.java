@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.transaction.annotation;
 
@@ -33,8 +33,9 @@ import infra.transaction.interceptor.AbstractFallbackTransactionAttributeSource;
 import infra.transaction.interceptor.RollbackRuleAttribute;
 import infra.transaction.interceptor.RuleBasedTransactionAttribute;
 import infra.transaction.interceptor.TransactionAttribute;
-import infra.util.ClassUtils;
 import infra.util.CollectionUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 
 /**
  * Implementation of the
@@ -87,10 +88,7 @@ public class AnnotationTransactionAttributeSource
    */
   public AnnotationTransactionAttributeSource(boolean publicMethodsOnly) {
     this.publicMethodsOnly = publicMethodsOnly;
-    ClassLoader classLoader = getClass().getClassLoader();
-    boolean jta12Present = ClassUtils.isPresent("jakarta.transaction.Transactional", classLoader);
-
-    if (jta12Present) {
+    if (FeatureDetector.isPresent(Feature.JAKARTA_TRANSACTION, getClass().getClassLoader())) {
       this.annotationParsers = CollectionUtils.newLinkedHashSet(2);
       this.annotationParsers.add(new TransactionalAnnotationParser());
       this.annotationParsers.add(new JtaTransactionAnnotationParser());

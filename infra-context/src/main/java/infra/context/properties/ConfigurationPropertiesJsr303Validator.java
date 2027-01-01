@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.context.properties;
 
 import infra.context.ApplicationContext;
 import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 import infra.validation.Errors;
 import infra.validation.MessageInterpolatorFactory;
 import infra.validation.Validator;
@@ -35,12 +37,6 @@ import infra.validation.beanvalidation.LocalValidatorFactoryBean;
  * @since 1.0
  */
 final class ConfigurationPropertiesJsr303Validator implements Validator {
-
-  private static final String[] VALIDATOR_CLASSES = {
-          "jakarta.validation.Validator",
-          "jakarta.validation.ValidatorFactory",
-          "jakarta.validation.bootstrap.GenericBootstrap"
-  };
 
   private final Delegate delegate;
 
@@ -63,12 +59,9 @@ final class ConfigurationPropertiesJsr303Validator implements Validator {
 
   static boolean isJsr303Present(ApplicationContext applicationContext) {
     ClassLoader classLoader = applicationContext.getClassLoader();
-    for (String validatorClass : VALIDATOR_CLASSES) {
-      if (!ClassUtils.isPresent(validatorClass, classLoader)) {
-        return false;
-      }
-    }
-    return true;
+    return FeatureDetector.isPresent(Feature.JAKARTA_VALIDATION, classLoader)
+            && ClassUtils.isPresent("jakarta.validation.ValidatorFactory", classLoader)
+            && ClassUtils.isPresent("jakarta.validation.bootstrap.GenericBootstrap", classLoader);
   }
 
   private static class Delegate extends LocalValidatorFactoryBean {

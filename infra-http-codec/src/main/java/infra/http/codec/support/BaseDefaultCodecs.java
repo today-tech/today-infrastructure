@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.codec.support;
 
@@ -103,7 +103,7 @@ class BaseDefaultCodecs implements CodecConfigurer.DefaultCodecs, CodecConfigure
     boolean jacksonPresent = isPresent(Feature.JACKSON);
     JACKSON_CBOR_PRESENT = jacksonPresent && isPresent(Feature.JACKSON_CBOR);
     JACKSON_SMILE_PRESENT = jacksonPresent && isPresent(Feature.JACKSON_SMILE);
-    NETTY_BYTE_BUF_PRESENT = ClassUtils.isPresent("io.netty.buffer.ByteBuf", classLoader);
+    NETTY_BYTE_BUF_PRESENT = isPresent(Feature.NETTY_BUFFER, classLoader);
   }
 
   private @Nullable Decoder<?> jacksonJsonDecoder;

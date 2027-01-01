@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.jdbc.config;
 
@@ -27,6 +27,7 @@ import javax.sql.DataSource;
 import infra.aot.hint.MemberCategory;
 import infra.aot.hint.RuntimeHints;
 import infra.aot.hint.RuntimeHintsRegistrar;
+import infra.util.Feature;
 
 /**
  * {@link RuntimeHintsRegistrar} implementation for {@link DataSource} types supported by
@@ -41,7 +42,7 @@ class DataSourceBuilderRuntimeHints implements RuntimeHintsRegistrar {
   private static final List<String> TYPE_NAMES = List.of(
           "com.mchange.v2.c3p0.ComboPooledDataSource",
           "org.h2.jdbcx.JdbcDataSource",
-          "com.zaxxer.hikari.HikariDataSource",
+          Feature.HIKARI_CP.indicatorClassName(),
           "org.apache.commons.dbcp2.BasicDataSource",
           "oracle.jdbc.datasource.OracleDataSource",
           "oracle.ucp.jdbc.PoolDataSource",

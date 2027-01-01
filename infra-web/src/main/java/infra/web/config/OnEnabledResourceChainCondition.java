@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.config;
 
@@ -27,7 +27,8 @@ import infra.context.condition.ConditionOutcome;
 import infra.context.condition.InfraCondition;
 import infra.core.env.Environment;
 import infra.core.type.AnnotatedTypeMetadata;
-import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 
 /**
  * {@link Condition} that checks whether or not the Framework resource handling chain is
@@ -42,10 +43,6 @@ import infra.util.ClassUtils;
  */
 class OnEnabledResourceChainCondition extends InfraCondition {
 
-  private static final String WEBJAR_ASSET_LOCATOR = "org.webjars.WebJarAssetLocator";
-
-  private static final String WEBJAR_VERSION_LOCATOR = "org.webjars.WebJarVersionLocator";
-
   @Override
   public ConditionOutcome getMatchOutcome(ConditionContext context, AnnotatedTypeMetadata metadata) {
     Environment environment = context.getEnvironment();
@@ -55,13 +52,14 @@ class OnEnabledResourceChainCondition extends InfraCondition {
     Boolean match = WebProperties.Resources.Chain.getEnabled(fixed, content, chain);
     ConditionMessage.Builder message = ConditionMessage.forCondition(ConditionalOnEnabledResourceChain.class);
     if (match == null) {
-      if (ClassUtils.isPresent(WEBJAR_VERSION_LOCATOR, getClass().getClassLoader())) {
-        return ConditionOutcome.match(message.found("class").items(WEBJAR_VERSION_LOCATOR));
+      ClassLoader classLoader = getClass().getClassLoader();
+      if (FeatureDetector.isPresent(Feature.WEBJARS_LOCATOR_LITE, classLoader)) {
+        return ConditionOutcome.match(message.found("class").items(Feature.WEBJARS_LOCATOR_LITE.indicatorClassName()));
       }
-      if (ClassUtils.isPresent(WEBJAR_ASSET_LOCATOR, getClass().getClassLoader())) {
-        return ConditionOutcome.match(message.found("class").items(WEBJAR_ASSET_LOCATOR));
+      if (FeatureDetector.isPresent(Feature.WEBJARS_LOCATOR, classLoader)) {
+        return ConditionOutcome.match(message.found("class").items(Feature.WEBJARS_LOCATOR.indicatorClassName()));
       }
-      return ConditionOutcome.noMatch(message.didNotFind("class").items(WEBJAR_VERSION_LOCATOR));
+      return ConditionOutcome.noMatch(message.didNotFind("class").items(Feature.WEBJARS_LOCATOR_LITE.indicatorClassName()));
     }
     if (match) {
       return ConditionOutcome.match(message.because("enabled"));

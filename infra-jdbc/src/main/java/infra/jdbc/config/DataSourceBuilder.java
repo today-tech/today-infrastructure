@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.jdbc.config;
 
@@ -43,6 +43,7 @@ import infra.core.ResolvableType;
 import infra.jdbc.datasource.SimpleDriverDataSource;
 import infra.util.Assert;
 import infra.util.ClassUtils;
+import infra.util.Feature;
 import infra.util.ReflectionUtils;
 import infra.util.StringUtils;
 import oracle.jdbc.datasource.OracleDataSource;
@@ -406,7 +407,7 @@ public final class DataSourceBuilder<T extends DataSource> {
     @Nullable
     private static <T extends DataSource> MappedDataSourceProperties<T> lookupPooled(
             @Nullable ClassLoader classLoader, @Nullable Class<T> type) {
-      var result = lookup(classLoader, type, null, "com.zaxxer.hikari.HikariDataSource", HikariDataSourceProperties::new);
+      var result = lookup(classLoader, type, null, Feature.HIKARI_CP.indicatorClassName(), HikariDataSourceProperties::new);
       result = lookup(classLoader, type, result, "org.apache.commons.dbcp2.BasicDataSource", MappedDbcp2DataSource::new);
       result = lookup(classLoader, type, result, "oracle.ucp.jdbc.PoolDataSourceImpl", OraclePoolDataSourceProperties::new, "oracle.jdbc.OracleConnection");
       result = lookup(classLoader, type, result, "com.mchange.v2.c3p0.ComboPooledDataSource", ComboPooledDataSourceProperties::new);

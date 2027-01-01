@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.converter;
 
@@ -38,7 +38,6 @@ import infra.http.converter.xml.JacksonXmlHttpMessageConverter;
 import infra.http.converter.xml.Jaxb2RootElementHttpMessageConverter;
 import infra.http.converter.yaml.JacksonYamlHttpMessageConverter;
 import infra.util.Assert;
-import infra.util.ClassUtils;
 import infra.util.Feature;
 
 import static infra.util.FeatureDetector.isPresent;
@@ -125,8 +124,8 @@ class DefaultHttpMessageConverters implements HttpMessageConverters {
       JACKSON_CBOR_PRESENT = jacksonPresent && isPresent(Feature.JACKSON_CBOR);
       JACKSON_XML_PRESENT = jacksonPresent && isPresent(Feature.JACKSON_XML);
       JACKSON_YAML_PRESENT = jacksonPresent && isPresent(Feature.JACKSON_YAML);
-      JAXB_2_PRESENT = ClassUtils.isPresent("jakarta.xml.bind.Binder", classLoader);
-      ROME_PRESENT = ClassUtils.isPresent("com.rometools.rome.feed.WireFeed", classLoader);
+      JAXB_2_PRESENT = isPresent(Feature.JAXB, classLoader);
+      ROME_PRESENT = isPresent(Feature.ROME, classLoader);
     }
 
     void setStringConverter(HttpMessageConverter<?> stringConverter) {
