@@ -38,7 +38,8 @@ Java 基础设施库，移植/演进自 Spring Framework（Maven group `cn.infra
 - `Assert.notNull` 的参数非空提示统一写成 `<参数名> is required`，例如 `Assert.notNull(filter, "filter is required");`。移植时也将 `cannot be null`、`must not be null` 等同义表述改为 `is required`。集合含空元素等场景保留具体原因。
 - NullAway 空值校验生效：`@SuppressWarnings("NullAway")` 是合法且常见的写法，留意 JSpecify 空值注解
 - 版权头规则：新建且由 TODAY 独立编写的源码使用 `Copyright 2017 - 2027 the TODAY authors.`，不添加 `Modifications` 注释；修改或移植 Spring、ASM 等上游/第三方源码时，必须完整保留原始版权头，并在许可证注释结束后追加 `// Modifications Copyright 2017 - 2027 the TODAY authors.`；不要用 TODAY 版权头覆盖上游作者声明
-- 公共 API 必须写 JavaDoc，每个包必须有 `package-info.java`
+- 公共 API 必须写 Javadoc，每个包必须有 `package-info.java`。
+- 所有 Javadoc 必须使用多行格式：`/**` 和 `*/` 各自独占一行，正文每行以 ` * ` 开头。即使只有一句话，也禁止写成 `/** xxx */`。新增、修改和移植代码时均遵守此规则。
 - Checkstyle 配置在 `src/checkstyle/checkstyle.xml`（tool version 13.3.0），由 `check` 触发
 
 ## 架构要点
