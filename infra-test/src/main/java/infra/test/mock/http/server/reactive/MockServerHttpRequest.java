@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.mock.http.server.reactive;
 
@@ -268,7 +268,7 @@ public final class MockServerHttpRequest extends AbstractServerHttpRequest {
     /**
      * Set SSL session information and certificates.
      */
-    void sslInfo(SslInfo sslInfo);
+    B sslInfo(SslInfo sslInfo);
 
     /**
      * Add one or more cookies.
@@ -474,8 +474,9 @@ public final class MockServerHttpRequest extends AbstractServerHttpRequest {
     }
 
     @Override
-    public void sslInfo(SslInfo sslInfo) {
+    public BodyBuilder sslInfo(SslInfo sslInfo) {
       this.sslInfo = sslInfo;
+      return this;
     }
 
     @Override

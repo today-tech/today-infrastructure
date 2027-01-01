@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +25,7 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.IntStream;
 
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
@@ -85,6 +86,16 @@ class MockHttpRequestBuilderAdditionalTests {
     MockRequest chunked = new MockHttpRequestBuilder(HttpMethod.POST, "/")
             .content("body").header(HttpHeaders.TRANSFER_ENCODING, "chunked").buildRequest(context);
     assertThat(chunked.getHeader(HttpHeaders.CONTENT_LENGTH)).isNull();
+  }
+
+  @Test
+  void concurrentDateHeadersKeepTheirOwnTimestamp() {
+    IntStream.range(0, 256).parallel().forEach(index -> {
+      long timestamp = index * 86_401_000L;
+      MockRequest request = new MockHttpRequestBuilder(HttpMethod.GET, "/")
+              .header("X-Date", new Date(timestamp)).buildRequest(new DefaultMockContext());
+      assertThat(request.getDateHeader("X-Date")).isEqualTo(timestamp);
+    });
   }
 
   @Test

@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,6 +30,14 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class MockClientHttpResponseTests {
+
+  @Test
+  void defaultResponseIsOkWithAnEmptyBody() throws IOException {
+    try (var response = new MockClientHttpResponse()) {
+      assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+      assertThat(response.getBody().readAllBytes()).isEmpty();
+    }
+  }
 
   @Test
   void byteBodyWithKnownAndCustomStatus() throws IOException {

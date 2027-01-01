@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2017 - 2027 the TODAY authors.
+
 package infra.test.web.mock.request;
 
 import org.jspecify.annotations.Nullable;
@@ -27,7 +29,7 @@ import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -37,7 +39,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TimeZone;
 import java.util.function.Consumer;
 
 import infra.beans.Mergeable;
@@ -80,13 +81,6 @@ import infra.web.mock.api.MockContext;
  */
 public abstract class AbstractMockRequestBuilder<B extends AbstractMockRequestBuilder<B>>
         implements ConfigurableSmartRequestBuilder<B>, Mergeable {
-
-  private static final SimpleDateFormat simpleDateFormat;
-
-  static {
-    simpleDateFormat = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US);
-    simpleDateFormat.setTimeZone(TimeZone.getTimeZone("GMT"));
-  }
 
   private final HttpMethod method;
 
@@ -337,7 +331,7 @@ public abstract class AbstractMockRequestBuilder<B extends AbstractMockRequestBu
 
     for (Object value : values) {
       if (value instanceof Date date) {
-        this.headers.add(name, simpleDateFormat.format(date));
+        this.headers.add(name, HttpHeaders.DATE_FORMATTER.format(Instant.ofEpochMilli(date.getTime())));
       }
       else {
         this.headers.add(name, String.valueOf(value));

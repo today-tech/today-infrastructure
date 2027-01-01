@@ -13,10 +13,12 @@
 - `WebTestClient` 支持默认和单次请求的 API 版本、`exchangeSuccessfully()`、无参 `returnResult()`、映射值断言和自定义 JSON 比较器。
 - MockMvc 可通过 `.apply(SharedHttpSessionConfigurer.sharedHttpSession())` 在连续请求间复用会话，直到会话失效或过期。
 - `WebTestClientResponse.from(...)` 支持使用 AssertJ 验证响应状态、头、Cookie、正文及 JSON，并复用客户端的 JSON 编解码器进行类型转换。
+- `MockClientHttpResponse()` 可直接创建正文为空的 `200 OK` 响应。
 
 ### Changed
 
 - 1.0 开发线的 Maven groupId 改为 `cn.infra-tech`，应用 Gradle 插件 ID 改为 `cn.infra-tech.application`，Java 包名仍为 `infra.*`。
+- 响应式 `MockServerHttpRequest` 的 `sslInfo(...)` 现在返回构建器，支持链式调用。已编译的调用方需重新编译。
 
 ### Removed
 
@@ -28,3 +30,4 @@
 - `@Sql` 脚本路径支持测试环境占位符，`ReflectionTestUtils` 对 CGLIB 未拦截的方法调用实际目标对象。
 - 修复 MockMvc 客户端上传 multipart 时丢失表单字段和文件、传递多条 Cookie 时丢失值，以及模拟响应遗漏 Cookie 属性的问题。
 - 修复两个测试客户端对 JSON 空值进行带类型 JSONPath 断言时的异常，以及 WebTestClient 主动读取未消费内容时未释放缓冲区的问题。
+- 修复并行构建 MockMvc 请求时 `Date` 请求头可能使用错误时间的问题。

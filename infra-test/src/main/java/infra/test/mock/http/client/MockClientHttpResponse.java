@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.mock.http.client;
 
@@ -24,8 +24,9 @@ import java.io.InputStream;
 import infra.http.HttpStatus;
 import infra.http.HttpStatusCode;
 import infra.http.client.ClientHttpResponse;
-import infra.util.Assert;
+import infra.lang.Constant;
 import infra.test.mock.http.MockHttpInputMessage;
+import infra.util.Assert;
 
 /**
  * Mock implementation of {@link ClientHttpResponse}.
@@ -36,6 +37,13 @@ import infra.test.mock.http.MockHttpInputMessage;
 public class MockClientHttpResponse extends MockHttpInputMessage implements ClientHttpResponse {
 
   private final HttpStatusCode statusCode;
+
+  /**
+   * Create a response with status {@code 200 OK} and an empty body.
+   */
+  public MockClientHttpResponse() {
+    this(Constant.EMPTY_BYTES, HttpStatus.OK);
+  }
 
   /**
    * Constructor with response body as a byte array.
