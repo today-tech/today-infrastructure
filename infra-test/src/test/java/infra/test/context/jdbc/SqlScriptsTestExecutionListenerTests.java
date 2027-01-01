@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.jdbc;
 
@@ -24,6 +24,7 @@ import org.mockito.BDDMockito;
 import infra.context.ApplicationContext;
 import infra.core.annotation.AnnotationConfigurationException;
 import infra.test.context.TestContext;
+import infra.test.mock.env.MockEnvironment;
 
 import static infra.test.context.jdbc.Sql.ExecutionPhase.AFTER_TEST_CLASS;
 import static infra.test.context.jdbc.Sql.ExecutionPhase.BEFORE_TEST_CLASS;
@@ -82,6 +83,7 @@ class SqlScriptsTestExecutionListenerTests {
   @Test
   void isolatedTxModeDeclaredWithoutTxMgr() throws Exception {
     ApplicationContext ctx = mock();
+    given(ctx.getEnvironment()).willReturn(new MockEnvironment());
     given(ctx.getResource(anyString())).willReturn(mock());
     given(ctx.getAutowireCapableBeanFactory()).willReturn(mock());
 
@@ -96,6 +98,7 @@ class SqlScriptsTestExecutionListenerTests {
   @Test
   void missingDataSourceAndTxMgr() throws Exception {
     ApplicationContext ctx = mock();
+    given(ctx.getEnvironment()).willReturn(new MockEnvironment());
     given(ctx.getResource(anyString())).willReturn(mock());
     given(ctx.getAutowireCapableBeanFactory()).willReturn(mock());
 
