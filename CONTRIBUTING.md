@@ -96,6 +96,16 @@ cd today-infrastructure
 
 全量 `check` 包含测试和 Checkstyle，由 CI 执行；本地优先使用单模块任务。
 
+## 更新日志与发版
+
+将用户可见的变更写入 [CHANGELOG.md](CHANGELOG.md) 的 `## [Unreleased]`，按 [Keep a Changelog](https://keepachangelog.com/) 的 `Added`、`Changed`、`Deprecated`、`Removed`、`Fixed`、`Security` 分类。开发期间可用 `./gradlew :getChangelog --project-version=Unreleased` 预览 `build/release-notes.md`。
+
+1. 发版前将 `gradle.properties` 的 `version` 设为本次非 SNAPSHOT 版本，例如 `1.0-Draft.1`。
+2. 运行 `./gradlew :changelogBump :getChangelog`。Spotless Changelog 将待发布内容归入 `## [版本号] - YYYY-MM-DD`，保留空的 `[Unreleased]`。核对 `build/release-notes.md` 后，将版本号与更新日志一起提交。
+3. 在该提交上创建并推送 `v<版本号>` 标签。[Release 工作流](.github/workflows/release.yml) 在上传制品前核对标签、版本号和日志。对应章节缺失、重复或正文为空时，发布会停止。Maven Central 和 Gradle Plugin Portal 同步成功后，工作流用该章节创建或更新 GitHub Release。Draft、Alpha、Beta 和 RC 标为预发布。
+
+如需单独补发 GitHub Release，在 Actions 的 **Release → Run workflow** 中填写已有标签。工作流从该标签读取日志，跳过制品发布和文档归档。
+
 ## 代码风格与测试
 
 - 遵循修改文件的现有风格，避免无关格式调整；使用 UTF-8、LF、两空格缩进，不保留行尾空白。

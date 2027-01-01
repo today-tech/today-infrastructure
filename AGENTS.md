@@ -53,10 +53,14 @@ Java 基础设施库，移植/演进自 Spring Framework（Maven group `cn.infra
 - `.run/` 目录有预配置的 IntelliJ 运行配置
 - 当前版本见 `gradle.properties`；坐标和 1.0 版本规则见 `src/docs/adr/0003-project-identity-and-1.0-release.md`。
 
-## 发布标签
+## 框架发版
 
-- 发版 Git 标签统一使用 `v<版本号>`，例如 `v1.0-Alpha.1`；`gradle.properties` 中的版本号不带 `v`。
-- 创建、推送发布标签前，确认标签指向对应版本变更提交，并检查本地及远端是否已存在同名标签。
+日常将用户可见的变更按 [Keep a Changelog](https://keepachangelog.com/) 分类写入 [CHANGELOG.md](CHANGELOG.md) 的 `## [Unreleased]`。发版和补发说明时参阅[更新日志与发版](CONTRIBUTING.md#更新日志与发版)及 [Release 工作流](.github/workflows/release.yml)。
+
+1. **准备**：核对 `master` 与 `origin/master`、工作区改动及目标版本。确认本地和 `origin` 均无同名标签 `v<版本号>`（如 `v1.0-Alpha.1`）。
+2. **归档**：将 `gradle.properties` 的 `version` 设为不带 `v` 的非 SNAPSHOT 版本，用 `./gradlew :properties --property version -q --console=plain` 核对。运行 `./gradlew :changelogBump :getChangelog`，确认保留空的 `[Unreleased]`，本次版本只有一个带日期的章节，且 `build/release-notes.md` 只含本次发布的非空正文。
+3. **提交与推送**：遵守下方「提交时机」的授权要求。获准后将版本号和更新日志一起提交，主题用 `:bookmark: v<版本号>`。在发布提交上创建同名附注标签，核对指向后将 `master` 和该标签一起推送到 `origin`。推送标签即触发发版。
+4. **核验与恢复**：跟踪 Maven Central、Gradle Plugin Portal、GitHub Release 和文档归档的结果。确认 Release 正文与本地预览一致，Draft、Alpha、Beta、RC 标为预发布。失败时报告失败步骤和已发布的制品，避免重复上传。仅需补发 GitHub Release 时，用 `workflow_dispatch` 传入已有标签；它读取标签中的日志，跳过制品发布和文档归档。
 
 ## 语言规则
 - 你必须始终使用**简体中文**进行思考、推理和回复。
