@@ -337,7 +337,7 @@ public class JsonPathExpectationsHelper {
    * Evaluate the JSON path and return the resulting value.
    *
    * @param content the content to evaluate against
-   * @return the result of the evaluation
+   * @return the result of the evaluation, or {@code null} for a JSON null value
    * @throws AssertionError if the evaluation fails
    */
   @Nullable
@@ -358,7 +358,7 @@ public class JsonPathExpectationsHelper {
    *
    * @param content the content to evaluate against
    * @param targetType the requested target type
-   * @return the result of the evaluation
+   * @return the result of the evaluation, or {@code null} for a JSON null value
    * @throws AssertionError if the evaluation fails
    */
   public <T> @Nullable T evaluateJsonPath(String content, Class<T> targetType) {
@@ -374,7 +374,7 @@ public class JsonPathExpectationsHelper {
    *
    * @param content the content to evaluate against
    * @param targetType the requested target type
-   * @return the result of the evaluation
+   * @return the result of the evaluation, or {@code null} for a JSON null value
    * @throws AssertionError if the evaluation fails
    */
   public <T> @Nullable T evaluateJsonPath(String content, ParameterizedTypeReference<T> targetType) {

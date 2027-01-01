@@ -85,14 +85,23 @@ class MockMvcRestTestClientTests {
   }
 
   @Test
-  void typedJsonPathPreservesNullWithBothClients() {
+  void jsonPathPreservesNullWithBothClients() {
     var type = new ParameterizedTypeReference<List<String>>() { };
     this.client.get().uri("/json").exchange().expectBody()
+            .jsonPath("$.name").value(value -> assertThat(value).isNull())
             .jsonPath("$.name").value(String.class, value -> assertThat(value).isNull())
             .jsonPath("$.name").value(type, value -> assertThat(value).isNull());
     MockMvcWebTestClient.bindTo(this.mockMvc).build().get().uri("/json").exchange().expectBody()
+            .jsonPath("$.name").value(value -> assertThat(value).isNull())
             .jsonPath("$.name").value(String.class, value -> assertThat(value).isNull())
             .jsonPath("$.name").value(type, value -> assertThat(value).isNull());
+  }
+
+  @Test
+  void emptyBodyAndMappedNullReachRestClientConsumers() {
+    this.client.get().uri("/error").exchange().expectBody(String.class)
+            .value(body -> assertThat(body).isNull())
+            .value(body -> body == null ? null : body.length(), length -> assertThat(length).isNull());
   }
 
   @Test

@@ -33,10 +33,10 @@ import infra.core.ParameterizedTypeReference;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
-import infra.http.client.version.ApiVersionFormatter;
-import infra.http.client.version.ApiVersionInserter;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInterceptor;
+import infra.http.client.version.ApiVersionFormatter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.converter.HttpMessageConverters;
 import infra.http.uri.UriBuilder;
 import infra.http.uri.UriBuilderFactory;
@@ -745,10 +745,10 @@ public interface RestTestClient {
     <T extends S> T value(Consumer<@Nullable B> consumer);
 
     /**
-     * Transform the extracted the body with a function, for example, extracting a
+     * Transform the extracted body with a function, for example, extracting a
      * property, and assert the mapped value with a {@link Consumer}.
      */
-    <T extends S, R> T value(Function<@Nullable B, @Nullable R> bodyMapper, Consumer<? super @Nullable R> consumer);
+    <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Consumer<? super R> consumer);
 
     /**
      * Assert the exchange result with the given {@link Consumer}.

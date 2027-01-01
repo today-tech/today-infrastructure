@@ -567,20 +567,20 @@ class DefaultWebTestClient implements WebTestClient {
     }
 
     @Override
-    public <T extends S> T isEqualTo(B expected) {
+    public <T extends S> T isEqualTo(@Nullable B expected) {
       this.result.assertWithDiagnostics(() ->
               AssertionErrors.assertEquals("Response body", expected, this.result.getResponseBody()));
       return self();
     }
 
     @Override
-    public <T extends S> T value(Matcher<? super B> matcher) {
+    public <T extends S> T value(Matcher<? super @Nullable B> matcher) {
       this.result.assertWithDiagnostics(() -> MatcherAssert.assertThat(this.result.getResponseBody(), matcher));
       return self();
     }
 
     @Override
-    public <T extends S, R> T value(Function<B, R> bodyMapper, Matcher<? super R> matcher) {
+    public <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Matcher<? super R> matcher) {
       this.result.assertWithDiagnostics(() -> {
         B body = this.result.getResponseBody();
         MatcherAssert.assertThat(bodyMapper.apply(body), matcher);
@@ -589,7 +589,7 @@ class DefaultWebTestClient implements WebTestClient {
     }
 
     @Override
-    public <T extends S> T value(Consumer<B> consumer) {
+    public <T extends S> T value(Consumer<@Nullable B> consumer) {
       this.result.assertWithDiagnostics(() -> consumer.accept(this.result.getResponseBody()));
       return self();
     }
@@ -617,7 +617,7 @@ class DefaultWebTestClient implements WebTestClient {
     }
   }
 
-  private static class DefaultListBodySpec<E> extends DefaultBodySpec<List<E>, ListBodySpec<E>>
+  private static class DefaultListBodySpec<E extends @Nullable Object> extends DefaultBodySpec<List<E>, ListBodySpec<E>>
           implements ListBodySpec<E> {
 
     DefaultListBodySpec(EntityExchangeResult<List<E>> result) {

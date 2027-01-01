@@ -19,6 +19,7 @@
 package infra.test.web.reactive.server;
 
 import org.hamcrest.Matcher;
+import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
@@ -711,13 +712,13 @@ public interface WebTestClient {
      *
      * @param elementType the expected List element type
      */
-    <E> ListBodySpec<E> expectBodyList(Class<E> elementType);
+    <E extends @Nullable Object> ListBodySpec<E> expectBodyList(Class<E> elementType);
 
     /**
      * Alternative to {@link #expectBodyList(Class)} that accepts information
      * about a target type with generics.
      */
-    <E> ListBodySpec<E> expectBodyList(ParameterizedTypeReference<E> elementType);
+    <E extends @Nullable Object> ListBodySpec<E> expectBodyList(ParameterizedTypeReference<E> elementType);
 
     /**
      * Consume and decode the response body to {@code byte[]} and then apply
@@ -770,23 +771,26 @@ public interface WebTestClient {
     /**
      * Assert the extracted body is equal to the given value.
      */
-    <T extends S> T isEqualTo(B expected);
+    <T extends S> T isEqualTo(@Nullable B expected);
 
     /**
      * Assert the extracted body with a {@link Matcher}.
      */
+    @NullUnmarked
+    // Avoid type annotations on Matcher when Hamcrest is absent from the caller's classpath.
     <T extends S> T value(Matcher<? super B> matcher);
 
     /**
-     * Transform the extracted the body with a function, e.g. extracting a
+     * Transform the extracted body with a function, e.g. extracting a
      * property, and assert the mapped value with a {@link Matcher}.
      */
-    <T extends S, R> T value(Function<B, R> bodyMapper, Matcher<? super R> matcher);
+    <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Matcher<? super R> matcher);
 
     /**
      * Assert the extracted body with a {@link Consumer}.
+     * <p>The consumer receives {@code null} if the decoder emits no value.
      */
-    <T extends S> T value(Consumer<B> consumer);
+    <T extends S> T value(Consumer<@Nullable B> consumer);
 
     /**
      * Transform the decoded body and assert the mapped value with a consumer.
@@ -810,7 +814,7 @@ public interface WebTestClient {
    *
    * @param <E> the body list element type
    */
-  interface ListBodySpec<E> extends BodySpec<List<E>, ListBodySpec<E>> {
+  interface ListBodySpec<E extends @Nullable Object> extends BodySpec<List<E>, ListBodySpec<E>> {
 
     /**
      * Assert the extracted list of values is of the given size.

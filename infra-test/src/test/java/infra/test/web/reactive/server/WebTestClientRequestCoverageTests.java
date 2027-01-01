@@ -61,6 +61,14 @@ class WebTestClientRequestCoverageTests {
   }
 
   @Test
+  void emptyPublisherAndMappedNullReachConsumers() {
+    var client = WebTestClient.bindToServer(new HttpHandlerConnector((request, response) -> response.setComplete())).build();
+    client.get().uri("/").exchange().expectBody(String.class)
+            .isEqualTo(null).value(body -> assertThat(body).isNull())
+            .value(body -> body == null ? null : body.length(), length -> assertThat(length).isNull());
+  }
+
+  @Test
   void mappedValuesRawResultsAndJsonComparators() {
     this.client.post().bodyValue("abc").exchangeSuccessfully().expectBody(String.class)
             .value(String::length, length -> assertThat(length).isEqualTo(3));

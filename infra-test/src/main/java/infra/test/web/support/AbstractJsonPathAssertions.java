@@ -157,9 +157,10 @@ public abstract class AbstractJsonPathAssertions<B> {
 
   /**
    * Consume the result of the JSONPath evaluation.
+   * <p>The consumer receives {@code null} for a JSON null value.
    */
   @SuppressWarnings("unchecked")
-  public <T> B value(Consumer<T> consumer) {
+  public <T> B value(Consumer<@Nullable T> consumer) {
     Object value = this.pathHelper.evaluateJsonPath(this.content);
     consumer.accept((T) value);
     return this.bodySpec;
@@ -167,6 +168,7 @@ public abstract class AbstractJsonPathAssertions<B> {
 
   /**
    * Consume the result of the JSONPath evaluation and provide a target class.
+   * <p>The consumer receives {@code null} for a JSON null value.
    */
   public <T> B value(Class<T> targetType, Consumer<@Nullable T> consumer) {
     T value = this.pathHelper.evaluateJsonPath(this.content, targetType);
@@ -176,6 +178,7 @@ public abstract class AbstractJsonPathAssertions<B> {
 
   /**
    * Consume the result of the JSONPath evaluation and provide a parameterized type.
+   * <p>The consumer receives {@code null} for a JSON null value.
    */
   public <T> B value(ParameterizedTypeReference<T> targetType, Consumer<@Nullable T> consumer) {
     T value = this.pathHelper.evaluateJsonPath(this.content, targetType);

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client.samples;
 
@@ -42,6 +42,7 @@ import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlRootElement;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
 
@@ -109,6 +110,13 @@ class XmlContentTests {
             .expectBody()
             .xpath("/persons/person").nodeCount(3)
             .xpath("/persons/person").nodeCount(count -> MatcherAssert.assertThat(count, equalTo(3)));
+  }
+
+  @Test
+  void xpathNodeCountWithMissingPath() {
+    this.client.get().uri("/persons").accept(MediaType.APPLICATION_XML)
+            .exchangeSuccessfully().expectBody()
+            .xpath("/persons/missing").nodeCount(count -> assertThat(count).isZero());
   }
 
   @Test
