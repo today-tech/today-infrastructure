@@ -6,6 +6,8 @@
 
 ### Added
 
+- `FeatureDetector` 可通过 `Feature.MICROMETER_OBSERVATION`、`Feature.MICROMETER_CORE` 和 `Feature.MICROMETER_CONTEXT_PROPAGATION` 分别检测类路径上的 Micrometer 模块。
+- `Feature` 新增 Netty Buffer、Jakarta Validation、Jakarta Transactions、HikariCP、JAXB、SnakeYAML、ROME 及 WebJars Locator Core 和 Lite 的类路径检测常量。
 - 支持通过 `infra-starter-log4j2` 选用 Log4j2 日志后端。
 - `MockEnvironment` 支持对象属性；`MockRestServiceServer` 支持匹配完整参数值列表、请求头值列表和查询参数名数量。
 - MockMvc 支持断言 Cookie 的 `Partitioned` 标志和扩展属性，以及用比较模式和自定义比较器断言 JSON。

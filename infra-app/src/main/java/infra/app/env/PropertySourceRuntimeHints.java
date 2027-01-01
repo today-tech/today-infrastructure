@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.app.env;
 
@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 import infra.aot.hint.RuntimeHints;
 import infra.aot.hint.RuntimeHintsRegistrar;
 import infra.aot.hint.TypeReference;
+import infra.util.Feature;
 
 /**
  * {@link RuntimeHintsRegistrar} implementation for property source support.
@@ -36,7 +37,7 @@ class PropertySourceRuntimeHints implements RuntimeHintsRegistrar {
   @Override
   public void registerHints(RuntimeHints hints, @Nullable ClassLoader classLoader) {
     hints.reflection()
-            .registerTypeIfPresent(classLoader, "org.yaml.snakeyaml.Yaml",
+            .registerTypeIfPresent(classLoader, Feature.SNAKEYAML.indicatorClassName(),
                     (typeHint) -> typeHint.onReachableType(TypeReference.of(YamlPropertySourceLoader.class)));
   }
 
