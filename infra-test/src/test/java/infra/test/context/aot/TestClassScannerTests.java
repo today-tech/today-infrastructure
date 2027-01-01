@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.aot;
 
@@ -36,6 +36,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @since 1.0
  */
 class TestClassScannerTests extends AbstractAotTests {
+
+  @Test
+  void scanParameterizedClassIncludesOnlyConcreteNestedTestsInTheHierarchy() {
+    assertThat(scan(ParameterizedAotTests.class.getPackageName())
+            .filter(type -> type.getNestHost() == ParameterizedAotTests.class
+                    || type.getNestHost() == AbstractParameterizedAotTests.class))
+            .containsExactly(AbstractParameterizedAotTests.InheritedTests.class,
+                    ParameterizedAotTests.class, ParameterizedAotTests.NestedTests.class,
+                    ParameterizedAotTests.NestedTests.DoublyNestedTests.class);
+  }
 
   @Test
   void scanBasicTestClasses() {

@@ -32,3 +32,4 @@
 - 修复 MockMvc 客户端上传 multipart 时丢失表单字段和文件、传递多条 Cookie 时丢失值，以及模拟响应遗漏 Cookie 属性的问题。
 - 修复两个测试客户端对 JSON 空值进行带类型 JSONPath 断言时的异常，以及 WebTestClient 主动读取未消费内容时未释放缓冲区的问题。
 - 修复并行构建 MockMvc 请求时 `Date` 请求头可能使用错误时间的问题。
+- AOT 扫描会发现 `@ParameterizedClass` 等 JUnit Jupiter 类模板中声明和继承的多层 `@Nested` 测试，并为它们生成上下文初始化器映射。
