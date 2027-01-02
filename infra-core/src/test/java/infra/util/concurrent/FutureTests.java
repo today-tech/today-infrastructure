@@ -74,7 +74,8 @@ class FutureTests {
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isFalse();
     assertThat(future.isSuccess()).isFalse();
-    assertThat(future.isFailed()).isFalse();
+    assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.getCause()).isNull();
     assertThat(future.getNow()).isNull();
     assertThatThrownBy(future::obtain)
@@ -89,7 +90,8 @@ class FutureTests {
     assertThat(future.isCancelled()).isTrue();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isFalse();
-    assertThat(future.isFailed()).isTrue();
+    assertThat(future.isFailure()).isTrue();
+    assertThat(future.isError()).isFalse();
     assertThat(future.getCause()).isNotNull().isInstanceOf(CancellationException.class);
     assertThat(future.getNow()).isNull();
     assertThatThrownBy(future::obtain)
@@ -109,7 +111,7 @@ class FutureTests {
               assertThat(result.first).isEqualTo("2");
               assertThat(result.second).isEqualTo(1);
             })
-            .onFailure((e) -> fail("never"))
+            .onError((e) -> fail("never"))
             .get();
 
     assertThat(pair).isNotNull();
@@ -149,7 +151,7 @@ class FutureTests {
               assertThat(result.first).isEqualTo("2");
               assertThat(result.second).isEqualTo(1);
             })
-            .onFailure((e) -> fail("never"))
+            .onError((e) -> fail("never"))
             .get();
 
     assertThat(triple).isNotNull();
@@ -164,7 +166,7 @@ class FutureTests {
               assertThat(result.second).isEqualTo(1);
               assertThat(result.third).isEqualTo(true);
             })
-            .onFailure((e) -> fail("never"))
+            .onError((e) -> fail("never"))
             .get());
   }
 
@@ -181,7 +183,7 @@ class FutureTests {
               assertThat(result.first).isEqualTo("2");
               assertThat(result.second).isEqualTo(1);
             })
-            .onFailure((e) -> fail("never"))
+            .onError((e) -> fail("never"))
             .get();
 
     assertThat(pair).isNotNull();
@@ -200,7 +202,7 @@ class FutureTests {
             .onSuccess(result -> {
               fail("never");
             })
-            .onFailure((e) -> fail("never"));
+            .onError((e) -> fail("never"));
 
     assertThat(future.awaitUninterruptibly()).isDone();
     assertThat(future.getCause()).isInstanceOf(IllegalStateException.class);
@@ -677,7 +679,7 @@ class FutureTests {
     promise = Future.forPromise();
     Promise<String> finalPromise = promise;
 
-    stringFuture = ok("ok")
+    stringFuture = ok("ok", directExecutor())
             .flatMap(s -> finalPromise);
     stringFuture.cancel();
 
@@ -1024,7 +1026,7 @@ class FutureTests {
     assertThat(combine.getNow()).isNull();
     assertThat(combine.getCause()).isNull();
     assertThat(combine.isSuccess()).isTrue();
-    assertThat(combine.isFailed()).isFalse();
+    assertThat(combine.isFailure()).isFalse();
     assertThat(combine).isDone();
     assertThat(combine).isNotCancelled();
     assertThat(combine.await(1)).isTrue();
@@ -1076,7 +1078,7 @@ class FutureTests {
     assertThat(combine.await().getNow()).isNull();
     assertThat(combine.getCause()).isInstanceOf(RuntimeException.class);
     assertThat(combine.isSuccess()).isFalse();
-    assertThat(combine.isFailed()).isTrue();
+    assertThat(combine.isFailure()).isTrue();
     assertThat(combine).isDone();
     assertThat(combine).isNotCancelled();
     assertThat(combine.await(1)).isTrue();
@@ -1112,7 +1114,7 @@ class FutureTests {
 
     assertThat(combine.getCause()).isNull();
     assertThat(combine.isSuccess()).isTrue();
-    assertThat(combine.isFailed()).isFalse();
+    assertThat(combine.isFailure()).isFalse();
     assertThat(combine).isDone();
     assertThat(combine).isNotCancelled();
     assertThat(combine.await(1)).isTrue();
@@ -1146,7 +1148,7 @@ class FutureTests {
     assertThat(combine).isDone();
     assertThat(combine.getCause()).isNull();
     assertThat(combine.isSuccess()).isTrue();
-    assertThat(combine.isFailed()).isFalse();
+    assertThat(combine.isFailure()).isFalse();
     assertThat(combine).isDone();
     assertThat(combine).isNotCancelled();
     assertThat(combine.await(1)).isTrue();
@@ -1435,6 +1437,65 @@ class FutureTests {
   }
 
   @Test
+  void discardedNotificationFailsDependentsWithoutInvokingCallbacks() {
+    RejectedExecutionException rejected = new RejectedExecutionException("offline");
+    Executor executor = command -> { throw rejected; };
+    Promise<Integer> source = Future.forPromise(executor);
+    AtomicInteger invocations = new AtomicInteger();
+    source.onCompleted(f -> invocations.incrementAndGet());
+    Future<Integer> mapped = source.map(value -> invocations.incrementAndGet());
+    Future<Integer> flatMapped = source.flatMap(value -> ok(invocations.incrementAndGet()));
+    Future<Integer> view = source.withoutUpstreamCancellation();
+    CompletableFuture<Integer> adapted = source.toCompletableFuture();
+
+    source.setSuccess(42);
+
+    assertThat(source.getNow()).isEqualTo(42);
+    assertThat(mapped.getCause()).isSameAs(rejected);
+    assertThat(flatMapped.getCause()).isSameAs(rejected);
+    assertThat(view.getCause()).isSameAs(rejected);
+    assertThat(adapted).isCompletedExceptionally();
+    assertThat(source.map(value -> invocations.incrementAndGet()).getCause()).isSameAs(rejected);
+    assertThat(ok(42, executor).flatMap(value -> ok(invocations.incrementAndGet())).getCause()).isSameAs(rejected);
+    assertThat(invocations).hasValue(0);
+  }
+
+  @Test
+  void rejectingALateNotificationDoesNotDiscardAnAcceptedBatch() {
+    AtomicReference<Runnable> accepted = new AtomicReference<>();
+    RejectedExecutionException rejected = new RejectedExecutionException("full");
+    Promise<Integer> source = forPromise(command -> {
+      if (!accepted.compareAndSet(null, command)) {
+        throw rejected;
+      }
+    });
+    Future<Integer> first = source.map(value -> value + 1);
+    source.setSuccess(41);
+    Future<Integer> late = source.withoutUpstreamCancellation();
+
+    assertThat(late.getCause()).isSameAs(rejected);
+    assertThat(first).isNotDone();
+    accepted.get().run();
+    assertThat(first.getNow()).isEqualTo(42);
+  }
+
+  @Test
+  void customRejectionHandlerCanResubmitADependentComputation() {
+    AtomicReference<Runnable> retry = new AtomicReference<>();
+    RejectedExecutionHandler original = Future.getRejectedExecutionHandler();
+    try {
+      Future.setRejectedExecutionHandler((executor, task, cause) -> retry.set(task));
+      Future<Integer> mapped = ok(1, task -> { throw new RejectedExecutionException(); }).map(i -> i + 1);
+      assertThat(mapped).isNotDone();
+      retry.get().run();
+      assertThat(mapped.getNow()).isEqualTo(2);
+    }
+    finally {
+      Future.setRejectedExecutionHandler(original);
+    }
+  }
+
+  @Test
   void safeExecuteWithCallerRunsHandlerRunsListenerInCallerThread() {
     Thread caller = Thread.currentThread();
     AtomicReference<Thread> listenerThread = new AtomicReference<>();
@@ -1480,6 +1541,19 @@ class FutureTests {
     finally {
       Future.setRejectedExecutionHandler(originalHandler);
     }
+  }
+
+  @Test
+  void stagePublishesOutcomeEvenWhenItsNotificationExecutorRejects() {
+    CompletableFuture<Integer> stage = new CompletableFuture<>();
+    RejectedExecutionException rejection = new RejectedExecutionException();
+    Future<Integer> result = Future.fromCompletionStage(stage, task -> { throw rejection; });
+    Future<Integer> mapped = result.map(i -> i + 1);
+
+    stage.complete(1);
+
+    assertThat(result.getNow()).isEqualTo(1);
+    assertThat(mapped.getCause()).isSameAs(rejection);
   }
 
   @Test
@@ -1579,29 +1653,6 @@ class FutureTests {
   }
 
   @Test
-  void onFailed() {
-    Future.ok().onFailed(Assertions::fail);
-
-    AtomicBoolean flag = new AtomicBoolean(false);
-    var promise = forPromise(directExecutor())
-            .onFailed(e -> flag.set(true));
-
-    promise.cancel();
-    assertThat(promise.getCause()).isInstanceOf(CancellationException.class);
-
-    assertThat(flag).isTrue();
-
-    Promise<Object> promise1 = forPromise(directExecutor());
-    promise1.onFailed(e -> flag.set(false));
-
-    RuntimeException exception = new RuntimeException();
-    promise1.tryFailure(exception);
-
-    assertThat(flag).isFalse();
-    assertThat(promise1.getCause()).isSameAs(exception);
-  }
-
-  @Test
   void onFailure() {
     Future.ok().onFailure(Assertions::fail);
 
@@ -1612,40 +1663,65 @@ class FutureTests {
     promise.cancel();
     assertThat(promise.getCause()).isInstanceOf(CancellationException.class);
 
+    assertThat(flag).isTrue();
+
+    Promise<Object> promise1 = forPromise(directExecutor());
+    promise1.onFailure(e -> flag.set(false));
+
+    RuntimeException exception = new RuntimeException();
+    promise1.tryFailure(exception);
+
+    assertThat(flag).isFalse();
+    assertThat(promise1.getCause()).isSameAs(exception);
+  }
+
+  @Test
+  void onError() {
+    Future.ok().onError(Assertions::fail);
+
+    AtomicBoolean flag = new AtomicBoolean(false);
+    var promise = forPromise(directExecutor())
+            .onError(e -> flag.set(true));
+
+    promise.cancel();
+    assertThat(promise.getCause()).isInstanceOf(CancellationException.class);
+
     assertThat(flag).isFalse();
     assertThat(promise.isDone()).isTrue();
-    assertThat(promise.isFailed()).isTrue();
+    assertThat(promise.isFailure()).isTrue();
+    assertThat(promise.isError()).isFalse();
     assertThat(promise.isCancelled()).isTrue();
     assertThat(promise.isSuccess()).isFalse();
 
     Promise<Object> promise1 = forPromise(directExecutor());
-    promise1.onFailure(e -> flag.set(true));
+    promise1.onError(e -> flag.set(true));
 
     RuntimeException exception = new RuntimeException();
     promise1.tryFailure(exception);
 
     assertThat(flag).isTrue();
     assertThat(promise1.isDone()).isTrue();
-    assertThat(promise1.isFailed()).isTrue();
+    assertThat(promise1.isFailure()).isTrue();
+    assertThat(promise1.isError()).isTrue();
     assertThat(promise1.isCancelled()).isFalse();
     assertThat(promise1.isSuccess()).isFalse();
     assertThat(promise1.getCause()).isSameAs(exception);
 
-    assertThat(ok().isFailure()).isFalse();
-    assertThat(failed(new Exception()).isFailure()).isTrue();
+    assertThat(ok().isError()).isFalse();
+    assertThat(failed(new Exception()).isError()).isTrue();
 
     failed(new IllegalStateException())
-            .onFailure(IllegalArgumentException.class, e -> fail());
+            .onError(IllegalArgumentException.class, e -> fail());
 
     assertThat(flag).isTrue();
 
     failed(new IllegalStateException(), directExecutor())
-            .onFailure(IllegalStateException.class, e -> flag.set(false));
+            .onError(IllegalStateException.class, e -> flag.set(false));
 
     assertThat(flag).isFalse();
 
     failed(new IllegalStateException(), directExecutor())
-            .onFailure(throwable -> throwable instanceof IllegalStateException, e -> flag.set(true));
+            .onError(throwable -> throwable instanceof IllegalStateException, e -> flag.set(true));
 
     assertThat(flag).isTrue();
   }
@@ -1655,7 +1731,7 @@ class FutureTests {
     AtomicBoolean flag = new AtomicBoolean(false);
 
     Future.forExecutor(directExecutor())
-            .onFailed(Assertions::fail)
+            .onFailure(Assertions::fail)
             .onFinally(() -> flag.set(true));
 
     assertThat(flag).isTrue();
@@ -1739,13 +1815,13 @@ class FutureTests {
 
     Future<Object> objectFuture = forExecutor(scheduler)
             .timeout(Duration.ofSeconds(1))
-            .onFailure(e -> fail());
+            .onError(e -> fail());
 
     assertThat(objectFuture).succeedsWithin(Duration.ofSeconds(2));
     assertThat(objectFuture.executor()).isSameAs(scheduler);
 
     objectFuture = objectFuture.timeout(1, TimeUnit.SECONDS, scheduler)
-            .onFailure(e -> fail());
+            .onError(e -> fail());
 
     assertThat(objectFuture).succeedsWithin(Duration.ofSeconds(2));
     assertThat(objectFuture.executor()).isSameAs(scheduler);
@@ -1792,7 +1868,7 @@ class FutureTests {
     assertThat(combine(Stream.of(1, 2, 3).map(Future::ok))
             .acceptFailure()
             .asVoid()
-            .onFailure(e -> fail())).succeedsWithin(Duration.ofSeconds(1));
+            .onError(e -> fail())).succeedsWithin(Duration.ofSeconds(1));
   }
 
   @Test
@@ -1802,7 +1878,7 @@ class FutureTests {
             .onSuccess(() -> fail());
 
     assertThat(future).failsWithin(Duration.ofSeconds(5));
-    assertThat(future.isFailed()).isTrue();
+    assertThat(future.isFailure()).isTrue();
 
     assertThat(combine(Stream.of(1, 2, "3").map(Future::ok)).asVoid()).succeedsWithin(Duration.ofSeconds(1));
   }
@@ -1888,8 +1964,8 @@ class FutureTests {
 
     Future<Integer> future = Future.<Integer>failed(exception).onErrorComplete();
     assertThat(future).succeedsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isFalse();
     assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isTrue();
@@ -1897,8 +1973,8 @@ class FutureTests {
 
     future = Future.<Integer>failed(exception).onErrorComplete(IllegalStateException.class);
     assertThat(future).succeedsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isFalse();
     assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isTrue();
@@ -1906,8 +1982,8 @@ class FutureTests {
 
     future = Future.<Integer>failed(exception).onErrorComplete(e -> true);
     assertThat(future).succeedsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isFalse();
     assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isTrue();
@@ -1915,8 +1991,8 @@ class FutureTests {
 
     future = Future.<Integer>failed(exception).onErrorComplete(e -> false);
     assertThat(future).failsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isTrue();
     assertThat(future.isFailure()).isTrue();
+    assertThat(future.isError()).isTrue();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isFalse();
@@ -1925,8 +2001,8 @@ class FutureTests {
 
     future = Future.<Integer>failed(exception).onErrorComplete(e -> true);
     assertThat(future).succeedsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isFalse();
     assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isTrue();
@@ -1940,8 +2016,8 @@ class FutureTests {
 
     Future<Integer> future = Future.<Integer>failed(exception).onErrorReturn(1);
     assertThat(future).succeedsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isFalse();
     assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isTrue();
@@ -1949,8 +2025,8 @@ class FutureTests {
 
     future = Future.<Integer>failed(exception).onErrorReturn(IllegalStateException.class, 2);
     assertThat(future).succeedsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isFalse();
     assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isTrue();
@@ -1958,8 +2034,8 @@ class FutureTests {
 
     future = Future.<Integer>failed(exception).onErrorReturn(e -> true, 3);
     assertThat(future).succeedsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isFalse();
     assertThat(future.isFailure()).isFalse();
+    assertThat(future.isError()).isFalse();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isTrue();
@@ -1967,8 +2043,8 @@ class FutureTests {
 
     future = Future.<Integer>failed(exception).onErrorReturn(e -> false, 4);
     assertThat(future).failsWithin(Duration.ofSeconds(1));
-    assertThat(future.isFailed()).isTrue();
     assertThat(future.isFailure()).isTrue();
+    assertThat(future.isError()).isTrue();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isFalse();
@@ -1987,8 +2063,8 @@ class FutureTests {
     assertThat(future).failsWithin(Duration.ofSeconds(1))
             .withThrowableThat().withMessageEndingWith("msg");
 
-    assertThat(future.isFailed()).isTrue();
     assertThat(future.isFailure()).isTrue();
+    assertThat(future.isError()).isTrue();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isFalse();
@@ -2080,8 +2156,8 @@ class FutureTests {
     assertThat(future).failsWithin(Duration.ofSeconds(1))
             .withThrowableThat().withMessageEndingWith("msg");
 
-    assertThat(future.isFailed()).isTrue();
     assertThat(future.isFailure()).isTrue();
+    assertThat(future.isError()).isTrue();
     assertThat(future.isCancelled()).isFalse();
     assertThat(future.isDone()).isTrue();
     assertThat(future.isSuccess()).isFalse();
@@ -2180,7 +2256,7 @@ class FutureTests {
     assertThat(promise).isDone();
     assertThat(promise).isCancelled();
     assertThat(promise.isSuccess()).isFalse();
-    assertThat(promise.isFailed()).isTrue();
+    assertThat(promise.isFailure()).isTrue();
     assertThat(promise.getCause()).isInstanceOf(CancellationException.class);
 
     // 测试已完成的Future不能被取消
@@ -2414,7 +2490,7 @@ class FutureTests {
     future.tryFailure(new RuntimeException());
     assertThat(future.cancel()).isFalse();
     assertThat(future.isCancelled()).isFalse();
-    assertThat(future.isFailure()).isTrue();
+    assertThat(future.isError()).isTrue();
   }
 
   @Test
@@ -2468,7 +2544,7 @@ class FutureTests {
     promise.tryFailure(new RuntimeException());
     assertFalse(promise.cancel());
     assertFalse(promise.isCancelled());
-    assertTrue(promise.isFailure());
+    assertThat(promise.isError()).isTrue();
   }
 
   @Test

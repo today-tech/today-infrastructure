@@ -24,6 +24,7 @@ import java.lang.invoke.VarHandle;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.LockSupport;
@@ -77,6 +78,9 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
   /** One or more listeners. */
   private @Nullable Object listeners;
 
+  /** The notification currently being submitted, guarded by this monitor. */
+  private @Nullable NotifyTask submitting;
+
   /** The executor used to notify listeners once this future completes. */
   protected final Executor executor;
 
@@ -95,12 +99,12 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
   }
 
   @Override
-  public boolean isFailed() {
-    return state > NORMAL;
+  public boolean isFailure() {
+    return state >= EXCEPTIONAL;
   }
 
   @Override
-  public boolean isFailure() {
+  public boolean isError() {
     return state == EXCEPTIONAL;
   }
 
@@ -111,10 +115,17 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
 
   @Override
   public boolean isDone() {
-    return state != NEW;
+    // COMPLETING reserves completion, but the outcome has not been published yet.
+    return state > COMPLETING;
+  }
+
+  final boolean wasInterruptRequested() {
+    return state >= INTERRUPTING;
   }
 
   protected final boolean isDoneForNotification() {
+    // The cancellation cause is visible during INTERRUPTING. Defer callbacks
+    // until the attempt to interrupt the running task has finished.
     int s = state;
     return s > COMPLETING && s != INTERRUPTING;
   }
@@ -157,8 +168,8 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
     if (!(state == NEW && STATE.compareAndSet(this, NEW, COMPLETING))) {
       return false;
     }
-    // Per-future cancellation cause; each future gets its own instance so
-    // callers may safely mutate it (e.g. addSuppressed) without sharing.
+    // Independent cancellations get distinct exceptions. A propagated
+    // cancellation retains the original exception, including any custom fields.
     result = asCancellation(cause);
     if (mayInterruptIfRunning) {
       STATE.setRelease(this, INTERRUPTING);
@@ -290,51 +301,40 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
   }
 
   /**
-   * Protected method invoked when this task transitions to state
-   * {@code isDone} (whether normally or via cancellation). The
-   * default implementation does nothing.  Subclasses may override
-   * this method to invoke completion callbacks or perform
-   * bookkeeping. Note that you can query status inside the
-   * implementation of this method to determine whether this task
-   * has been cancelled.
+   * Notify listeners after completion. Overrides should call {@code super.done()}
+   * to preserve listener notification.
    */
   protected void done() {
     notifyListeners();
   }
 
   protected final void notifyListeners() {
+    NotifyTask task;
     synchronized(this) {
-      if (listeners == null) {
+      if (listeners == null || submitting != null) {
         return;
       }
+      submitting = task = new NotifyTask();
     }
-    safeExecute(executor, new NotifyTask());
+    RejectedExecutionException rejection;
+    try {
+      rejection = safeExecute(executor, task);
+    }
+    finally {
+      task.detach();
+    }
+    if (rejection != null) {
+      notifyListenersNow(task.batch, rejection);
+    }
   }
 
-  private void notifyListenersNow() {
-    Object listeners;
-    synchronized(this) {
-      if (this.listeners == null) {
-        return;
-      }
-      listeners = this.listeners;
-      this.listeners = null;
+  private void notifyListenersNow(@Nullable Object batch, @Nullable RejectedExecutionException rejection) {
+    if (batch instanceof FutureListener<?> fl) {
+      notifyListener(this, fl, rejection);
     }
-    while (true) {
-      if (listeners instanceof FutureListener<?> fl) {
-        notifyListener(this, fl);
-      }
-      else if (listeners instanceof FutureListeners holder) {
-        for (FutureListener<?> listener : holder.listeners) {
-          notifyListener(this, listener);
-        }
-      }
-      synchronized(this) {
-        if (this.listeners == null) {
-          return;
-        }
-        listeners = this.listeners;
-        this.listeners = null;
+    else if (batch instanceof FutureListeners holder) {
+      for (FutureListener<?> listener : holder.listeners) {
+        notifyListener(this, listener, rejection);
       }
     }
   }
@@ -361,12 +361,9 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
   }
 
   /**
-   * Causes this future to report an {@link ExecutionException}
-   * with the given throwable as its cause, unless this future has
-   * already been set or has been cancelled.
-   *
-   * <p>
-   * Marks this future as a failure and notifies all listeners.
+   * Complete this future with the given failure unless already completed.
+   * A {@link CancellationException} cancels the future without interrupting
+   * the running task. Other exceptions complete it with an error.
    *
    * @param t the cause of failure
    * @return {@code true} if and only if successfully marked this future as
@@ -375,6 +372,9 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
    */
   public boolean tryFailure(Throwable t) {
     Assert.notNull(t, "Throwable cause is required");
+    if (t instanceof CancellationException) {
+      return cancel(t, false);
+    }
     if (STATE.compareAndSet(this, NEW, COMPLETING)) {
       result = t;
       STATE.setRelease(this, EXCEPTIONAL); // final state
@@ -453,8 +453,7 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
         return s;
       }
       else if (s == COMPLETING) {
-        // We may have already promised (via isDone) that we are done
-        // so never return empty-handed or throw InterruptedException
+        // Completion won the race. Wait for the outcome to be published.
         Thread.yield();
       }
       else if (Thread.interrupted()) {
@@ -601,9 +600,25 @@ public abstract class AbstractFuture<V extends @Nullable Object> extends Future<
 
   private final class NotifyTask implements Runnable {
 
+    private @Nullable Object batch;
+
+    // Claim this batch at the start of execution or when submission returns,
+    // whichever comes first. Inline callbacks can then register new listeners,
+    // and rejection of a later task cannot discard an already accepted batch.
+    void detach() {
+      synchronized(AbstractFuture.this) {
+        if (submitting == this) {
+          batch = listeners;
+          listeners = null;
+          submitting = null;
+        }
+      }
+    }
+
     @Override
     public void run() {
-      notifyListenersNow();
+      detach();
+      notifyListenersNow(batch, null);
     }
   }
 

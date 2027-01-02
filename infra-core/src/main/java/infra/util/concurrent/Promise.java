@@ -58,10 +58,11 @@ public class Promise<V extends @Nullable Object> extends AbstractFuture<V> {
   }
 
   /**
-   * Marks this future as a failure and notifies all
-   * listeners.
+   * Complete with the given error, or cancel without interruption if the
+   * cause is a {@link java.util.concurrent.CancellationException}.
    *
-   * @throws IllegalStateException If it is success or failed already
+   * @throws IllegalStateException if already completed
+   * @see #tryFailure(Throwable)
    */
   public void setFailure(Throwable cause) throws IllegalStateException {
     if (!tryFailure(cause)) {

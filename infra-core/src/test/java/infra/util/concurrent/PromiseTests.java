@@ -23,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -275,6 +276,45 @@ class PromiseTests {
     assertThat(promise.trySuccess("hello")).isFalse();
     assertThat(promise.isCancelled()).isTrue();
     assertThat(promise.isDone()).isTrue();
+  }
+
+  @Test
+  void inlineExecutorCanCompleteAReentrantDependency() {
+    AtomicBoolean completedInline = new AtomicBoolean();
+    promise.onCompleted(future -> completedInline.set(future.withoutUpstreamCancellation().isDone()));
+
+    promise.setSuccess("done");
+
+    assertThat(completedInline).isTrue();
+  }
+
+  @Test
+  void completingDoesNotExposeAnUnpublishedOutcome() {
+    promise.state = AbstractFuture.COMPLETING;
+
+    assertThat(promise.isDone()).isFalse();
+    assertThat(promise.isSuccess()).isFalse();
+    assertThat(promise.isFailure()).isFalse();
+    assertThat(promise.isError()).isFalse();
+    assertThat(promise.isCancelled()).isFalse();
+  }
+
+  @Test
+  void cancellationIsVisibleBeforeInterruptFinishesButNotificationsAreDeferred() {
+    var notified = new AtomicBoolean();
+    var future = new Promise<String>(Runnable::run) {
+      @Override
+      protected void interruptTask() {
+        assertThat(isDone()).isTrue();
+        assertThat(isCancelled()).isTrue();
+        assertThat(getCause()).isInstanceOf(CancellationException.class);
+        onCompleted(completed -> notified.set(true));
+        assertThat(notified).isFalse();
+        super.interruptTask();
+      }
+    };
+    future.cancel(true);
+    assertThat(notified).isTrue();
   }
 
   @Test

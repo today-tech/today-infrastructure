@@ -240,10 +240,12 @@ class FutureCombinerTests {
 
     Future<?> combined = Future.combine(p1, p2).asVoid(directExecutor());
 
-    combined.cancel();
+    combined.cancel("stop", true);
 
-    assertThat(p1.awaitUninterruptibly().isCancelled()).isTrue();
-    assertThat(p2.awaitUninterruptibly().isCancelled()).isTrue();
+    assertThat(p1.getCause()).isSameAs(combined.getCause()).hasMessage("stop");
+    assertThat(p2.getCause()).isSameAs(combined.getCause());
+    assertThat(p1.wasInterruptRequested()).isTrue();
+    assertThat(p2.wasInterruptRequested()).isTrue();
   }
 
   @Test
@@ -309,6 +311,7 @@ class FutureCombinerTests {
 
     assertThat(combined.isDone()).isTrue();
     assertThat(combined.isFailure()).isTrue();
+    assertThat(combined.isError()).isTrue();
     assertThat(combined.getCause()).isEqualTo(error);
     assertThat(p2.isCancelled()).isTrue();
   }
@@ -320,11 +323,14 @@ class FutureCombinerTests {
 
     Future<Void> combined = Future.combine(p1, p2).asVoid(directExecutor());
 
-    p1.cancel();
+    p1.cancel("closed");
 
     assertThat(combined.isDone()).isTrue();
     assertThat(combined.isCancelled()).isTrue();
+    assertThat(combined.getCause()).isSameAs(p1.getCause());
     assertThat(p2.isCancelled()).isTrue();
+    assertThat(p2.getCause()).isSameAs(p1.getCause());
+    assertThat(p2.wasInterruptRequested()).isFalse();
   }
 
   @Test
@@ -353,6 +359,7 @@ class FutureCombinerTests {
 
     assertThat(combined.isDone()).isTrue();
     assertThat(combined.isFailure()).isTrue();
+    assertThat(combined.isError()).isTrue();
     assertThat(combined.getCause()).isEqualTo(error);
   }
 
@@ -505,6 +512,18 @@ class FutureCombinerTests {
     Future<Integer> future1 = Future.ok(1);
     Stream<Future<?>> futureStream = null;
     assertThrows(IllegalArgumentException.class, () -> Future.combine(future1).with(futureStream));
+  }
+
+  @Test
+  void rejectedInputNotificationOrCombinerSubmissionFailsResult() {
+    RejectedExecutionException rejected = new RejectedExecutionException();
+    Future<Integer> input = Future.ok(1, command -> { throw rejected; });
+    Future<Void> combined = Future.combine(input).asVoid(directExecutor());
+    assertThat(combined.getCause()).isSameAs(rejected);
+
+    Future<Integer> result = Future.combine(Future.ok(1, directExecutor()))
+            .call(() -> 2, command -> { throw rejected; });
+    assertThat(result.getCause()).isSameAs(rejected);
   }
 
   @Test

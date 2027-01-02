@@ -109,6 +109,35 @@ public class TaskExecutorExample {
 
 
 
+[[scheduling-task-executor-future]]
+=== 观察异步结果与取消任务
+
+`AsyncTaskExecutor.submit` 返回 `infra.util.concurrent.Future`。
+当 `isDone()` 返回 `true` 时，可以通过 `isSuccess()`、`isError()` 和 `isCancelled()` 区分成功、异常和取消。
+成功的结果可以为 `null`。异常和取消都使 `isFailure()` 返回 `true`，此时 `getCause()` 返回具体原因。
+
+* `onSuccessOrError(success, error)` 处理成功和异常，取消时两个回调都不会执行。
+* `onError` 和 `onErrorResume` 等错误处理方法跳过取消。`onFailure` 同时接收异常和取消原因。
+* `onCancelled` 只处理取消。需要观察所有完成状态时，使用 `onCompleted(listener)`。
+
+`map` 和 `flatMap` 默认双向传播取消。取消派生任务时，`cancel()` 和 `cancel(false)` 不请求中断上游线程，
+`cancel(true)` 则请求中断。实际能否中断取决于上游任务的实现。
+如果多个调用方共享同一个任务，可以为每个调用方分别创建 `withoutUpstreamCancellation()` 视图：
+
+[source,java,indent=0]
+----
+Future<User> shared = executor.submit(() -> loadUser(id));
+Future<String> name = shared.withoutUpstreamCancellation()
+        .map(User::getName).timeout(Duration.ofSeconds(1));
+Future<String> email = shared.withoutUpstreamCancellation().map(User::getEmail);
+----
+
+当 `name` 超时或被取消时，`shared` 和 `email` 仍可继续执行。如果取消 `shared`，两个尚未完成的分支都会收到取消通知。
+
+NOTE: 从旧版迁移时，原 `isFailure()` 和 `onFailure` 仅处理异常，应改用 `isError()` 和 `onError`。
+原 `isFailed()` 和 `onFailed` 对应新的 `isFailure()` 和 `onFailure`。
+双回调重载 `onCompleted(success, failure)` 改名为 `onSuccessOrError(success, error)`。
+
 [[scheduling-task-scheduler]]
 == Infra `TaskScheduler` 抽象
 
@@ -461,8 +490,8 @@ Future<String> returnSomething(int i) {
 }
 ----
 
-TIP: `@Async` 方法不仅可以声明常规的 `java.util.concurrent.Future` 返回类型，还可以声明 Infra 的 `infra.util.concurrent.ListenableFuture`，
-或者（从 Infra 4.2 开始）JDK 8 的 `java.util.concurrent.CompletableFuture`，以便与异步任务进行更丰富的交互，并立即与进一步的处理步骤组合。
+TIP: `@Async` 方法可以声明 `java.util.concurrent.Future`、
+<<scheduling-task-executor-future,`infra.util.concurrent.Future`>> 或 `java.util.concurrent.CompletableFuture` 返回类型。
 
 您不能将 `@Async` 与生命周期回调（如 `@PostConstruct`）结合使用。
 要异步初始化 Infra bean，您目前必须使用单独的初始化 Infra bean，该 bean 在目标上调用 `@Async` 注解的方法，如下例所示：

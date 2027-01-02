@@ -75,7 +75,7 @@ class RestClientServerSentEventsTests {
                 assertThat(times).isEqualTo(10);
               }
             })
-            .onFailure(ex -> fail())
+            .onError(ex -> fail())
             .sync()
     ;
   }

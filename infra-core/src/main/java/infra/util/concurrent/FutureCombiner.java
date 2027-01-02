@@ -261,7 +261,7 @@ public final class FutureCombiner implements FutureContextListener<Future<?>, Ab
     return call(() -> {
       var list = new ArrayList<T>(futures.size());
       for (Future future : futures) {
-        if (skipFailed && future.isFailed()) {
+        if (skipFailed && future.isFailure()) {
           continue;
         }
         list.add((T) future.getNow());
@@ -294,11 +294,11 @@ public final class FutureCombiner implements FutureContextListener<Future<?>, Ab
   public <C extends @Nullable Object> Future<C> call(Callable<C> combiner, @Nullable Executor executor) {
     var task = new ListenableFutureTask<>(executor, combiner);
     if (expectedCount == 0) {
-      safeExecute(executor, task);
+      task.executeDependent();
     }
     else {
-      for (Future future : futures) {
-        future.onCompleted(this, task);
+      for (Future<?> future : futures) {
+        future.addDependent(task, completed -> operationComplete(completed, task));
       }
     }
     task.onCompleted((FutureListener) this);
@@ -368,8 +368,8 @@ public final class FutureCombiner implements FutureContextListener<Future<?>, Ab
       return Future.ok();
     }
     var promise = new Promise<Void>(executor);
-    for (Future future : futures) {
-      future.onCompleted(this, promise);
+    for (Future<?> future : futures) {
+      future.addDependent(promise, completed -> operationComplete(completed, promise));
     }
     promise.onCompleted((FutureListener) this);
     return promise;
@@ -377,10 +377,13 @@ public final class FutureCombiner implements FutureContextListener<Future<?>, Ab
 
   @Override
   public void operationComplete(Future<?> completed) throws Throwable {
-    if (completed.isFailed()) {
-      if (allMustSucceed) {
-        for (Future future : futures) {
-          if (!future.isDone()) {
+    if (allMustSucceed && completed.isFailure()) {
+      for (Future<?> future : futures) {
+        if (!future.isDone()) {
+          if (completed.isCancelled()) {
+            Futures.propagateCancel(completed, future);
+          }
+          else {
             future.cancel();
           }
         }
@@ -401,8 +404,8 @@ public final class FutureCombiner implements FutureContextListener<Future<?>, Ab
 
     if (doneCount == expectedCount) {
       // all done
-      if (future instanceof Runnable task) {
-        safeExecute(future.executor(), task);
+      if (future instanceof ListenableFutureTask<?> task) {
+        task.executeDependent();
       }
       else {
         future.trySuccess(null);
@@ -411,27 +414,17 @@ public final class FutureCombiner implements FutureContextListener<Future<?>, Ab
   }
 
   private <C> void propagateFailure(Future<?> completed, AbstractFuture<C> promise, Throwable cause) {
-    // failed
     if (completed.isCancelled()) {
-      promise.cancel();
+      // The combined future's listener propagates cancellation to the remaining inputs.
+      promise.cancel(cause, false);
     }
-    else {
-      promise.tryFailure(cause);
-    }
-
-    // cancel all tasks
-    for (Future<?> future : futures) {
-      if (completed != future) {
-        future.cancel(true);
+    else if (promise.tryFailure(cause)) {
+      for (Future<?> future : futures) {
+        if (completed != future) {
+          future.cancel(true);
+        }
       }
     }
-  }
-
-  private static void safeExecute(@Nullable Executor executor, Runnable task) {
-    if (executor == null) {
-      executor = Future.defaultScheduler;
-    }
-    Future.safeExecute(executor, task);
   }
 
 }
