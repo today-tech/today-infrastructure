@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.validation.beanvalidation;
 
@@ -137,6 +137,18 @@ class MethodValidationAdapterTests {
               arguments [infra.context.support.DefaultMessageSourceResolvable: \
               codes [studentToAdd.name,name]; arguments []; default message [name],10,1]; \
               default message [size must be between 1 and 10]"""));
+    });
+  }
+
+  @Test
+  void validateArgumentsFieldValues() {
+    MyService target = new MyService();
+    Method method = getMethod(target, "addStudent");
+
+    testArgs(target, method, new Object[] { faustino1234, new Person("Joe", List.of()), 1 }, ex -> {
+      ParameterErrors errors = ex.getBeanResults().get(0);
+      assertThat(errors.getFieldValue("name")).isEqualTo("Faustino1234");
+      assertThat(errors.getFieldValue("hobbies")).isEqualTo(List.of("Working on Spring"));
     });
   }
 
