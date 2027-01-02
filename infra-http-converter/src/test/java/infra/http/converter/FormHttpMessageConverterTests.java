@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.converter;
 
@@ -50,6 +50,7 @@ import infra.http.MediaType;
 import infra.http.MockHttpInputMessage;
 import infra.http.MockHttpOutputMessage;
 import infra.http.StreamingHttpOutputMessage;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.http.converter.xml.SourceHttpMessageConverter;
 import infra.util.DataSize;
 import infra.util.LinkedMultiValueMap;
@@ -67,7 +68,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Unit tests for {@link FormHttpMessageConverter} and
- * {@link AllEncompassingFormHttpMessageConverter}.
+ * {@link MultipartHttpMessageConverter}.
  *
  * @author Arjen Poutsma
  * @author Rossen Stoyanchev
@@ -86,11 +87,15 @@ class FormHttpMessageConverterTests {
     assertThat(converter.canWrite(objectType, String.class, mediaType)).isFalse();
   }
 
-  private final FormHttpMessageConverter converter = new AllEncompassingFormHttpMessageConverter();
+  private final FormHttpMessageConverter converter = new FormHttpMessageConverter();
+
+  private final MultipartHttpMessageConverter multipart = HttpMessageConverters.forServer().registerDefaults().asList()
+          .stream().filter(MultipartHttpMessageConverter.class::isInstance)
+          .map(MultipartHttpMessageConverter.class::cast).findFirst().orElseThrow();
 
   @Test
   public void canRead() {
-    assertCanRead(MultiValueMap.class, null);
+    assertCannotRead(MultiValueMap.class, null);
     assertCanRead(APPLICATION_FORM_URLENCODED);
 
     assertCannotRead(String.class, null);
@@ -99,16 +104,13 @@ class FormHttpMessageConverterTests {
 
   @Test
   public void cannotReadMultipart() {
-    // Without custom multipart types supported
-    asssertCannotReadMultipart();
-
-    // Should still be the case with custom multipart types supported
-    asssertCannotReadMultipart();
+    assertCannotReadMultipart();
   }
 
   @Test
   public void canWrite() {
-    assertCanWrite(APPLICATION_FORM_URLENCODED);
+    assertThat(this.converter.canWrite(MultiValueMap.class, APPLICATION_FORM_URLENCODED)).isTrue();
+    assertThat(this.converter.canWrite(MultiValueMap.class, MULTIPART_FORM_DATA)).isFalse();
     assertCanWrite(MULTIPART_FORM_DATA);
     assertCanWrite(MULTIPART_MIXED);
     assertCanWrite(MULTIPART_RELATED);
@@ -119,19 +121,19 @@ class FormHttpMessageConverterTests {
 
   @Test
   public void setSupportedMediaTypes() {
-    this.converter.setSupportedMediaTypes(List.of(MULTIPART_FORM_DATA));
+    this.multipart.setSupportedMediaTypes(List.of(MULTIPART_FORM_DATA));
     assertCannotWrite(MULTIPART_MIXED);
 
-    this.converter.setSupportedMediaTypes(List.of(MULTIPART_MIXED));
+    this.multipart.setSupportedMediaTypes(List.of(MULTIPART_MIXED));
     assertCanWrite(MULTIPART_MIXED);
   }
 
   @Test
   public void addSupportedMediaTypes() {
-    this.converter.setSupportedMediaTypes(List.of(MULTIPART_FORM_DATA));
+    this.multipart.setSupportedMediaTypes(List.of(MULTIPART_FORM_DATA));
     assertCannotWrite(MULTIPART_MIXED);
 
-    this.converter.addSupportedMediaTypes(MULTIPART_RELATED);
+    this.multipart.addSupportedMediaTypes(MULTIPART_RELATED);
     assertCanWrite(MULTIPART_RELATED);
   }
 
@@ -192,11 +194,11 @@ class FormHttpMessageConverterTests {
   }
 
   @Test
-  void legacyMediaTypeDefaultsRemainSupported() {
+  void urlEncodedFormRequiresExplicitMediaType() {
     for (Class<?> type : List.of(MultiValueMap.class, LinkedMultiValueMap.class)) {
-      assertThat(converter.canRead(type, null)).isTrue();
-      assertThat(converter.canWrite(type, null)).isTrue();
-      assertThat(converter.canWrite(type, MediaType.ALL)).isTrue();
+      assertThat(converter.canRead(type, null)).isFalse();
+      assertThat(converter.canWrite(type, null)).isFalse();
+      assertThat(converter.canWrite(type, MediaType.ALL)).isFalse();
       assertThat(converter.canRead(type, MULTIPART_FORM_DATA)).isFalse();
     }
   }
@@ -309,7 +311,7 @@ class FormHttpMessageConverterTests {
     parameters.put("foo", "bar");
 
     StreamingMockHttpOutputMessage outputMessage = new StreamingMockHttpOutputMessage();
-    this.converter.write(parts, new MediaType("multipart", "form-data", parameters), outputMessage);
+    this.multipart.write(parts, new MediaType("multipart", "form-data", parameters), outputMessage);
 
     final MediaType contentType = outputMessage.getHeaders().getContentType();
     assertThat(contentType.getParameters()).containsKeys("charset", "boundary", "foo"); // gh-21568, gh-25839
@@ -359,7 +361,7 @@ class FormHttpMessageConverterTests {
   @Test
   public void writeMultipartWithSourceHttpMessageConverter() throws Exception {
 
-    converter.setPartConverters(List.of(
+    multipart.setPartConverters(List.of(
             new StringHttpMessageConverter(),
             new ResourceHttpMessageConverter(),
             new SourceHttpMessageConverter<>()));
@@ -393,7 +395,7 @@ class FormHttpMessageConverterTests {
     parameters.put("foo", "bar");
 
     StreamingMockHttpOutputMessage outputMessage = new StreamingMockHttpOutputMessage();
-    this.converter.write(parts,
+    this.multipart.write(parts,
             new MediaType("multipart", "form-data", parameters), outputMessage);
 
     final MediaType contentType = outputMessage.getHeaders().getContentType();
@@ -455,8 +457,8 @@ class FormHttpMessageConverterTests {
     parts.add("part2", entity);
 
     MockHttpOutputMessage outputMessage = new MockHttpOutputMessage();
-    this.converter.setMultipartCharset(StandardCharsets.UTF_8);
-    this.converter.write(parts, new MediaType("multipart", "form-data", StandardCharsets.UTF_8), outputMessage);
+    this.multipart.setMultipartCharset(StandardCharsets.UTF_8);
+    this.multipart.write(parts, new MediaType("multipart", "form-data", StandardCharsets.UTF_8), outputMessage);
 
     final MediaType contentType = outputMessage.getHeaders().getContentType();
     assertThat(contentType.getParameter("boundary")).as("No boundary found").isNotNull();
@@ -494,16 +496,16 @@ class FormHttpMessageConverterTests {
     parts.add("logo", logo);
 
     MockHttpOutputMessage outputMessage = new MockHttpOutputMessage();
-    this.converter.write(parts, MULTIPART_FORM_DATA, outputMessage);
+    this.multipart.write(parts, MULTIPART_FORM_DATA, outputMessage);
 
     MediaType contentType = outputMessage.getHeaders().getContentType();
     Map<String, String> parameters = contentType.getParameters();
     assertThat(parameters).containsOnlyKeys("boundary");
 
-    this.converter.setCharset(StandardCharsets.ISO_8859_1);
+    this.multipart.setCharset(StandardCharsets.ISO_8859_1);
 
     outputMessage = new MockHttpOutputMessage();
-    this.converter.write(parts, MULTIPART_FORM_DATA, outputMessage);
+    this.multipart.write(parts, MULTIPART_FORM_DATA, outputMessage);
 
     parameters = outputMessage.getHeaders().getContentType().getParameters();
     assertThat(parameters).containsOnlyKeys("boundary", "charset");
@@ -550,7 +552,7 @@ class FormHttpMessageConverterTests {
     assertThat(this.converter.canRead(clazz, mediaType)).as(clazz.getSimpleName() + " : " + mediaType).isTrue();
   }
 
-  private void asssertCannotReadMultipart() {
+  private void assertCannotReadMultipart() {
     assertCannotRead(new MediaType("multipart", "*"));
     assertCannotRead(MULTIPART_FORM_DATA);
     assertCannotRead(MULTIPART_MIXED);
@@ -567,12 +569,12 @@ class FormHttpMessageConverterTests {
 
   private void assertCanWrite(MediaType mediaType) {
     Class<?> clazz = MultiValueMap.class;
-    assertThat(this.converter.canWrite(clazz, mediaType)).as(clazz.getSimpleName() + " : " + mediaType).isTrue();
+    assertThat(this.multipart.canWrite(clazz, mediaType)).as(clazz.getSimpleName() + " : " + mediaType).isTrue();
   }
 
   private void assertCannotWrite(MediaType mediaType) {
     Class<?> clazz = MultiValueMap.class;
-    assertThat(this.converter.canWrite(clazz, mediaType)).as(clazz.getSimpleName() + " : " + mediaType).isFalse();
+    assertThat(this.multipart.canWrite(clazz, mediaType)).as(clazz.getSimpleName() + " : " + mediaType).isFalse();
   }
 
   private static class StreamingMockHttpOutputMessage extends MockHttpOutputMessage implements StreamingHttpOutputMessage {

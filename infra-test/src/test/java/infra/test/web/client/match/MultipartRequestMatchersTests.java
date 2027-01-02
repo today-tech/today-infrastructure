@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.client.match;
 
@@ -28,12 +28,12 @@ import java.util.Map;
 import infra.http.HttpHeaders;
 import infra.http.HttpOutputMessage;
 import infra.http.MediaType;
-import infra.http.converter.FormHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.test.mock.http.client.MockClientHttpRequest;
-import infra.web.mock.MockMemoryFilePart;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
-import infra.web.multipart.Part;
+import infra.web.mock.MockMemoryFilePart;
 
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
@@ -172,7 +172,7 @@ class MultipartRequestMatchersTests {
   }
 
   private void writeForm() throws IOException {
-    new FormHttpMessageConverter().write(this.input, MediaType.MULTIPART_FORM_DATA,
+    new MultipartHttpMessageConverter().write(this.input, MediaType.MULTIPART_FORM_DATA,
             new HttpOutputMessage() {
               @Override
               public OutputStream getBody() throws IOException {

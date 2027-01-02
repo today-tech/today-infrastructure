@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.function;
 
@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.nio.file.NoSuchFileException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -37,15 +38,18 @@ import infra.http.converter.GenericHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.SmartHttpMessageConverter;
 import infra.http.converter.StringHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.http.server.PathContainer;
+import infra.util.MultiValueMap;
 import infra.validation.BindException;
 import infra.web.HandlerMatchingMetadata;
 import infra.web.HttpMediaTypeNotSupportedException;
 import infra.web.accept.ApiVersionStrategy;
-import infra.web.mock.MockRequest;
 import infra.web.mock.MockCookie;
+import infra.web.mock.MockRequest;
+import infra.web.mock.MockResponse;
 import infra.web.mock.MockServerHttpExchange;
-import infra.web.multipart.Part;
 import infra.web.util.pattern.PathPatternParser;
 import infra.web.view.PathPatternsTestUtils;
 
@@ -147,6 +151,36 @@ class DefaultServerRequestBuilderTests {
     HandlerMatchingMetadata.set(exchange, new HandlerMatchingMetadata(this, lookupPath.value(),
             lookupPath, parser.parse("/items/{item}"), parser));
     assertThat(result.pathVariables()).containsEntry("item", "42");
+  }
+
+  @Test
+  void replacementMultipartBodyHasItsOwnPartsUntilRequestCompletion() throws IOException {
+    MockRequest request = PathPatternsTestUtils.initRequest("POST", "/", true);
+    request.setContentType("multipart/form-data; boundary=test");
+    var exchange = new MockServerHttpExchange(null, request, new MockResponse());
+    var converter = new MultipartHttpMessageConverter();
+    converter.setMaxInMemorySize(1);
+    var original = ServerRequest.create(exchange, List.of(converter));
+    var replacement = ServerRequest.from(original).body("""
+            --test\r
+            Content-Disposition: form-data; name="file"; filename="a.txt"\r
+            \r
+            replacement\r
+            --test--\r
+            """).build();
+
+    var parts = replacement.parts();
+    Part file = parts.getFirst("file");
+    try {
+      assertThat(file.isInMemory()).isFalse();
+      assertThat(file.getContentAsString()).isEqualTo("replacement");
+      assertThat(replacement.body(new ParameterizedTypeReference<MultiValueMap<String, Part>>() { })).isSameAs(parts);
+      assertThat(original.parts()).isEmpty();
+    }
+    finally {
+      exchange.requestCompleted();
+    }
+    assertThatExceptionOfType(NoSuchFileException.class).isThrownBy(file::getContentAsByteArray);
   }
 
   @Test

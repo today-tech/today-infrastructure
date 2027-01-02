@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,6 +45,8 @@ import infra.http.HttpStatusCode;
 import infra.http.InvalidMediaTypeException;
 import infra.http.MediaType;
 import infra.http.ResponseCookie;
+import infra.http.converter.multipart.MultipartInputMessage;
+import infra.http.converter.multipart.Part;
 import infra.http.server.RequestPath;
 import infra.http.server.ServerHttpRequest;
 import infra.http.server.ServerHttpResponse;
@@ -70,7 +72,7 @@ import infra.web.util.WebUtils;
  * @see AbstractServerHttpExchange
  * @since 1.0
  */
-public interface ServerHttpExchange extends InputStreamSource, OutputStreamSource, ServerHttpRequest {
+public interface ServerHttpExchange extends InputStreamSource, OutputStreamSource, ServerHttpRequest, MultipartInputMessage {
 
   /**
    * Scope identifier for request scope: "request".
@@ -111,11 +113,17 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
    * @since 1.0
    */
   enum Lifecycle {
-    /** Before response headers are committed */
+    /**
+     * Before response headers are committed.
+     */
     COMMITTING,
-    /** After response headers have been committed */
+    /**
+     * After response headers have been committed.
+     */
     COMMITTED,
-    /** After request processing completes */
+    /**
+     * After request processing completes.
+     */
     COMPLETED
   }
 
@@ -528,6 +536,14 @@ public interface ServerHttpExchange extends InputStreamSource, OutputStreamSourc
    * @see #isMultipart()
    */
   MultipartRequest asMultipartRequest();
+
+  /**
+   * Reuse the parts managed by {@link #asMultipartRequest()} for message conversion.
+   */
+  @Override
+  default MultiValueMap<String, Part> getMultipartParts() {
+    return asMultipartRequest().getParts();
+  }
 
   // ---------------------------------------------------------------------
   // Async

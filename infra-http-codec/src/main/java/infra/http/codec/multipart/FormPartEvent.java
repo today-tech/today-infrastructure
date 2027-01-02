@@ -76,9 +76,7 @@ public interface FormPartEvent extends PartEvent {
     return Mono.fromCallable(() -> {
       HttpHeaders headers = HttpHeaders.forWritable();
       headers.setContentType(MediaType.TEXT_PLAIN.withCharset(StandardCharsets.UTF_8));
-      headers.setContentDisposition(ContentDisposition.formData().
-              name(name)
-              .build());
+      headers.setContentDisposition(ContentDisposition.formData().name(name));
       if (headersConsumer != null) {
         headersConsumer.accept(headers);
       }

@@ -33,6 +33,7 @@ import infra.http.converter.feed.RssChannelHttpMessageConverter;
 import infra.http.converter.json.GsonHttpMessageConverter;
 import infra.http.converter.json.JacksonJsonHttpMessageConverter;
 import infra.http.converter.json.JsonbHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.http.converter.smile.JacksonSmileHttpMessageConverter;
 import infra.http.converter.xml.JacksonXmlHttpMessageConverter;
 import infra.http.converter.xml.Jaxb2RootElementHttpMessageConverter;
@@ -88,8 +89,6 @@ class DefaultHttpMessageConverters implements HttpMessageConverters {
     private static final boolean ROME_PRESENT;
 
     boolean registerDefaults;
-
-    @Nullable ByteArrayHttpMessageConverter byteArrayConverter;
 
     @Nullable HttpMessageConverter<?> stringConverter;
 
@@ -168,7 +167,7 @@ class DefaultHttpMessageConverters implements HttpMessageConverters {
     }
 
     void addCustomMessageConverter(HttpMessageConverter<?> customConverter) {
-      Assert.notNull(customConverter, "'customConverter' is required");
+      Assert.notNull(customConverter, "customConverter is required");
       this.customConverters.add(customConverter);
     }
 
@@ -176,15 +175,38 @@ class DefaultHttpMessageConverters implements HttpMessageConverters {
       this.configurer = (this.configurer != null) ? this.configurer.andThen(configurer) : configurer;
     }
 
-    List<HttpMessageConverter<?>> getBaseConverters() {
-      ArrayList<HttpMessageConverter<?>> converters = new ArrayList<>();
-      if (this.byteArrayConverter != null) {
-        converters.add(this.byteArrayConverter);
+    HttpMessageConverters buildConverters() {
+      var converters = new ArrayList<>(this.customConverters);
+      List<HttpMessageConverter<?>> core = this.registerDefaults ? getCoreConverters() : List.of();
+      if (this.registerDefaults) {
+        converters.add(new ByteArrayHttpMessageConverter());
+        if (this.stringConverter != null) {
+          converters.add(this.stringConverter);
+        }
+        converters.add(new FormHttpMessageConverter());
+        if (this.resourceConverter != null) {
+          converters.add(this.resourceConverter);
+        }
+        if (this.resourceRegionConverter != null) {
+          converters.add(this.resourceRegionConverter);
+        }
       }
-      if (this.stringConverter != null) {
-        converters.add(this.stringConverter);
+      if (!converters.isEmpty()) {
+        // Part writers have their own charset settings, independent of the top-level converters.
+        var partConverters = new ArrayList<>(this.customConverters);
+        if (this.registerDefaults) {
+          partConverters.add(new ByteArrayHttpMessageConverter());
+          partConverters.add(new StringHttpMessageConverter());
+          partConverters.add(new ResourceHttpMessageConverter());
+          partConverters.addAll(core);
+        }
+        converters.add(new MultipartHttpMessageConverter(partConverters));
       }
-      return converters;
+      converters.addAll(core);
+      if (this.configurer != null) {
+        converters.forEach(this.configurer);
+      }
+      return new DefaultHttpMessageConverters(converters);
     }
 
     List<HttpMessageConverter<?>> getCoreConverters() {
@@ -216,13 +238,7 @@ class DefaultHttpMessageConverters implements HttpMessageConverters {
       return converters;
     }
 
-    List<HttpMessageConverter<?>> getCustomConverters() {
-      return this.customConverters;
-    }
-
     void detectMessageConverters() {
-      this.byteArrayConverter = new ByteArrayHttpMessageConverter();
-
       if (this.stringConverter == null) {
         this.stringConverter = new StringHttpMessageConverter();
       }
@@ -361,25 +377,7 @@ class DefaultHttpMessageConverters implements HttpMessageConverters {
         this.resourceConverter = new ResourceHttpMessageConverter(false);
         detectMessageConverters();
       }
-      ArrayList<HttpMessageConverter<?>> partConverters = new ArrayList<>(getCustomConverters());
-      ArrayList<HttpMessageConverter<?>> allConverters = new ArrayList<>(getCustomConverters());
-      if (registerDefaults) {
-        partConverters.addAll(getCoreConverters());
-        allConverters.addAll(getBaseConverters());
-        if (resourceConverter != null) {
-          allConverters.add(resourceConverter);
-        }
-      }
-      if (!partConverters.isEmpty() || !allConverters.isEmpty()) {
-        allConverters.add(new AllEncompassingFormHttpMessageConverter(partConverters));
-      }
-      if (registerDefaults) {
-        allConverters.addAll(getCoreConverters());
-      }
-      if (configurer != null) {
-        allConverters.forEach(configurer);
-      }
-      return new DefaultHttpMessageConverters(allConverters);
+      return buildConverters();
     }
   }
 
@@ -468,28 +466,7 @@ class DefaultHttpMessageConverters implements HttpMessageConverters {
         this.resourceRegionConverter = new ResourceRegionHttpMessageConverter();
         detectMessageConverters();
       }
-      ArrayList<HttpMessageConverter<?>> partConverters = new ArrayList<>(getCustomConverters());
-      ArrayList<HttpMessageConverter<?>> allConverters = new ArrayList<>(getCustomConverters());
-      if (registerDefaults) {
-        partConverters.addAll(getCoreConverters());
-        allConverters.addAll(getBaseConverters());
-        if (resourceConverter != null) {
-          allConverters.add(resourceConverter);
-        }
-        if (resourceRegionConverter != null) {
-          allConverters.add(resourceRegionConverter);
-        }
-      }
-      if (!partConverters.isEmpty() || !allConverters.isEmpty()) {
-        allConverters.add(new AllEncompassingFormHttpMessageConverter(partConverters));
-      }
-      if (registerDefaults) {
-        allConverters.addAll(getCoreConverters());
-      }
-      if (configurer != null) {
-        allConverters.forEach(configurer);
-      }
-      return new DefaultHttpMessageConverters(allConverters);
+      return buildConverters();
     }
   }
 

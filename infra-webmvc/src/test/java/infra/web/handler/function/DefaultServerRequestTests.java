@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.function;
 
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.IOException;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -49,16 +50,17 @@ import infra.http.MediaType;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.StringHttpMessageConverter;
 import infra.http.converter.json.JacksonJsonHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
 import infra.validation.BindException;
 import infra.web.HttpMediaTypeNotSupportedException;
-import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockMemoryPart;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
+import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.api.Cookie;
-import infra.web.multipart.Part;
 import infra.web.view.PathPatternsTestUtils;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -214,6 +216,25 @@ class DefaultServerRequestTests {
     assertThat(request.params().entrySet())
             .extracting(Map.Entry::getKey)
             .containsExactly("charlie", "alpha", "bravo");
+  }
+
+  @Test
+  void multipartBodyUsesExchangePartsWithoutReadingTheRawStream() throws IOException {
+    MockRequest mockRequest = PathPatternsTestUtils.initRequest("POST", "/", true);
+    mockRequest.setContentType(MediaType.MULTIPART_FORM_DATA_VALUE);
+    var part = new MockMemoryPart("file", "foo.txt", "foo".getBytes(UTF_8));
+    mockRequest.addPart(part);
+    var exchange = new MockServerHttpExchange(null, mockRequest, new MockResponse());
+    var converter = new MultipartHttpMessageConverter();
+    converter.setMaxParts(0);
+    ServerRequest request = ServerRequest.create(exchange, List.of(converter));
+    var type = new ParameterizedTypeReference<MultiValueMap<String, Part>>() { };
+
+    assertThat(request.body(type)).isSameAs(request.parts());
+    assertThat(request.parts().getFirst("file")).isSameAs(part);
+    assertThat(ServerRequest.from(request).build().body(type)).isSameAs(request.parts());
+    assertThatExceptionOfType(HttpMediaTypeNotSupportedException.class).isThrownBy(() ->
+            request.body(new ParameterizedTypeReference<MultiValueMap<String, String>>() { }));
   }
 
   @Test

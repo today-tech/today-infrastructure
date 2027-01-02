@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.mock;
 
@@ -50,6 +50,7 @@ import infra.context.ApplicationContext;
 import infra.core.DefaultAttributeAccessor;
 import infra.http.HttpHeaders;
 import infra.http.MediaType;
+import infra.http.converter.multipart.Part;
 import infra.lang.Constant;
 import infra.lang.Contract;
 import infra.session.Session;
@@ -63,7 +64,6 @@ import infra.web.mock.api.Cookie;
 import infra.web.mock.api.MockContext;
 import infra.web.mock.api.MockException;
 import infra.web.mock.api.MockInputStream;
-import infra.web.multipart.Part;
 
 /**
  * Mock implementation of the {@link MockRequest} interface.
@@ -178,7 +178,9 @@ public class MockRequest extends DefaultAttributeAccessor {
 
   private String remoteHost = DEFAULT_REMOTE_HOST;
 
-  /** List of locales in descending order. */
+  /**
+   * List of locales in descending order.
+   */
   private final LinkedList<Locale> locales = new LinkedList<>();
 
   private boolean secure = false;
@@ -782,7 +784,9 @@ public class MockRequest extends DefaultAttributeAccessor {
     return this.localPort;
   }
 
-  /** Start asynchronous processing without an associated response. */
+  /**
+   * Start asynchronous processing without an associated response.
+   */
   public MockAsyncContext startAsync() {
     return startAsync(null);
   }
@@ -834,7 +838,9 @@ public class MockRequest extends DefaultAttributeAccessor {
     this.asyncContext = asyncContext;
   }
 
-  /** Return the lifecycle associated with the most recent async processing. */
+  /**
+   * Return the lifecycle associated with the most recent async processing.
+   */
   public @Nullable MockAsyncContext getAsyncContext() {
     return this.asyncContext;
   }

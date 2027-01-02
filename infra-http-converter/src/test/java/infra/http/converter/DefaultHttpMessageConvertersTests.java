@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.converter;
 
@@ -36,6 +36,7 @@ import infra.http.converter.feed.RssChannelHttpMessageConverter;
 import infra.http.converter.json.JacksonJsonHttpMessageConverter;
 import infra.http.converter.json.GsonHttpMessageConverter;
 import infra.http.converter.json.JsonbHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.http.converter.smile.JacksonSmileHttpMessageConverter;
 import infra.http.converter.xml.JacksonXmlHttpMessageConverter;
 import infra.http.converter.yaml.JacksonYamlHttpMessageConverter;
@@ -99,7 +100,7 @@ class DefaultHttpMessageConvertersTests {
     var converters = HttpMessageConverters.forServer().disableDefaults()
             .addCustomConverter(custom).build();
     assertThat(converters.asList()).hasExactlyElementsOfTypes(CustomHttpMessageConverter.class,
-            AllEncompassingFormHttpMessageConverter.class);
+            MultipartHttpMessageConverter.class);
     assertThat(converters.iterator()).toIterable().containsExactlyElementsOf(converters.asList());
   }
 
@@ -118,7 +119,7 @@ class DefaultHttpMessageConvertersTests {
     assertThat(converters.asList()).startsWith(custom).contains(xml, smile, cbor, yaml);
     assertThatExceptionOfType(UnsupportedOperationException.class).isThrownBy(() -> converters.asList().clear());
     assertThat(builder.disableDefaults().build().asList()).hasExactlyElementsOfTypes(
-            CustomHttpMessageConverter.class, AllEncompassingFormHttpMessageConverter.class);
+            CustomHttpMessageConverter.class, MultipartHttpMessageConverter.class);
     assertThat(HttpMessageConverters.forClient().registerDefaults().disableDefaults().build().isEmpty()).isTrue();
   }
 
@@ -134,10 +135,10 @@ class DefaultHttpMessageConvertersTests {
 
     var converters = builder.addCustomConverters(null).addCustomConverters(List.of(custom)).build();
     assertThat(converters.asList()).startsWith(custom).contains(xml, smile, cbor, yaml);
-    assertThat(findMessageConverter(AllEncompassingFormHttpMessageConverter.class, converters).getPartConverters())
+    assertThat(findMessageConverter(MultipartHttpMessageConverter.class, converters).getPartConverters())
             .contains(xml, smile, cbor, yaml, custom);
     assertThat(builder.disableDefaults().build().asList()).hasExactlyElementsOfTypes(
-            CustomHttpMessageConverter.class, AllEncompassingFormHttpMessageConverter.class);
+            CustomHttpMessageConverter.class, MultipartHttpMessageConverter.class);
   }
 
   @Test
@@ -194,8 +195,9 @@ class DefaultHttpMessageConvertersTests {
     void defaultConverters() {
       var converters = HttpMessageConverters.forClient().registerDefaults().build();
       assertThat(converters).hasExactlyElementsOfTypes(ByteArrayHttpMessageConverter.class,
-              StringHttpMessageConverter.class, ResourceHttpMessageConverter.class,
-              AllEncompassingFormHttpMessageConverter.class, JacksonJsonHttpMessageConverter.class, JacksonSmileHttpMessageConverter.class,
+              StringHttpMessageConverter.class, FormHttpMessageConverter.class, ResourceHttpMessageConverter.class,
+              MultipartHttpMessageConverter.class,
+              JacksonJsonHttpMessageConverter.class, JacksonSmileHttpMessageConverter.class,
               JacksonCborHttpMessageConverter.class, JacksonYamlHttpMessageConverter.class, JacksonXmlHttpMessageConverter.class,
               AtomFeedHttpMessageConverter.class, RssChannelHttpMessageConverter.class);
     }
@@ -203,7 +205,7 @@ class DefaultHttpMessageConvertersTests {
     @Test
     void multipartConverterContainsOtherConverters() {
       var converters = HttpMessageConverters.forClient().registerDefaults().build();
-      var multipartConverter = findMessageConverter(AllEncompassingFormHttpMessageConverter.class, converters);
+      var multipartConverter = findMessageConverter(MultipartHttpMessageConverter.class, converters);
 
       assertThat(multipartConverter.getPartConverters()).hasExactlyElementsOfTypes(
               ByteArrayHttpMessageConverter.class, StringHttpMessageConverter.class,
@@ -216,7 +218,7 @@ class DefaultHttpMessageConvertersTests {
     void registerCustomMessageConverter() {
       var converters = HttpMessageConverters.forClient()
               .addCustomConverter(new CustomHttpMessageConverter()).build();
-      assertThat(converters).hasExactlyElementsOfTypes(CustomHttpMessageConverter.class, AllEncompassingFormHttpMessageConverter.class);
+      assertThat(converters).hasExactlyElementsOfTypes(CustomHttpMessageConverter.class, MultipartHttpMessageConverter.class);
     }
 
     @Test
@@ -225,8 +227,8 @@ class DefaultHttpMessageConvertersTests {
               .addCustomConverter(new CustomHttpMessageConverter()).build();
       assertThat(converters).hasExactlyElementsOfTypes(
               CustomHttpMessageConverter.class, ByteArrayHttpMessageConverter.class,
-              StringHttpMessageConverter.class, ResourceHttpMessageConverter.class,
-              AllEncompassingFormHttpMessageConverter.class,
+              StringHttpMessageConverter.class, FormHttpMessageConverter.class, ResourceHttpMessageConverter.class,
+              MultipartHttpMessageConverter.class,
               JacksonJsonHttpMessageConverter.class, JacksonSmileHttpMessageConverter.class,
               JacksonCborHttpMessageConverter.class,
               JacksonYamlHttpMessageConverter.class, JacksonXmlHttpMessageConverter.class,
@@ -238,8 +240,8 @@ class DefaultHttpMessageConvertersTests {
     void registerCustomConverterInMultipartConverter() {
       var converters = HttpMessageConverters.forClient().registerDefaults()
               .addCustomConverter(new CustomHttpMessageConverter()).build();
-      var multipartConverter = findMessageConverter(AllEncompassingFormHttpMessageConverter.class, converters);
-      assertThat(multipartConverter.getPartConverters()).hasAtLeastOneElementOfType(CustomHttpMessageConverter.class);
+      var multipartConverter = findMessageConverter(MultipartHttpMessageConverter.class, converters);
+      assertThat(multipartConverter.getPartConverters()).startsWith(converters.asList().get(0));
     }
 
     @Test
@@ -300,8 +302,8 @@ class DefaultHttpMessageConvertersTests {
       var converters = HttpMessageConverters.forServer().registerDefaults().build();
       assertThat(converters).hasExactlyElementsOfTypes(
               ByteArrayHttpMessageConverter.class, StringHttpMessageConverter.class,
-              ResourceHttpMessageConverter.class, ResourceRegionHttpMessageConverter.class,
-              AllEncompassingFormHttpMessageConverter.class,
+              FormHttpMessageConverter.class, ResourceHttpMessageConverter.class, ResourceRegionHttpMessageConverter.class,
+              MultipartHttpMessageConverter.class,
               JacksonJsonHttpMessageConverter.class, JacksonSmileHttpMessageConverter.class,
               JacksonCborHttpMessageConverter.class,
               JacksonYamlHttpMessageConverter.class, JacksonXmlHttpMessageConverter.class,
@@ -311,7 +313,7 @@ class DefaultHttpMessageConvertersTests {
     @Test
     void multipartConverterContainsOtherConverters() {
       var converters = HttpMessageConverters.forServer().registerDefaults().build();
-      var multipartConverter = findMessageConverter(AllEncompassingFormHttpMessageConverter.class, converters);
+      var multipartConverter = findMessageConverter(MultipartHttpMessageConverter.class, converters);
 
       assertThat(multipartConverter.getPartConverters()).hasExactlyElementsOfTypes(
               ByteArrayHttpMessageConverter.class, StringHttpMessageConverter.class,
@@ -327,7 +329,7 @@ class DefaultHttpMessageConvertersTests {
     void registerCustomMessageConverter() {
       var converters = HttpMessageConverters.forServer()
               .addCustomConverter(new CustomHttpMessageConverter()).build();
-      assertThat(converters).hasExactlyElementsOfTypes(CustomHttpMessageConverter.class, AllEncompassingFormHttpMessageConverter.class);
+      assertThat(converters).hasExactlyElementsOfTypes(CustomHttpMessageConverter.class, MultipartHttpMessageConverter.class);
     }
 
     @Test
@@ -337,8 +339,8 @@ class DefaultHttpMessageConvertersTests {
       assertThat(converters).hasExactlyElementsOfTypes(
               CustomHttpMessageConverter.class,
               ByteArrayHttpMessageConverter.class, StringHttpMessageConverter.class,
-              ResourceHttpMessageConverter.class, ResourceRegionHttpMessageConverter.class,
-              AllEncompassingFormHttpMessageConverter.class,
+              FormHttpMessageConverter.class, ResourceHttpMessageConverter.class, ResourceRegionHttpMessageConverter.class,
+              MultipartHttpMessageConverter.class,
               JacksonJsonHttpMessageConverter.class, JacksonSmileHttpMessageConverter.class,
               JacksonCborHttpMessageConverter.class,
               JacksonYamlHttpMessageConverter.class, JacksonXmlHttpMessageConverter.class,
@@ -350,8 +352,8 @@ class DefaultHttpMessageConvertersTests {
     void registerCustomConverterInMultipartConverter() {
       var converters = HttpMessageConverters.forServer().registerDefaults()
               .addCustomConverter(new CustomHttpMessageConverter()).build();
-      var multipartConverter = findMessageConverter(AllEncompassingFormHttpMessageConverter.class, converters);
-      assertThat(multipartConverter.getPartConverters()).hasAtLeastOneElementOfType(CustomHttpMessageConverter.class);
+      var multipartConverter = findMessageConverter(MultipartHttpMessageConverter.class, converters);
+      assertThat(multipartConverter.getPartConverters()).startsWith(converters.asList().get(0));
     }
 
     @Test

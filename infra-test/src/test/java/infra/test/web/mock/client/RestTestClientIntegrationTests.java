@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
@@ -28,18 +28,23 @@ import org.junit.jupiter.params.provider.MethodSource;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 import java.util.zip.GZIPOutputStream;
 
+import infra.core.ParameterizedTypeReference;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.HttpComponentsClientHttpRequestFactory;
 import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.ReactorClientHttpRequestFactory;
+import infra.http.converter.multipart.Part;
+import infra.util.MultiValueMap;
 import mockwebserver3.MockResponse;
 import mockwebserver3.MockWebServer;
 import okio.Buffer;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.argumentSet;
 
 /**
@@ -67,6 +72,43 @@ class RestTestClientIntegrationTests {
     this.testClient = RestTestClient.bindToServer(requestFactory)
             .baseURI(this.server.url("/").toString())
             .build();
+  }
+
+  @Test
+  void readsDiskBackedMultipartResponse() throws IOException {
+    byte[] fileContent = new byte[256 * 1024 + 1];
+    Arrays.fill(fileContent, (byte) 0xff);
+    var body = new Buffer()
+            .writeUtf8("--test\r\nContent-Disposition: attachment; filename=\"data.bin\"\r\n\r\n")
+            .write(fileContent)
+            .writeUtf8("\r\n--test\r\n\r\nsecond part\r\n--test--\r\n");
+    this.server.enqueue(new MockResponse.Builder()
+            .setHeader("Content-Type", "multipart/mixed; boundary=\"test\"")
+            .chunkedBody(body, 1024)
+            .build());
+
+    var bodyType = new ParameterizedTypeReference<MultiValueMap<String, Part>>() { };
+    var parts = this.testClient.get().uri("/").exchangeSuccessfully().expectBody(bodyType).returnResult().getResponseBody();
+    assertThat(parts).isNotNull();
+    try {
+      assertThat(parts).containsOnlyKeys("");
+      var attachments = parts.get("");
+      assertThat(attachments).hasSize(2);
+      Part file = attachments.get(0);
+      assertThat(file.isInMemory()).isFalse();
+      assertThat(file.getOriginalFilename()).isEqualTo("data.bin");
+      try (var input = file.getInputStream()) {
+        assertThat(input.readAllBytes()).isEqualTo(fileContent);
+      }
+      assertThat(attachments.get(1).getContentAsString()).isEqualTo("second part");
+    }
+    finally {
+      for (var values : parts.values()) {
+        for (Part part : values) {
+          part.cleanup();
+        }
+      }
+    }
   }
 
   @Test

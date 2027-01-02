@@ -23,13 +23,13 @@ included within the JAR file of the ‘infra-core’ module.
 ===============================================================================
 
 ===============================================================================
-The module “infra-webmvc” within this distribution contains modified portions of
+The module “infra-http-converter” within this distribution contains modified portions of
 the Apache Commons FileUpload library.
 
 It is licensed under the Apache License, Version 2.0.
 
 The complete copyright notices and license texts for this component are
-included within the JAR file of the ‘infra-webmvc’ module.
+included within the JAR file of the ‘infra-http-converter’ module.
 ===============================================================================
 
 ===============================================================================

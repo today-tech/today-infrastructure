@@ -1,0 +1,46 @@
+/*
+ * Copyright 2017 - 2027 the TODAY authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package infra.http.converter.multipart;
+
+import org.jspecify.annotations.Nullable;
+
+import infra.http.converter.HttpMessageConversionException;
+
+/**
+ * Raised when multipart content is malformed or exceeds a configured limit.
+ *
+ * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
+ * @since 1.0
+ */
+@SuppressWarnings("serial")
+public class MultipartParseException extends HttpMessageConversionException {
+
+  /**
+   * Create an exception with the given detail message.
+   */
+  public MultipartParseException(@Nullable String message) {
+    this(message, null);
+  }
+
+  /**
+   * Create an exception with the given detail message and cause.
+   */
+  public MultipartParseException(@Nullable String message, @Nullable Throwable cause) {
+    super(message != null ? message : "Failed to parse multipart content", cause);
+  }
+
+}

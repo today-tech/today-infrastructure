@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.converter;
 
@@ -59,6 +59,17 @@ public interface HttpMessageConverter<T> {
    * @return {@code true} if writable; {@code false} otherwise
    */
   boolean canWrite(Class<?> clazz, @Nullable MediaType mediaType);
+
+  /**
+   * Whether this converter can write the given body more than once, for example
+   * when an HTTP client retries a streaming request. Defaults to {@code false}.
+   *
+   * @param body the value to write
+   * @param contentType the content type, if known
+   */
+  default boolean canWriteRepeatedly(T body, @Nullable MediaType contentType) {
+    return false;
+  }
 
   /**
    * Return the list of media types supported by this converter. The list may

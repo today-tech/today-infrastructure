@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.samples.standalone;
 
@@ -30,8 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 import infra.http.HttpMethod;
-import infra.web.mock.MockMemoryFilePart;
-import infra.web.mock.MockMemoryPart;
+import infra.http.converter.multipart.Part;
 import infra.stereotype.Controller;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.request.MockMultipartHttpRequestBuilder;
@@ -41,7 +40,8 @@ import infra.web.annotation.PostMapping;
 import infra.web.annotation.PutMapping;
 import infra.web.annotation.RequestParam;
 import infra.web.annotation.RequestPart;
-import infra.web.multipart.Part;
+import infra.web.mock.MockMemoryFilePart;
+import infra.web.mock.MockMemoryPart;
 
 import static infra.test.web.mock.request.MockMvcRequestBuilders.multipart;
 import static infra.test.web.mock.request.MockMvcRequestBuilders.post;

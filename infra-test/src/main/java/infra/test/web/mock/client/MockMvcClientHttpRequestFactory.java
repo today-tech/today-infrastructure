@@ -31,6 +31,7 @@ import infra.http.MediaType;
 import infra.http.client.ClientHttpRequest;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpResponse;
+import infra.http.converter.multipart.Part;
 import infra.test.mock.http.client.MockClientHttpRequest;
 import infra.test.mock.http.client.MockClientHttpResponse;
 import infra.test.web.mock.MockMvc;
@@ -40,7 +41,6 @@ import infra.util.StringUtils;
 import infra.web.mock.MockResponse;
 import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.api.Cookie;
-import infra.web.multipart.Part;
 import infra.web.multipart.parsing.DefaultMultipartParser;
 
 import static infra.test.web.mock.request.MockMvcRequestBuilders.request;

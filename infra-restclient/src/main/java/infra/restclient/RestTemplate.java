@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.restclient;
 
@@ -858,10 +858,11 @@ public class RestTemplate extends InterceptingHttpAccessor implements RestOperat
             if (resolvableType == null) {
               resolvableType = ResolvableType.forType(requestBodyType);
             }
-            if (smart.canWrite(resolvableType, requestBodyClass, requestContentType)) {
+            MediaType candidateType = RestClientUtils.getRequestContentType(smart, requestBody, requestContentType);
+            if (smart.canWrite(resolvableType, requestBodyClass, candidateType)) {
               httpRequest.getHeaders().setAll(requestEntity.getHeaders());
-              logBody(requestBody, requestContentType, smart);
-              smart.write(requestBody, resolvableType, requestContentType, httpRequest, null);
+              logBody(requestBody, candidateType, smart);
+              smart.write(requestBody, resolvableType, candidateType, httpRequest, null);
               return;
             }
           }

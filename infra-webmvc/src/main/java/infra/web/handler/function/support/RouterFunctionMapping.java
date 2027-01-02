@@ -14,23 +14,20 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.function.support;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 import infra.beans.factory.InitializingBean;
 import infra.context.ApplicationContext;
 import infra.core.annotation.Order;
-import infra.http.converter.AllEncompassingFormHttpMessageConverter;
-import infra.http.converter.ByteArrayHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
-import infra.http.converter.StringHttpMessageConverter;
+import infra.http.converter.HttpMessageConverters;
 import infra.util.CollectionUtils;
 import infra.web.ServerHttpExchange;
 import infra.web.accept.DefaultApiVersionStrategy;
@@ -182,12 +179,7 @@ public class RouterFunctionMapping extends AbstractHandlerMapping implements Ini
    * Initializes a default set of {@linkplain HttpMessageConverter message converters}.
    */
   private void initMessageConverters() {
-    var messageConverters = new ArrayList<HttpMessageConverter<?>>(4);
-    messageConverters.add(new ByteArrayHttpMessageConverter());
-    messageConverters.add(new StringHttpMessageConverter());
-    messageConverters.add(new AllEncompassingFormHttpMessageConverter());
-
-    this.messageConverters = messageConverters;
+    this.messageConverters = HttpMessageConverters.forServer().registerDefaults().asList();
   }
 
   @Override

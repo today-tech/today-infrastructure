@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -26,6 +26,7 @@ import java.util.List;
 
 import infra.core.MethodParameter;
 import infra.http.converter.HttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.validation.annotation.ValidationAnnotationUtils;
 import infra.web.MultipartException;
 import infra.web.ServerHttpExchange;
@@ -36,7 +37,6 @@ import infra.web.bind.MethodArgumentNotValidException;
 import infra.web.bind.MissingRequestPartException;
 import infra.web.handler.method.HandlerParameter;
 import infra.web.handler.method.NamedValueInfo;
-import infra.web.multipart.Part;
 import infra.web.server.NotMultipartRequestException;
 
 /**

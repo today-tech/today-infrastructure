@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.restclient;
 
@@ -53,6 +53,7 @@ import infra.http.client.ClientHttpResponse;
 import infra.http.client.HttpComponentsClientHttpRequestFactory;
 import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.ReactorClientHttpRequestFactory;
+import infra.http.converter.multipart.Part;
 import infra.util.CollectionUtils;
 import infra.util.FastByteArrayOutputStream;
 import infra.util.FileCopyUtils;
@@ -552,6 +553,46 @@ class RestClientIntegrationTests {
       assertThat(request.getPath()).isEqualTo("/streaming/body");
       assertThat(request.getBody().readUtf8()).isEqualTo("test-data");
     });
+  }
+
+  @ParameterizedRestClientTest
+  void infersFormContentTypeFromValues(ClientHttpRequestFactory requestFactory) {
+    startServer(requestFactory);
+    prepareResponse(response -> response.setResponseCode(200));
+    prepareResponse(response -> response.setResponseCode(200));
+    var body = new LinkedMultiValueMap<String, Object>();
+    body.add("text", "a b");
+    body.add("text", "c");
+    this.restClient.post().uri("/form").body(body).retrieve().toBodilessEntity();
+    expectRequest(request -> {
+      assertThat(request.getHeader(HttpHeaders.CONTENT_TYPE)).startsWith(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+      assertThat(request.getBody().readUtf8()).isEqualTo("text=a+b&text=c");
+    });
+
+    body.add("file", new byte[] { 65, 66 });
+    this.restClient.post().uri("/file").body(body).retrieve().toBodilessEntity();
+    expectRequest(request -> {
+      assertThat(request.getHeader(HttpHeaders.CONTENT_TYPE)).startsWith(MediaType.MULTIPART_FORM_DATA_VALUE);
+      assertThat(request.getBody().readUtf8()).contains("name=\"file\"", "\r\n\r\nAB\r\n");
+    });
+  }
+
+  @ParameterizedRestClientTest
+  void readsMultipartResponse(ClientHttpRequestFactory requestFactory) throws IOException {
+    startServer(requestFactory);
+    prepareResponse(response -> response.setHeader(HttpHeaders.CONTENT_TYPE, "multipart/mixed; boundary=b")
+            .setBody("--b\r\nContent-Disposition: attachment; name=\"file\"; filename=\"a.txt\"\r\n\r\ntext\r\n--b--\r\n"));
+    var type = new ParameterizedTypeReference<MultiValueMap<String, Part>>() { };
+    var parts = this.restClient.get().uri("/files").retrieve().body(type);
+    assertThat(parts).isNotNull();
+    Part file = parts.getFirst("file");
+    try {
+      assertThat(file.getOriginalFilename()).isEqualTo("a.txt");
+      assertThat(file.getContentAsString()).isEqualTo("text");
+    }
+    finally {
+      file.cleanup();
+    }
   }
 
   @ParameterizedRestClientTest

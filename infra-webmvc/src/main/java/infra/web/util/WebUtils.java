@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.util;
 
@@ -36,6 +36,7 @@ import infra.core.i18n.LocaleContext;
 import infra.core.i18n.LocaleContextHolder;
 import infra.core.i18n.TimeZoneAwareLocaleContext;
 import infra.http.HttpHeaders;
+import infra.http.converter.multipart.Part;
 import infra.http.uri.UriComponents;
 import infra.http.uri.UriComponentsBuilder;
 import infra.lang.Constant;
@@ -54,7 +55,6 @@ import infra.web.RedirectModelManager;
 import infra.web.ServerHttpExchange;
 import infra.web.bind.MissingRequestParameterException;
 import infra.web.bind.RequestBindingException;
-import infra.web.multipart.Part;
 
 /**
  * Miscellaneous utilities for web applications.
@@ -84,7 +84,9 @@ public abstract class WebUtils {
    */
   public static final String CONTENT_TYPE_CHARSET_PREFIX = ";charset=";
 
-  /** Key for the mutex session attribute. */
+  /**
+   * Key for the mutex session attribute.
+   */
   public static final String SESSION_MUTEX_ATTRIBUTE = WebUtils.class.getName() + ".MUTEX";
 
   /**
@@ -344,6 +346,9 @@ public abstract class WebUtils {
     return port;
   }
 
+  /**
+   * Release all parts of a multipart request, continuing if a part cannot be cleaned up.
+   */
   public static void cleanupMultipartRequest(@Nullable MultiValueMap<String, Part> map) {
     if (CollectionUtils.isNotEmpty(map)) {
       for (var entry : map.entrySet()) {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.function;
 
@@ -43,8 +43,13 @@ import infra.http.HttpMethod;
 import infra.http.MediaType;
 import infra.http.converter.GenericHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
+import infra.http.converter.HttpMessageNotReadableException;
 import infra.http.converter.SmartHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.http.server.RequestPath;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriComponentsBuilder;
 import infra.util.Assert;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
@@ -52,13 +57,13 @@ import infra.validation.BindException;
 import infra.validation.BindingResult;
 import infra.web.HandlerMatchingMetadata;
 import infra.web.HttpMediaTypeNotSupportedException;
+import infra.web.MultipartException;
 import infra.web.ServerHttpExchange;
 import infra.web.accept.ApiVersionStrategy;
 import infra.web.bind.HttpExchangeDataBinder;
 import infra.web.bind.WebDataBinder;
-import infra.web.multipart.Part;
-import infra.http.uri.UriBuilder;
-import infra.http.uri.UriComponentsBuilder;
+import infra.web.server.NotMultipartRequestException;
+import infra.web.util.WebUtils;
 import infra.web.util.pattern.PathMatchInfo;
 
 /**
@@ -86,7 +91,7 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
   private SocketAddress remoteAddress;
 
-  private byte[] body = new byte[0];
+  private byte @Nullable [] body;
 
   private HttpMethod method;
 
@@ -200,6 +205,8 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
   private static final class BuiltServerRequest implements ServerRequest {
 
+    private static final ParameterizedTypeReference<MultiValueMap<String, Part>> PARTS_TYPE = new ParameterizedTypeReference<>() { };
+
     private final HttpMethod method;
 
     private final URI uri;
@@ -212,7 +219,9 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
     private final Map<String, Object> attributes;
 
-    private final byte[] body;
+    private final byte @Nullable [] body;
+
+    private @Nullable MultiValueMap<String, Part> replacementParts;
 
     private final List<HttpMessageConverter<?>> messageConverters;
 
@@ -224,7 +233,7 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
     public BuiltServerRequest(ServerHttpExchange exchange, HttpMethod method, URI uri, HttpHeaders headers,
             MultiValueMap<String, HttpCookie> cookies, Map<String, Object> attributes, MultiValueMap<String, String> params,
-            SocketAddress remoteAddress, byte[] body, List<HttpMessageConverter<?>> messageConverters,
+            SocketAddress remoteAddress, byte @Nullable [] body, List<HttpMessageConverter<?>> messageConverters,
             @Nullable ApiVersionStrategy versionStrategy) {
 
       this.uri = uri;
@@ -257,7 +266,19 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
     @Override
     public MultiValueMap<String, Part> parts() {
-      return exchange.asMultipartRequest().getParts();
+      if (this.body == null) {
+        return this.exchange.getMultipartParts();
+      }
+      MediaType contentType = this.headers.getContentType();
+      if (contentType == null || !contentType.isMultipartType()) {
+        throw new NotMultipartRequestException("Expected a multipart request, got " + contentType, null);
+      }
+      try {
+        return body(PARTS_TYPE);
+      }
+      catch (IOException | HttpMessageNotReadableException ex) {
+        throw new MultipartException("Failed to parse the replacement multipart body", ex);
+      }
     }
 
     @Override
@@ -325,8 +346,21 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
             resolvableType = ResolvableType.forType(bodyType);
           }
           if (smart.canRead(resolvableType, contentType)) {
+            if (smart instanceof MultipartHttpMessageConverter multipart) {
+              if (this.body == null) {
+                return (T) multipart.read(resolvableType, this.exchange, null);
+              }
+              // A replacement body has its own parts, but shares the request lifecycle.
+              if (this.replacementParts == null) {
+                var parts = multipart.read(resolvableType, inputMessage, null);
+                this.exchange.registerCompletedCallback(() -> WebUtils.cleanupMultipartRequest(parts));
+                this.replacementParts = parts;
+              }
+              return (T) this.replacementParts;
+            }
             return (T) smart.read(resolvableType, inputMessage, null);
           }
+          continue;
         }
 
         if (converter.canRead(bodyClass, contentType)) {
@@ -401,7 +435,7 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
 
       @Override
       public InputStream getBody() {
-        return new BodyInputStream(body);
+        return body != null ? new BodyInputStream(body) : InputStream.nullInputStream();
       }
 
       @Override

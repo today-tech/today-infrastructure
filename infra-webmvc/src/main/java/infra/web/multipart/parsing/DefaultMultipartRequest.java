@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,10 +16,10 @@
 
 package infra.web.multipart.parsing;
 
+import infra.http.converter.multipart.Part;
 import infra.util.MultiValueMap;
 import infra.web.ServerHttpExchange;
 import infra.web.multipart.AbstractMultipartRequest;
-import infra.web.multipart.Part;
 
 /**
  * Default implementation of {@link infra.web.multipart.MultipartRequest}.

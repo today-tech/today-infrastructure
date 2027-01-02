@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.mock;
 
@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 
 import infra.http.HttpHeaders;
+import infra.http.converter.multipart.Part;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
@@ -33,7 +34,6 @@ import infra.util.MultiValueMap;
 import infra.web.MultipartException;
 import infra.web.mock.api.MockContext;
 import infra.web.multipart.MultipartRequest;
-import infra.web.multipart.Part;
 import infra.web.util.WebUtils;
 
 /**

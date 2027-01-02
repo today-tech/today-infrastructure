@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.function;
 
@@ -53,7 +53,9 @@ import infra.http.MediaType;
 import infra.http.converter.GenericHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.SmartHttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.http.server.RequestPath;
+import infra.http.uri.UriBuilder;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
@@ -69,9 +71,7 @@ import infra.web.async.WebAsyncRequest;
 import infra.web.bind.HttpExchangeDataBinder;
 import infra.web.bind.WebDataBinder;
 import infra.web.multipart.MultipartRequest;
-import infra.web.multipart.Part;
 import infra.web.util.HttpExchangeUriComponentsBuilder;
-import infra.http.uri.UriBuilder;
 
 /**
  * {@code ServerRequest} implementation based on a {@link ServerHttpExchange}.
@@ -95,9 +95,6 @@ class DefaultServerRequest implements ServerRequest {
 
   @Nullable
   private final ApiVersionStrategy versionStrategy;
-
-  @Nullable
-  private MultiValueMap<String, Part> parts;
 
   public DefaultServerRequest(ServerHttpExchange context, List<HttpMessageConverter<?>> messageConverters) {
     this(context, messageConverters, null);
@@ -215,6 +212,7 @@ class DefaultServerRequest implements ServerRequest {
         if (smart.canRead(resolvableType, contentType)) {
           return (T) smart.read(resolvableType, exchange, null);
         }
+        continue;
       }
 
       if (converter.canRead(bodyClass, contentType)) {
@@ -305,12 +303,7 @@ class DefaultServerRequest implements ServerRequest {
 
   @Override
   public MultiValueMap<String, Part> parts() {
-    MultiValueMap<String, Part> result = this.parts;
-    if (result == null) {
-      result = exchange.asMultipartRequest().getParts();
-      this.parts = result;
-    }
-    return result;
+    return exchange.getMultipartParts();
   }
 
   @Override

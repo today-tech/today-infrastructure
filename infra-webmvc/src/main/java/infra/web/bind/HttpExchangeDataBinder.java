@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.bind;
 
@@ -28,6 +28,7 @@ import java.util.function.Predicate;
 
 import infra.beans.PropertyValues;
 import infra.core.MethodParameter;
+import infra.http.converter.multipart.Part;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.StringUtils;
@@ -35,7 +36,6 @@ import infra.validation.BindException;
 import infra.validation.DataBinder;
 import infra.web.HandlerMatchingMetadata;
 import infra.web.ServerHttpExchange;
-import infra.web.multipart.Part;
 
 /**
  * Special {@link DataBinder} for data binding from web request parameters
@@ -171,7 +171,7 @@ public class HttpExchangeDataBinder extends WebDataBinder {
    * all metadata like original file name, content type, etc are lost in those cases.
    *
    * @param request the request with parameters to bind (can be multipart)
-   * @see infra.web.multipart.Part
+   * @see infra.http.converter.multipart.Part
    * @see #bind(PropertyValues)
    */
   public void bind(ServerHttpExchange request) {
@@ -241,7 +241,7 @@ public class HttpExchangeDataBinder extends WebDataBinder {
    *
    * @param multipartFiles a Map of field name String to Part object
    * @param mpvs the property values to be bound (can be modified)
-   * @see infra.web.multipart.Part
+   * @see infra.http.converter.multipart.Part
    * @see #setBindEmptyMultipartFiles
    */
   protected void bindMultipart(Map<String, List<Part>> multipartFiles, PropertyValues mpvs) {

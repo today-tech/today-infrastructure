@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,10 +33,8 @@ import infra.core.ReactiveAdapterRegistry;
 import infra.core.style.ToStringBuilder;
 import infra.core.task.AsyncTaskExecutor;
 import infra.core.task.SyncTaskExecutor;
-import infra.http.converter.AllEncompassingFormHttpMessageConverter;
-import infra.http.converter.ByteArrayHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
-import infra.http.converter.StringHttpMessageConverter;
+import infra.http.converter.HttpMessageConverters;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.web.ErrorResponse;
@@ -133,14 +131,11 @@ public class ReturnValueHandlerManager extends ApplicationObjectSupport implemen
   private @Nullable AsyncTaskExecutor taskExecutor;
 
   /**
-   * Create a manager with no registered handlers and default message converters
-   * for byte arrays, strings, and form data.
+   * Create a manager with no registered handlers and the default server
+   * {@linkplain HttpMessageConverters#forServer() message converters}.
    */
   public ReturnValueHandlerManager() {
-    this.messageConverters = new ArrayList<>(4);
-    this.messageConverters.add(new ByteArrayHttpMessageConverter());
-    this.messageConverters.add(new StringHttpMessageConverter());
-    this.messageConverters.add(new AllEncompassingFormHttpMessageConverter());
+    this.messageConverters = new ArrayList<>(HttpMessageConverters.forServer().registerDefaults().asList());
   }
 
   /**

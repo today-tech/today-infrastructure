@@ -77,7 +77,7 @@
 | `infra.web.multipart.MultipartRequest`
 | 访问当前多部分请求及其各部分。
 
-| `infra.web.multipart.Part`, `Part[]`, `List<Part>`, `Collection<Part>`
+| `infra.http.converter.multipart.Part`, `Part[]`, `List<Part>`, `Collection<Part>`
 | 访问多部分请求中的指定部分。不加注解时按方法参数名查找；可以用 `@RequestParam` 或 `@RequestPart` 显式指定名称。
 
 | 不带注解的 `java.util.Map<String, Object>`、`infra.ui.Model`、`infra.ui.ModelMap`

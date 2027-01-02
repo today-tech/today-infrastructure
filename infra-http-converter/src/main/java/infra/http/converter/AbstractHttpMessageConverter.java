@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.converter;
 
@@ -32,8 +32,8 @@ import infra.http.HttpLogging;
 import infra.http.HttpOutputMessage;
 import infra.http.MediaType;
 import infra.http.StreamingHttpOutputMessage;
-import infra.util.Assert;
 import infra.logging.Logger;
+import infra.util.Assert;
 
 /**
  * Abstract base class for most {@link HttpMessageConverter} implementations.
@@ -51,7 +51,9 @@ import infra.logging.Logger;
  */
 public abstract class AbstractHttpMessageConverter<T> implements HttpMessageConverter<T> {
 
-  /** Logger available to subclasses. */
+  /**
+   * Logger available to subclasses.
+   */
   protected final Logger logger = HttpLogging.forLogName(getClass());
 
   private List<MediaType> supportedMediaTypes = Collections.emptyList();
@@ -168,6 +170,11 @@ public abstract class AbstractHttpMessageConverter<T> implements HttpMessageConv
   @Override
   public boolean canWrite(Class<?> clazz, @Nullable MediaType mediaType) {
     return supports(clazz) && canWrite(mediaType);
+  }
+
+  @Override
+  public boolean canWriteRepeatedly(T body, @Nullable MediaType contentType) {
+    return supportsRepeatableWrites(body);
   }
 
   /**

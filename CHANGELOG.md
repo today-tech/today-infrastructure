@@ -19,14 +19,18 @@
 - `MockMvcBuilders.routerFunctions(...)` 支持通过 `setCustomHandlerMapping(...)` 自定义 `RouterFunctionMapping`，保留 MVC 的路径解析、消息转换及拦截器配置。
 - `JsonComparator.of(...)` 及测试客户端、MockMvc、MockRestServiceServer 和 AssertJ 的 JSON 比较优先使用可选的 JsonUnit，未引入时继续使用 JSONassert。
 - TestContext 在测试方法执行前使用已有应用上下文中的 `ObservationRegistry`，方法结束后恢复原注册表；缺少 Micrometer Observation 或 Context Propagation 时自动跳过。
+- `RestClient`、`RestTemplate` 和 `RestTestClient` 支持将 multipart 响应读取为 `MultiValueMap<String, Part>`，可配置分片数量、头部大小、内存和磁盘用量上限。阻塞式客户端无需引入 `infra-webmvc` 即可解析响应。
 
 ### Changed
 
+- `Part`、`ProgressListener` 和 multipart 解析异常迁至 `infra.http.converter.multipart`，`StringPartEditor` 和 `ByteArrayMultipartEditor` 迁至其 `support` 子包。请更新导入并重新编译。MVC 请求继续使用 `infra.web.multipart.MultipartParser`，同名分片分别计入数量上限。
+- `FormHttpMessageConverter` 专用于 URL 编码表单。请将 multipart 读写及分片转换器配置迁移到 `MultipartHttpMessageConverter`。MVC 读取 `@RequestBody MultiValueMap<String, Part>` 时复用当前请求的分片。
 - 1.0 开发线的 Maven groupId 改为 `cn.infra-tech`，应用 Gradle 插件 ID 改为 `cn.infra-tech.application`，Java 包名仍为 `infra.*`。
 - 响应式 `MockServerHttpRequest` 的 `sslInfo(...)` 现在返回构建器，支持链式调用。已编译的调用方需重新编译。
 
 ### Removed
 
+- 移除 `AllEncompassingFormHttpMessageConverter`。默认配置会分别注册 `FormHttpMessageConverter` 和 `MultipartHttpMessageConverter`。
 - 移除 `infra.test.web.client.MockMvcClientHttpRequestFactory`。请改用 `infra.test.web.mock.client.MockMvcClientHttpRequestFactory` 并重新编译。
 - 移除绕过传入路由的 `WebTestClient.bindToRouterFunction(...)` 及其 `MockServerSpec`、`RouterFunctionSpec`、`MockServerConfigurer`。请改用 `MockMvcWebTestClient.bindToRouterFunction(...)` 并重新编译。
 
@@ -34,6 +38,7 @@
 
 - `@Sql` 脚本路径支持测试环境占位符，`ReflectionTestUtils` 对 CGLIB 未拦截的方法调用实际目标对象。
 - 修复 MockMvc 客户端上传 multipart 时丢失表单字段和文件、传递多条 Cookie 时丢失值，以及模拟响应遗漏 Cookie 属性的问题。
+- MVC 保留 `multipart/mixed` 请求中的无名分片，以及 `multipart/related` 请求中的分片名和文件名。
 - 修复两个测试客户端对 JSON 空值进行带类型 JSONPath 断言时的异常，以及 WebTestClient 主动读取未消费内容时未释放缓冲区的问题。
 - 修复并行构建 MockMvc 请求时 `Date` 请求头可能使用错误时间的问题。
 - AOT 扫描会发现 `@ParameterizedClass` 等 JUnit Jupiter 类模板中声明和继承的多层 `@Nested` 测试，并为它们生成上下文初始化器映射。

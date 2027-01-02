@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,11 +32,10 @@ import java.nio.file.Path;
 
 import infra.app.Application;
 import infra.app.InfraApplication;
-import infra.context.config.PropertyPlaceholderAutoConfiguration;
-import infra.scheduling.config.TaskExecutionAutoConfiguration;
 import infra.context.ConfigurableApplicationContext;
 import infra.context.annotation.Configuration;
 import infra.context.annotation.config.ImportAutoConfiguration;
+import infra.context.config.PropertyPlaceholderAutoConfiguration;
 import infra.core.io.ClassPathResource;
 import infra.core.style.ToStringBuilder;
 import infra.http.HttpEntity;
@@ -45,21 +44,25 @@ import infra.http.MediaType;
 import infra.http.ResponseEntity;
 import infra.http.converter.HttpMessageConverters.ServerBuilder;
 import infra.http.converter.config.HttpMessageConvertersAutoConfiguration;
+import infra.http.converter.multipart.Part;
+import infra.restclient.RestClient;
+import infra.scheduling.config.TaskExecutionAutoConfiguration;
+import infra.stereotype.Component;
 import infra.test.classpath.resources.WithResource;
 import infra.util.Assert;
-import infra.stereotype.Component;
 import infra.util.MultiValueMap;
+import infra.web.ServerHttpExchange;
 import infra.web.annotation.POST;
+import infra.web.annotation.RequestBody;
 import infra.web.annotation.RequestPart;
 import infra.web.annotation.RestController;
-import infra.restclient.RestClient;
-import infra.web.config.annotation.WebMvcConfigurer;
-import infra.web.multipart.Part;
-import infra.web.server.netty.RandomPortWebServerConfig;
 import infra.web.config.ErrorMvcAutoConfiguration;
 import infra.web.config.WebMvcAutoConfiguration;
+import infra.web.config.annotation.WebMvcConfigurer;
+import infra.web.server.netty.RandomPortWebServerConfig;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
@@ -103,6 +106,20 @@ class MultipartIntegrationTests {
     assertThat(response.getBody()).isEqualTo("ok");
   }
 
+  @Test
+  @WithResource(name = "file.txt", content = "shared content")
+  void requestBodyUsesServerUploadSettingsAndReleasesFiles(@TempDir Path directory) {
+    load("--server.multipart.field-size-threshold=1B", "--server.multipart.temp-base-dir=" + directory);
+    var parts = MultiValueMap.<String, Object>forLinkedHashMap();
+    parts.add("file", new ClassPathResource("file.txt"));
+
+    String response = RestClient.builder().build().post().uri(createURL("/shared"))
+            .contentType(MediaType.MULTIPART_FORM_DATA).body(parts).retrieve().body(String.class);
+
+    assertThat(response).isEqualTo("shared content");
+    await().untilAsserted(() -> assertThat(directory).isEmptyDirectory());
+  }
+
   private void load(String... arguments) {
     this.context = Application.run(TestConfiguration.class, arguments);
   }
@@ -127,6 +144,15 @@ class MultipartIntegrationTests {
       assertThat(file.getContentAsString()).isEqualTo("Lorem Ipsum.");
       assertThat(file.transferTo(new File(form.path))).isEqualTo(file.getContentLength());
       return "ok";
+    }
+
+    @POST("/shared")
+    String shared(@RequestBody MultiValueMap<String, Part> body, HttpEntity<MultiValueMap<String, Part>> entity,
+            @RequestPart("file") Part file, ServerHttpExchange exchange) throws IOException {
+      assertThat(body).isSameAs(exchange.asMultipartRequest().getParts()).isSameAs(entity.getBody());
+      assertThat(body.getFirst("file")).isSameAs(file);
+      assertThat(file.isInMemory()).isFalse();
+      return file.getContentAsString();
     }
 
   }

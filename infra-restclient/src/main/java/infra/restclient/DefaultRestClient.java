@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.restclient;
 
@@ -604,9 +604,10 @@ final class DefaultRestClient implements RestClient {
           if (resolvableType == null) {
             resolvableType = ResolvableType.forType(bodyType);
           }
-          if (shmc.canWrite(resolvableType, bodyClass, contentType)) {
-            logBody(body, contentType, shmc);
-            shmc.write(body, resolvableType, contentType, clientRequest, this.hints);
+          MediaType candidateType = RestClientUtils.getRequestContentType(shmc, body, contentType);
+          if (shmc.canWrite(resolvableType, bodyClass, candidateType)) {
+            logBody(body, candidateType, shmc);
+            shmc.write(body, resolvableType, candidateType, clientRequest, this.hints);
             return;
           }
         }

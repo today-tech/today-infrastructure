@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.restclient;
 
@@ -35,11 +35,12 @@ import infra.http.client.ClientHttpRequestInitializer;
 import infra.http.client.ClientHttpRequestInterceptor;
 import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.support.BasicAuthenticationInterceptor;
-import infra.http.converter.AllEncompassingFormHttpMessageConverter;
 import infra.http.converter.ByteArrayHttpMessageConverter;
+import infra.http.converter.FormHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.StringHttpMessageConverter;
 import infra.http.converter.json.JacksonJsonHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.http.uri.DefaultUriBuilderFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -157,7 +158,8 @@ class RestClientBuilderTests {
             .startsWith(stringConverter)
             .hasAtLeastOneElementOfType(ByteArrayHttpMessageConverter.class)
             .hasAtLeastOneElementOfType(JacksonJsonHttpMessageConverter.class)
-            .hasAtLeastOneElementOfType(AllEncompassingFormHttpMessageConverter.class);
+            .hasAtLeastOneElementOfType(FormHttpMessageConverter.class)
+            .hasAtLeastOneElementOfType(MultipartHttpMessageConverter.class);
   }
 
   @Test
@@ -167,7 +169,7 @@ class RestClientBuilderTests {
             .configureMessageConverters(builder -> builder.disableDefaults().addCustomConverter(stringConverter)).build();
     assertThat(fieldValue("messageConverters", restClient))
             .asInstanceOf(InstanceOfAssertFactories.LIST)
-            .hasExactlyElementsOfTypes(StringHttpMessageConverter.class, AllEncompassingFormHttpMessageConverter.class);
+            .hasExactlyElementsOfTypes(StringHttpMessageConverter.class, MultipartHttpMessageConverter.class);
   }
 
   @Test
