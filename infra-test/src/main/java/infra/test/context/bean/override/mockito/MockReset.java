@@ -122,7 +122,6 @@ public enum MockReset {
    * any {@link MockSettings} in the current JVM.
    *
    * @return {@code true} if there may be a mock to reset
-   * @since 1.0
    * @see #apply(MockReset, MockSettings)
    */
   static boolean hasBeenApplied() {
