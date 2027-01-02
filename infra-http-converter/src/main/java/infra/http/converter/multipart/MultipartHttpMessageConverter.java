@@ -52,6 +52,7 @@ import infra.http.converter.SmartHttpMessageConverter;
 import infra.http.converter.StringHttpMessageConverter;
 import infra.lang.Constant;
 import infra.util.Assert;
+import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MimeTypeUtils;
 import infra.util.MultiValueMap;
@@ -81,8 +82,8 @@ public class MultipartHttpMessageConverter implements SmartHttpMessageConverter<
 
   private final List<HttpMessageConverter<?>> partConverters = new ArrayList<>();
 
-  private List<MediaType> supportedMediaTypes = new ArrayList<>(List.of(
-          MediaType.MULTIPART_FORM_DATA, MediaType.MULTIPART_MIXED, MediaType.MULTIPART_RELATED));
+  private List<MediaType> supportedMediaTypes = CollectionUtils.newArrayList(
+          MediaType.MULTIPART_FORM_DATA, MediaType.MULTIPART_MIXED, MediaType.MULTIPART_RELATED);
 
   private Charset charset = Constant.DEFAULT_CHARSET;
 
