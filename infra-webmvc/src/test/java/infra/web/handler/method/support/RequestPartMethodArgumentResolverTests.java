@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -28,15 +28,22 @@ import java.util.List;
 
 import infra.core.MethodParameter;
 import infra.http.converter.HttpMessageConverter;
+import infra.http.converter.HttpMessageNotReadableException;
 import infra.http.converter.StringHttpMessageConverter;
+import infra.http.converter.multipart.Part;
+import infra.test.mock.http.MockHttpInputMessage;
 import infra.web.ServerHttpExchange;
 import infra.web.annotation.RequestPart;
 import infra.web.handler.method.HandlerParameter;
 import infra.web.handler.method.NamedValueInfo;
-import infra.web.multipart.Part;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -72,6 +79,21 @@ class RequestPartMethodArgumentResolverTests {
     // Should not throw exception even if close throws IOException
     assertThatNoException().isThrownBy(() -> resolver.closeStreamIfNecessary(inputStream));
     verify(inputStream).close();
+  }
+
+  @Test
+  void closesPartStreamWhenConversionFailsAfterTheEmptyBodyCheck() throws IOException {
+    InputStream stream = mock(InputStream.class);
+    var failure = new IOException("Failed to read part");
+    given(stream.read()).willReturn((int) 'a');
+    given(stream.read(any(byte[].class), anyInt(), anyInt())).willThrow(failure);
+    var message = new MockHttpInputMessage(stream);
+    var parameter = mock(MethodParameter.class);
+
+    assertThatExceptionOfType(HttpMessageNotReadableException.class)
+            .isThrownBy(() -> resolver.readWithMessageConverters(message, parameter, String.class))
+            .withCause(failure);
+    then(stream).should().close();
   }
 
   @Test

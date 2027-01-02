@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -27,10 +27,11 @@ import java.util.Map;
 
 import infra.beans.propertyeditors.StringTrimmerEditor;
 import infra.core.conversion.support.DefaultConversionService;
+import infra.http.converter.multipart.Part;
 import infra.web.BindingContext;
-import infra.web.ServerHttpExchange;
 import infra.web.MultipartException;
 import infra.web.ResolvableMethod;
+import infra.web.ServerHttpExchange;
 import infra.web.annotation.RequestParam;
 import infra.web.annotation.RequestPart;
 import infra.web.bind.HttpExchangeDataBinder;
@@ -38,11 +39,10 @@ import infra.web.bind.MissingRequestParameterException;
 import infra.web.bind.MissingRequestPartException;
 import infra.web.bind.support.ConfigurableWebBindingInitializer;
 import infra.web.handler.method.HandlerParameter;
-import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
+import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MultipartMockRequest;
-import infra.web.multipart.Part;
 import infra.web.testfixture.MockMultipartFile;
 
 import static org.assertj.core.api.Assertions.assertThat;

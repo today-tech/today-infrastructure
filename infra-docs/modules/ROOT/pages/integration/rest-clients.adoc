@@ -245,13 +245,12 @@ Pet result = restClient.get()
 默认情况下，此转换器支持所有文本媒体类型 (`text/{asterisk}`) 并以 `text/plain` 的 `Content-Type` 写入。
 
 | `FormHttpMessageConverter`
-| 一个 `HttpMessageConverter` 实现，可以从 HTTP 请求和响应中读取和写入表单数据。
-默认情况下，此转换器读取和写入 `application/x-www-form-urlencoded` 媒体类型。
-表单数据从 `MultiValueMap<String, String>` 中读取并写入其中。
-转换器还可以写入（但不能读取）从 `MultiValueMap<String, Object>` 读取的多部分数据。
-默认情况下，支持 `multipart/form-data`。
-支持其他多部分子类型用于写入表单数据。
-有关更多详细信息，请参阅 `FormHttpMessageConverter` 的 javadoc。
+| 读写 `application/x-www-form-urlencoded` 表单。使用 `MultiValueMap<String, String>` 可保留同一名称的多个值，
+读取为 `Map<String, String>` 时只保留第一个值。
+
+| `MultipartHttpMessageConverter`
+| 读写 `multipart/form-data`、`multipart/mixed` 和 `multipart/related`。
+写入时用 `MultiValueMap<String, ?>` 提供各个分片，读取时使用 `MultiValueMap<String, Part>`。
 
 | `ByteArrayHttpMessageConverter`
 | 一个 `HttpMessageConverter` 实现，可以从 HTTP 请求和响应中读取和写入字节数组。
@@ -329,9 +328,35 @@ parts.add("xmlPart", new HttpEntity<>(myBean, headers));
 
 一旦 `MultiValueMap` 准备就绪，您可以使用 `RestClient.post().body(parts)`（或 `RestTemplate.postForObject`）将其用作 `POST` 请求的正文。
 
-如果 `MultiValueMap` 包含至少一个非 `String` 值，则 `FormHttpMessageConverter` 将 `Content-Type` 设置为 `multipart/form-data`。
-如果 `MultiValueMap` 具有 `String` 值，则 `Content-Type` 默认为 `application/x-www-form-urlencoded`。
-如有必要，也可以显式设置 `Content-Type`。
+使用默认转换器且未指定 `Content-Type` 时，`RestClient` 和 `RestTemplate` 根据 `MultiValueMap` 中的值选择格式。
+如果至少有一个非空值不是 `String`，则使用 `multipart/form-data`；否则使用 `application/x-www-form-urlencoded`。
+可以显式设置 `Content-Type`，例如将仅含字符串的表单按 `multipart/form-data` 发送。
+
+要读取 multipart 响应，使用 `infra.http.converter.multipart.Part`，并通过 `ParameterizedTypeReference` 保留泛型信息。
+下面的示例读取同名的多个文件。响应关闭后分片仍可用。在 `finally` 中调用同包的
+`MultipartUtils.cleanupParts(parts)` 释放所有分片的资源，包括未读取的分片。
+如果某个分片清理失败，框架会记录错误并继续清理其余分片。
+
+[source,java,indent=0,subs="verbatim"]
+----
+var type = new ParameterizedTypeReference<MultiValueMap<String, Part>>() { };
+var parts = restClient.get().uri("/download").retrieve().body(type);
+if (parts != null) {
+  try {
+    for (Part file : parts.getOrDefault("files", List.of())) {
+      System.out.println(file.getOriginalFilename() + ": " + file.getContentLength());
+    }
+  }
+  finally {
+    MultipartUtils.cleanupParts(parts);
+  }
+}
+----
+
+`MultipartHttpMessageConverter` 默认最多读取 50 个分片，每个分片的头部最多 10 KiB。
+单个分片在内存中最多占用 256 KiB，超出后文件分片写入磁盘，普通表单字段会被拒绝。
+每个落盘分片最多 1 MiB。可分别通过 `setMaxParts`、`setMaxHeadersSize`、`setMaxInMemorySize`
+和 `setMaxDiskUsagePerPart` 调整。`multipart/mixed` 和 `multipart/related` 中的无名分片归入空字符串键。
 
 [[rest-request-factories]]
 === 客户端请求工厂

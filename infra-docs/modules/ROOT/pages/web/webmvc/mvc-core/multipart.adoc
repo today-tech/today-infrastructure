@@ -2,11 +2,19 @@
 = Multipart 解析器
 
 `infra.web.multipart` 包中的 `MultipartParser` 是用于解析 `multipart` 请求（包括文件上传）的策略。
-有一个默认的 `infra.web.multipart.parsing.DefaultMultipartParser` 实现。底层来源于
-（Apache Commons FileUpload）
-
+默认实现 `infra.web.multipart.parsing.DefaultMultipartParser` 复用 HTTP 转换模块的 `MultipartDecoder`，
+其底层解析代码源自 Apache Commons FileUpload。
 
 在使用 Netty 自动配置的 Infra App 应用中，框架会在没有自定义 `MultipartParser` bean 时注册默认实现，
 并将其注入 `NettyRequestConfig`；自定义解析器按类型提供，无需使用特定 bean 名称。
 手动配置 Netty 时，通过 `NettyRequestConfig.Builder.multipartParser(...)` 指定解析器。
 通过 `ServerHttpExchange.asMultipartRequest()` 访问解析后的 `MultipartRequest`，使用 `getPart(name)` 或 `getParts()` 获取 `Part`。
+
+服务端只需配置一个 `infra.web.multipart.MultipartParser`。`@RequestPart`、`@RequestBody MultiValueMap<String, Part>`、
+`HttpEntity<MultiValueMap<String, Part>>` 和函数式路由的 `ServerRequest.parts()`、`ServerRequest.body(...)`
+共用当前请求缓存的分片，由框架在请求结束时清理临时文件。`Part` 的包名为 `infra.http.converter.multipart`。
+
+Netty 默认解析器使用 `server.multipart.*` 设置，例如 `field-size-threshold` 控制分片落盘阈值，
+`max-fields` 限制分片总数，同名分片分别计数。`MultipartHttpMessageConverter` 自身的读取限制适用于普通 HTTP 输入流，
+例如客户端收到的响应。通过 `ServerRequest.Builder.body(...)` 显式替换 multipart 正文时，框架会单独解析新内容，
+并在请求结束时一并清理其临时文件。

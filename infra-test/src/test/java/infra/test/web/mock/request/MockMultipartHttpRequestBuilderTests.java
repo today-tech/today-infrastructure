@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,12 +20,12 @@ import org.junit.jupiter.api.Test;
 
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.converter.multipart.Part;
 import infra.web.mock.DefaultMockContext;
 import infra.web.mock.MockMemoryFilePart;
 import infra.web.mock.MockMemoryPart;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MultipartMockRequest;
-import infra.web.multipart.Part;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.assertj.core.api.Assertions.assertThat;

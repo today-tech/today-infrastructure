@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.service.support;
 
@@ -49,6 +49,7 @@ import infra.http.MediaType;
 import infra.http.ResponseEntity;
 import infra.http.StreamingHttpOutputMessage;
 import infra.http.client.version.ApiVersionInserter;
+import infra.http.converter.multipart.Part;
 import infra.http.service.annotation.GetExchange;
 import infra.http.service.annotation.PostExchange;
 import infra.http.service.annotation.PutExchange;
@@ -66,7 +67,6 @@ import infra.web.annotation.RequestBody;
 import infra.web.annotation.RequestHeader;
 import infra.web.annotation.RequestParam;
 import infra.web.annotation.RequestPart;
-import infra.web.multipart.Part;
 import infra.web.testfixture.MockMultipartFile;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;

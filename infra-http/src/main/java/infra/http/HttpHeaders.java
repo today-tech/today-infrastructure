@@ -1094,7 +1094,7 @@ public abstract class HttpHeaders implements Serializable {
     if (filename != null) {
       disposition.filename(filename);
     }
-    setContentDisposition(disposition.build());
+    setContentDisposition(disposition);
   }
 
   /**
@@ -1110,6 +1110,21 @@ public abstract class HttpHeaders implements Serializable {
    */
   public void setContentDisposition(ContentDisposition contentDisposition) {
     setHeader(CONTENT_DISPOSITION, contentDisposition.toString());
+  }
+
+  /**
+   * Set the {@literal Content-Disposition} header.
+   * <p>
+   * This could be used on a response to indicate if the content is expected to be
+   * displayed inline in the browser or as an attachment to be saved locally.
+   * <p>
+   * It can also be used for a {@code "multipart/form-data"} request. For more
+   * details see notes on {@link #setContentDispositionFormData}.
+   *
+   * @see #getContentDisposition()
+   */
+  public void setContentDisposition(ContentDisposition.Builder builder) {
+    setContentDisposition(builder.build());
   }
 
   /**

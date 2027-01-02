@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.bind;
 
@@ -206,7 +206,7 @@ public class WebDataBinder extends DataBinder {
    * Else, the already bound MultipartFile will be replaced by an empty
    * MultipartFile holder.
    *
-   * @see infra.web.multipart.Part
+   * @see infra.http.converter.multipart.Part
    */
   public void setBindEmptyMultipartFiles(boolean bindEmptyMultipartFiles) {
     this.bindEmptyMultipartFiles = bindEmptyMultipartFiles;

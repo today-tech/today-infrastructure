@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.util;
 
@@ -38,23 +38,21 @@ import infra.session.Session;
 import infra.util.MultiValueMap;
 import infra.web.AbstractDelegatingServerHttpExchange;
 import infra.web.DelegatingServerHttpExchange;
-import infra.web.ServerHttpExchange;
 import infra.web.LocaleContextResolver;
 import infra.web.LocaleResolver;
 import infra.web.RedirectModel;
 import infra.web.RedirectModelManager;
+import infra.web.ServerHttpExchange;
 import infra.web.bind.MissingRequestParameterException;
 import infra.web.bind.RequestBindingException;
-import infra.web.mock.MockServerHttpExchange;
-import infra.web.multipart.Part;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
+import infra.web.mock.MockServerHttpExchange;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 
 /**
@@ -573,26 +571,6 @@ public class WebUtilsTests {
     assertThat(WebUtils.getStringParameter(context, "text", "fallback")).isEmpty();
     assertThat(WebUtils.getRequiredStringParameters(context, "text"))
             .containsExactly("", " text ", "text", "text");
-  }
-
-  @Test
-  void multipartCleanupContinuesAfterFailureAndCleansEveryPart() throws Exception {
-    Part failing = mock(Part.class);
-    Part second = mock(Part.class);
-    Part third = mock(Part.class);
-    willThrow(new IllegalStateException("cleanup failed")).given(failing).cleanup();
-    MultiValueMap<String, Part> parts = MultiValueMap.forLinkedHashMap();
-    parts.add("first", failing);
-    parts.add("first", second);
-    parts.add("second", third);
-
-    WebUtils.cleanupMultipartRequest(null);
-    WebUtils.cleanupMultipartRequest(MultiValueMap.forLinkedHashMap());
-    WebUtils.cleanupMultipartRequest(parts);
-
-    then(failing).should().cleanup();
-    then(second).should().cleanup();
-    then(third).should().cleanup();
   }
 
   @Test

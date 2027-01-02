@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ import infra.core.io.ByteArrayResource;
 import infra.http.HttpEntity;
 import infra.http.HttpHeaders;
 import infra.http.MediaType;
-import infra.http.converter.FormHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.test.mock.http.client.MockClientHttpRequest;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
@@ -139,7 +139,7 @@ class ContentRequestMatchersAdditionalTests {
 
   private MockClientHttpRequest multipart(MultiValueMap<String, Object> parts) throws Exception {
     MockClientHttpRequest request = new MockClientHttpRequest();
-    new FormHttpMessageConverter().write(parts, MediaType.MULTIPART_FORM_DATA, request);
+    new MultipartHttpMessageConverter().write(parts, MediaType.MULTIPART_FORM_DATA, request);
     return request;
   }
 

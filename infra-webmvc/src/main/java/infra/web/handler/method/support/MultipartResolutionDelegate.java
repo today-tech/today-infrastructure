@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -26,9 +26,9 @@ import java.util.List;
 
 import infra.core.MethodParameter;
 import infra.core.ResolvableType;
+import infra.http.converter.multipart.Part;
 import infra.web.ServerHttpExchange;
 import infra.web.handler.method.ParameterResolvingStrategy;
-import infra.web.multipart.Part;
 
 /**
  * A common delegate for {@link ParameterResolvingStrategy} implementations

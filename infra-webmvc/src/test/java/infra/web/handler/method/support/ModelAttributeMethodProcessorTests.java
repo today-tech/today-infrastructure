@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -32,6 +32,7 @@ import infra.beans.testfixture.beans.TestBean;
 import infra.core.ResolvableType;
 import infra.core.annotation.SynthesizingMethodParameter;
 import infra.format.support.DefaultFormattingConversionService;
+import infra.http.converter.multipart.Part;
 import infra.validation.BindingResult;
 import infra.validation.Errors;
 import infra.web.BindingContext;
@@ -41,9 +42,8 @@ import infra.web.bind.MethodArgumentNotValidException;
 import infra.web.bind.annotation.ModelAttribute;
 import infra.web.handler.method.HandlerMethod;
 import infra.web.handler.method.HandlerParameter;
-import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockRequest;
-import infra.web.multipart.Part;
+import infra.web.mock.MockServerHttpExchange;
 
 import static java.lang.annotation.ElementType.CONSTRUCTOR;
 import static java.lang.annotation.ElementType.FIELD;

@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,24 +17,24 @@
 package infra.web.multipart.parsing;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
-import infra.web.mock.MockServerHttpExchange;
+import infra.http.converter.multipart.MultipartBoundaryException;
+import infra.http.converter.multipart.MultipartFieldCountLimitException;
+import infra.http.converter.multipart.Part;
+import infra.web.MultipartException;
 import infra.web.mock.MockRequest;
+import infra.web.mock.MockServerHttpExchange;
 import infra.web.multipart.MultipartRequest;
-import infra.web.multipart.Part;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">海子 Yang</a>
@@ -69,8 +69,9 @@ class MultipartParsingTests {
             -----9876--\r
             -----1234--\r
             """))
-            .isInstanceOf(MultipartFieldCountLimitException.class)
-            .hasMessageContaining("Maximum file count %,d exceeded.".formatted(multipartParser.getMaxFields()));
+            .isInstanceOf(MultipartException.class)
+            .hasCauseInstanceOf(MultipartFieldCountLimitException.class)
+            .hasMessageContaining("Maximum part count 1 exceeded");
   }
 
   @Test
@@ -92,19 +93,19 @@ class MultipartParsingTests {
             -----9876--\r
             -----1234--\r
             """);
-    assertEquals(2, fileItems.size());
+    assertThat(fileItems).hasSize(2);
 
     final var field = fileItems.get(0);
-    assertEquals("field1", field.getName());
-    assertTrue(field.isFormField());
-    assertEquals("Joe Blow", field.getContentAsString());
+    assertThat(field.getName()).isEqualTo("field1");
+    assertThat(field.isFormField()).isTrue();
+    assertThat(field.getContentAsString()).isEqualTo("Joe Blow");
 
     final var fileItem = fileItems.get(1);
-    assertEquals("pics", fileItem.getName());
-    assertFalse(fileItem.isFormField());
-    assertEquals("... contents of file1.txt ...", fileItem.getContentAsString());
-    assertEquals("text/plain", fileItem.getContentTypeAsString());
-    assertEquals("file1.txt", fileItem.getOriginalFilename());
+    assertThat(fileItem.getName()).isEqualTo("pics");
+    assertThat(fileItem.isFormField()).isFalse();
+    assertThat(fileItem.getContentAsString()).isEqualTo("... contents of file1.txt ...");
+    assertThat(fileItem.getContentTypeAsString()).isEqualTo("text/plain");
+    assertThat(fileItem.getOriginalFilename()).isEqualTo("file1.txt");
   }
 
   /**
@@ -119,12 +120,12 @@ class MultipartParsingTests {
                     "\r\n" +
                     "\r\n" +
                     "-----1234--\r\n");
-    assertEquals(1, fileItems.size());
+    assertThat(fileItems).hasSize(1);
 
     final var file = fileItems.get(0);
-    assertFalse(file.isFormField());
-    assertEquals("", file.getContentAsString());
-    assertEquals("", file.getOriginalFilename());
+    assertThat(file.isFormField()).isFalse();
+    assertThat(file.getContentAsString()).isEqualTo("");
+    assertThat(file.getOriginalFilename()).isEqualTo("");
   }
 
   @Test
@@ -140,11 +141,11 @@ class MultipartParsingTests {
                     "\r\n" +
                     "-----1234--\r\n");
 
-    assertEquals(1, fileItems.size());
+    assertThat(fileItems).hasSize(1);
 
     final var file = fileItems.get(0);
-    assertEquals("FiLe", file.getName());
-    assertEquals("FOO.tab", file.getOriginalFilename());
+    assertThat(file.getName()).isEqualTo("FiLe");
+    assertThat(file.getOriginalFilename()).isEqualTo("FOO.tab");
   }
 
   @Test
@@ -173,29 +174,29 @@ class MultipartParsingTests {
             -----1234--\r
             """);
 
-    assertEquals(4, fileItems.size());
+    assertThat(fileItems).hasSize(4);
 
     final var file = fileItems.get(0);
-    assertEquals("file", file.getName());
-    assertFalse(file.isFormField());
-    assertEquals("This is the content of the file\n", file.getContentAsString());
-    assertEquals("text/whatever", file.getContentTypeAsString());
-    assertEquals("foo.tab", file.getOriginalFilename());
+    assertThat(file.getName()).isEqualTo("file");
+    assertThat(file.isFormField()).isFalse();
+    assertThat(file.getContentAsString()).isEqualTo("This is the content of the file\n");
+    assertThat(file.getContentTypeAsString()).isEqualTo("text/whatever");
+    assertThat(file.getOriginalFilename()).isEqualTo("foo.tab");
 
     final var field = fileItems.get(1);
-    assertEquals("field", field.getName());
-    assertTrue(field.isFormField());
-    assertEquals("fieldValue", field.getContentAsString());
+    assertThat(field.getName()).isEqualTo("field");
+    assertThat(field.isFormField()).isTrue();
+    assertThat(field.getContentAsString()).isEqualTo("fieldValue");
 
     final var multi0 = fileItems.get(2);
-    assertEquals("multi", multi0.getName());
-    assertTrue(multi0.isFormField());
-    assertEquals("value1", multi0.getContentAsString());
+    assertThat(multi0.getName()).isEqualTo("multi");
+    assertThat(multi0.isFormField()).isTrue();
+    assertThat(multi0.getContentAsString()).isEqualTo("value1");
 
     final var multi1 = fileItems.get(3);
-    assertEquals("multi", multi1.getName());
-    assertTrue(multi1.isFormField());
-    assertEquals("value2", multi1.getContentAsString());
+    assertThat(multi1.getName()).isEqualTo("multi");
+    assertThat(multi1.isFormField()).isTrue();
+    assertThat(multi1.getContentAsString()).isEqualTo("value2");
   }
 
   @Test
@@ -231,7 +232,7 @@ class MultipartParsingTests {
                     "value2\r\n" +
                     "-----1234--\r\n");
 
-    assertEquals(4, fileItems.size());
+    assertThat(fileItems).hasSize(4);
 
     final var file = fileItems.get(0);
     assertHeaders(headerNames, headerValues, file, 0);
@@ -274,19 +275,19 @@ class MultipartParsingTests {
             --AaB03x--""";
 
     final var fileItems = parseRequest(request.getBytes(StandardCharsets.US_ASCII), contentType);
-    assertEquals(3, fileItems.size());
+    assertThat(fileItems).hasSize(3);
     final var item0 = fileItems.get(0);
-    assertEquals("field1", item0.getName());
-    assertNull(item0.getOriginalFilename());
-    assertEquals("Joe Blow", new String(item0.getContentAsByteArray()));
+    assertThat(item0.getName()).isEqualTo("field1");
+    assertThat(item0.getOriginalFilename()).isNull();
+    assertThat(new String(item0.getContentAsByteArray())).isEqualTo("Joe Blow");
     final var item1 = fileItems.get(1);
-    assertEquals("pics", item1.getName());
-    assertEquals("file1.txt", item1.getOriginalFilename());
-    assertEquals("... contents of file1.txt ...", new String(item1.getContentAsByteArray()));
+    assertThat(item1.getName()).isEqualTo("pics");
+    assertThat(item1.getOriginalFilename()).isEqualTo("file1.txt");
+    assertThat(new String(item1.getContentAsByteArray())).isEqualTo("... contents of file1.txt ...");
     final var item2 = fileItems.get(2);
-    assertEquals("pics", item2.getName());
-    assertEquals("file2.gif", item2.getOriginalFilename());
-    assertEquals("...contents of file2.gif...", new String(item2.getContentAsByteArray()));
+    assertThat(item2.getName()).isEqualTo("pics");
+    assertThat(item2.getOriginalFilename()).isEqualTo("file2.gif");
+    assertThat(new String(item2.getContentAsByteArray())).isEqualTo("...contents of file2.gif...");
   }
 
   @Test
@@ -313,29 +314,29 @@ class MultipartParsingTests {
             "value2\r\n" +
             "-----1234--\r\n");
 
-    assertEquals(4, fileItems.size());
+    assertThat(fileItems).hasSize(4);
 
     final var file = fileItems.get(0);
-    assertEquals("file", file.getName());
-    assertFalse(file.isFormField());
-    assertEquals("This is the content of the file\n", file.getContentAsString());
-    assertEquals("text/whatever", file.getContentTypeAsString());
-    assertEquals("foo.tab", file.getOriginalFilename());
+    assertThat(file.getName()).isEqualTo("file");
+    assertThat(file.isFormField()).isFalse();
+    assertThat(file.getContentAsString()).isEqualTo("This is the content of the file\n");
+    assertThat(file.getContentTypeAsString()).isEqualTo("text/whatever");
+    assertThat(file.getOriginalFilename()).isEqualTo("foo.tab");
 
     final var field = fileItems.get(1);
-    assertEquals("field", field.getName());
-    assertTrue(field.isFormField());
-    assertEquals("fieldValue", field.getContentAsString());
+    assertThat(field.getName()).isEqualTo("field");
+    assertThat(field.isFormField()).isTrue();
+    assertThat(field.getContentAsString()).isEqualTo("fieldValue");
 
     final var multi0 = fileItems.get(2);
-    assertEquals("multi", multi0.getName());
-    assertTrue(multi0.isFormField());
-    assertEquals("value1", multi0.getContentAsString());
+    assertThat(multi0.getName()).isEqualTo("multi");
+    assertThat(multi0.isFormField()).isTrue();
+    assertThat(multi0.getContentAsString()).isEqualTo("value1");
 
     final var multi1 = fileItems.get(3);
-    assertEquals("multi", multi1.getName());
-    assertTrue(multi1.isFormField());
-    assertEquals("value2", multi1.getContentAsString());
+    assertThat(multi1.getName()).isEqualTo("multi");
+    assertThat(multi1.isFormField()).isTrue();
+    assertThat(multi1.getContentAsString()).isEqualTo("value2");
   }
 
   /**
@@ -363,27 +364,27 @@ class MultipartParsingTests {
                     "fieldValue2\r\n" +
                     "-----1234--\r\n");
 
-    assertEquals(4, fileItems.size());
+    assertThat(fileItems).hasSize(4);
 
     final var field1 = fileItems.get(0);
-    assertEquals("field1", field1.getName());
-    assertTrue(field1.isFormField());
-    assertEquals("fieldValue", field1.getContentAsString());
+    assertThat(field1.getName()).isEqualTo("field1");
+    assertThat(field1.isFormField()).isTrue();
+    assertThat(field1.getContentAsString()).isEqualTo("fieldValue");
 
     final var submitX = fileItems.get(1);
-    assertEquals("submitName.x", submitX.getName());
-    assertTrue(submitX.isFormField());
-    assertEquals("42", submitX.getContentAsString());
+    assertThat(submitX.getName()).isEqualTo("submitName.x");
+    assertThat(submitX.isFormField()).isTrue();
+    assertThat(submitX.getContentAsString()).isEqualTo("42");
 
     final var submitY = fileItems.get(2);
-    assertEquals("submitName.y", submitY.getName());
-    assertTrue(submitY.isFormField());
-    assertEquals("21", submitY.getContentAsString());
+    assertThat(submitY.getName()).isEqualTo("submitName.y");
+    assertThat(submitY.isFormField()).isTrue();
+    assertThat(submitY.getContentAsString()).isEqualTo("21");
 
     final var field2 = fileItems.get(3);
-    assertEquals("field2", field2.getName());
-    assertTrue(field2.isFormField());
-    assertEquals("fieldValue2", field2.getContentAsString());
+    assertThat(field2.getName()).isEqualTo("field2");
+    assertThat(field2.isFormField()).isTrue();
+    assertThat(field2.getContentAsString()).isEqualTo("fieldValue2");
   }
 
   /**
@@ -414,8 +415,28 @@ class MultipartParsingTests {
             ...contents of file2.gif...\r
             --BbC04y--\r
             --AaB03x--""";
-    assertThrows(MultipartBoundaryException.class,
-            () -> parseRequest(request.getBytes(StandardCharsets.US_ASCII), contentType));
+    assertThatThrownBy(() -> parseRequest(request.getBytes(StandardCharsets.US_ASCII), contentType))
+            .isInstanceOf(MultipartException.class).hasCauseInstanceOf(MultipartBoundaryException.class);
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "multipart/mixed", "multipart/related" })
+  void retainsNamedAndUnnamedParts(String mediaType) throws IOException {
+    var body = """
+            --test\r
+            Content-Type: application/json\r
+            \r
+            {}\r
+            --test\r
+            Content-Disposition: attachment; name="file"; filename="a.txt"\r
+            \r
+            hello\r
+            --test--\r
+            """;
+    var parts = parse(body.getBytes(StandardCharsets.US_ASCII), mediaType + "; boundary=test").getParts();
+    assertThat(parts.keySet()).containsExactly("", "file");
+    assertThat(parts.getFirst("").getContentAsString()).isEqualTo("{}");
+    assertThat(parts.getFirst("file").getOriginalFilename()).isEqualTo("a.txt");
   }
 
   /**
@@ -452,20 +473,20 @@ class MultipartParsingTests {
     final var bytes = text.getBytes(StandardCharsets.US_ASCII);
     final var fileItems = parseRequest(bytes, "multipart/related; boundary=---1234;" +
             " type=\"application/xop+xml\"; start-info=\"application/soap+xml\"");
-    assertEquals(2, fileItems.size());
+    assertThat(fileItems).hasSize(2);
 
     final var part1 = fileItems.get(0);
     assertThat(part1.getName()).isEmpty();
-    assertFalse(part1.isFormField());
-    assertEquals(soapEnvelope, part1.getContentAsString());
+    assertThat(part1.isFormField()).isFalse();
+    assertThat(part1.getContentAsString()).isEqualTo(soapEnvelope);
 
     final var part2 = fileItems.get(1);
     assertThat(part2.getName()).isEmpty();
 
-    assertFalse(part2.isFormField());
-    assertEquals("some text/plain content", part2.getContentAsString());
-    assertEquals("text/plain", part2.getContentTypeAsString());
-    assertNull(part2.getOriginalFilename());
+    assertThat(part2.isFormField()).isFalse();
+    assertThat(part2.getContentAsString()).isEqualTo("some text/plain content");
+    assertThat(part2.getContentTypeAsString()).isEqualTo("text/plain");
+    assertThat(part2.getOriginalFilename()).isNull();
   }
 
   //
@@ -484,7 +505,7 @@ class MultipartParsingTests {
 
     final var fileItems = parseRequest(text.getBytes(StandardCharsets.UTF_8));
     final var fileItem = fileItems.get(0);
-    assertTrue(fileItem.getContentAsString().contains("coñteñt"), fileItem.getContentAsString());
+    assertThat(fileItem.getContentAsString()).contains("coñteñt");
   }
 
   @Test
@@ -513,24 +534,24 @@ class MultipartParsingTests {
 
     final var multipartRequest = parse(text);
 
-    assertTrue(multipartRequest.contains("file"));
-    assertEquals(1, multipartRequest.getParts("file").size());
+    assertThat(multipartRequest.contains("file")).isTrue();
+    assertThat(multipartRequest.getParts("file")).hasSize(1);
 
-    assertTrue(multipartRequest.contains("field"));
-    assertEquals(1, multipartRequest.getParts("field").size());
+    assertThat(multipartRequest.contains("field")).isTrue();
+    assertThat(multipartRequest.getParts("field")).hasSize(1);
 
-    assertTrue(multipartRequest.contains("multi"));
-    assertEquals(2, multipartRequest.getParts("multi").size());
+    assertThat(multipartRequest.contains("multi")).isTrue();
+    assertThat(multipartRequest.getParts("multi")).hasSize(2);
   }
 
   private void assertHeaders(final String[] headerNames, final String[] headerValues, final Part fileItems, final int index) {
     for (var i = 0; i < headerNames.length; i++) {
       final var value = fileItems.getHeader(headerNames[i]);
       if (i == index) {
-        assertEquals(headerValues[i], value);
+        assertThat(value).isEqualTo(headerValues[i]);
       }
       else {
-        assertNull(value);
+        assertThat(value).isNull();
       }
     }
   }

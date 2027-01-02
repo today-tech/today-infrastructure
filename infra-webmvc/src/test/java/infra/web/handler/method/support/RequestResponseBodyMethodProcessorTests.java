@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -29,11 +29,13 @@ import org.skyscreamer.jsonassert.JSONAssert;
 import org.xmlunit.assertj.XmlAssert;
 
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Serializable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.NoSuchFileException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -52,14 +54,17 @@ import infra.http.HttpStatus;
 import infra.http.MediaType;
 import infra.http.ProblemDetail;
 import infra.http.ResponseEntity;
-import infra.http.converter.AllEncompassingFormHttpMessageConverter;
 import infra.http.converter.ByteArrayHttpMessageConverter;
+import infra.http.converter.FormHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.HttpMessageNotReadableException;
 import infra.http.converter.ResourceHttpMessageConverter;
 import infra.http.converter.StringHttpMessageConverter;
 import infra.http.converter.json.JacksonJsonHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.http.converter.xml.JacksonXmlHttpMessageConverter;
+import infra.test.mock.http.MockHttpInputMessage;
 import infra.util.MultiValueMap;
 import infra.web.accept.ContentNegotiationManagerFactoryBean;
 import infra.web.annotation.RequestBody;
@@ -69,6 +74,7 @@ import infra.web.annotation.RestController;
 import infra.web.handler.method.HandlerMethod;
 import infra.web.handler.method.HandlerParameter;
 import infra.web.handler.method.RequestBodyAdvice;
+import infra.web.mock.MockMemoryPart;
 import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockResponse;
@@ -80,6 +86,10 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.mock;
 
 /**
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
@@ -148,7 +158,8 @@ class RequestResponseBodyMethodProcessorTests {
     this.mockRequest.setContentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE);
 
     List<HttpMessageConverter<?>> converters = new ArrayList<>();
-    converters.add(new AllEncompassingFormHttpMessageConverter());
+    converters.add(new FormHttpMessageConverter());
+    converters.add(new MultipartHttpMessageConverter());
     RequestResponseBodyMethodProcessor processor = new RequestResponseBodyMethodProcessor(converters);
 
     @SuppressWarnings("unchecked")
@@ -158,6 +169,96 @@ class RequestResponseBodyMethodProcessorTests {
     assertThat(result).isNotNull();
     assertThat(result.getFirst("fruit")).isEqualTo("apple");
     assertThat(result.getFirst("vegetable")).isEqualTo("kale");
+  }
+
+  @Test
+  void readsCachedMultipartBodyWithoutOpeningTheStream() throws Exception {
+    this.mockRequest.setContentType(MediaType.MULTIPART_FORM_DATA_VALUE);
+    this.mockRequest.addPart(new MockMemoryPart("file", "test.txt", new byte[] { 1, 2 }));
+    var exchange = new MockServerHttpExchange(null, this.mockRequest, this.mockResponse) {
+      @Override
+      public InputStream getBody() {
+        throw new AssertionError("The multipart request already owns the body");
+      }
+    };
+    var parts = exchange.asMultipartRequest().getParts();
+    var processor = new RequestResponseBodyMethodProcessor(List.of(new MultipartHttpMessageConverter()));
+
+    assertThat(processor.resolveArgument(exchange, multipartParameter())).isSameAs(parts);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void customConverterCanReadTheOriginalMultipartStreamFirst() throws Exception {
+    this.mockRequest.setContentType(MediaType.MULTIPART_FORM_DATA_VALUE);
+    byte[] content = "multipart body".getBytes(StandardCharsets.UTF_8);
+    this.mockRequest.setContent(content);
+    var result = MultiValueMap.<String, Part>forLinkedHashMap();
+    HttpMessageConverter<Object> custom = mock(HttpMessageConverter.class);
+    given(custom.canRead(MultiValueMap.class, MediaType.MULTIPART_FORM_DATA)).willReturn(true);
+    given(custom.read(eq(MultiValueMap.class), any(HttpInputMessage.class))).willAnswer(invocation -> {
+      HttpInputMessage input = invocation.getArgument(1);
+      assertThat(input.getContentAsByteArray()).isEqualTo(content);
+      return result;
+    });
+    var processor = new RequestResponseBodyMethodProcessor(List.of(custom, new MultipartHttpMessageConverter()));
+
+    assertThat(processor.resolveArgument(this.request, multipartParameter())).isSameAs(result);
+  }
+
+  @Test
+  void multipartBodyReplacedByAdviceIsReleasedOnCompletion() throws Exception {
+    this.mockRequest.setContentType(MediaType.MULTIPART_FORM_DATA_VALUE);
+    var converter = new MultipartHttpMessageConverter();
+    converter.setMaxInMemorySize(1);
+    var replacement = new MockHttpInputMessage("""
+            --test\r
+            Content-Disposition: form-data; name="file"; filename="test.txt"\r
+            \r
+            replacement\r
+            --test--\r
+            """.getBytes(StandardCharsets.UTF_8));
+    replacement.getHeaders().setContentType(MediaType.parseMediaType("multipart/form-data; boundary=test"));
+    var advice = new RequestBodyAdvice() {
+      @Override
+      public boolean supports(MethodParameter parameter, Type targetType, HttpMessageConverter<?> selected) {
+        return selected == converter;
+      }
+
+      @Override
+      public HttpInputMessage beforeBodyRead(HttpInputMessage input, MethodParameter parameter,
+              Type targetType, HttpMessageConverter<?> selected) {
+        assertThat(input).isSameAs(request);
+        return replacement;
+      }
+
+      @Override
+      public Object afterBodyRead(Object body, HttpInputMessage input, MethodParameter parameter,
+              Type targetType, HttpMessageConverter<?> selected) {
+        assertThat(input).isSameAs(replacement);
+        return body;
+      }
+    };
+    var processor = new RequestResponseBodyMethodProcessor(List.of(converter), List.of(advice));
+    @SuppressWarnings("unchecked")
+    var parts = (MultiValueMap<String, Part>) processor.resolveArgument(this.request, multipartParameter());
+    Part file = parts.getFirst("file");
+    try {
+      assertThat(file.isInMemory()).isFalse();
+      assertThat(file.getContentAsString()).isEqualTo("replacement");
+    }
+    finally {
+      this.request.requestCompleted();
+    }
+    assertThatExceptionOfType(NoSuchFileException.class).isThrownBy(file::getContentAsByteArray);
+  }
+
+  private HandlerParameter multipartParameter() throws NoSuchMethodException {
+    Method method = getClass().getDeclaredMethod("handleMultipart", MultiValueMap.class);
+    return new HandlerParameter(new MethodParameter(method, 0));
+  }
+
+  void handleMultipart(@RequestBody MultiValueMap<String, Part> parts) {
   }
 
   @Test

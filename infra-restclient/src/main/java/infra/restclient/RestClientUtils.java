@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.restclient;
 
@@ -26,8 +26,11 @@ import java.nio.charset.Charset;
 import infra.http.HttpInputMessage;
 import infra.http.HttpMessage;
 import infra.http.MediaType;
+import infra.http.converter.FormHttpMessageConverter;
+import infra.http.converter.HttpMessageConverter;
 import infra.lang.Constant;
 import infra.util.FileCopyUtils;
+import infra.util.MultiValueMap;
 
 /**
  * Internal methods shared between types in this package.
@@ -37,6 +40,23 @@ import infra.util.FileCopyUtils;
  * @since 1.0
  */
 abstract class RestClientUtils {
+
+  static @Nullable MediaType getRequestContentType(HttpMessageConverter<?> converter, Object body,
+          @Nullable MediaType contentType) {
+    // Only infer a URL-encoded form when selecting a form writer. Other converters
+    // (including custom JSON writers) must see the original content type.
+    if (contentType == null && converter instanceof FormHttpMessageConverter && body instanceof MultiValueMap<?, ?> form) {
+      for (var values : form.values()) {
+        for (Object value : values) {
+          if (value != null && !(value instanceof String)) {
+            return null;
+          }
+        }
+      }
+      return MediaType.APPLICATION_FORM_URLENCODED;
+    }
+    return contentType;
+  }
 
   public static byte[] getBody(HttpInputMessage message) {
     try {

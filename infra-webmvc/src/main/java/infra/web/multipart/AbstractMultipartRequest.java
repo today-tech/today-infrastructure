@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,8 +21,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 import infra.http.HttpHeaders;
+import infra.http.converter.multipart.MultipartUtils;
+import infra.http.converter.multipart.Part;
 import infra.util.MultiValueMap;
-import infra.web.util.WebUtils;
 
 /**
  * Abstract base implementation of the {@link MultipartRequest} interface.
@@ -79,7 +80,7 @@ public abstract class AbstractMultipartRequest implements MultipartRequest {
 
   @Override
   public void cleanup() {
-    WebUtils.cleanupMultipartRequest(parts);
+    MultipartUtils.cleanupParts(parts);
     parts = null;
   }
 

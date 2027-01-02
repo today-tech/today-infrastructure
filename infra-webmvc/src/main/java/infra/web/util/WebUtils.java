@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.util;
 
@@ -40,7 +40,6 @@ import infra.http.uri.UriComponents;
 import infra.http.uri.UriComponentsBuilder;
 import infra.lang.Constant;
 import infra.lang.Contract;
-import infra.logging.LoggerFactory;
 import infra.session.Session;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
@@ -54,7 +53,6 @@ import infra.web.RedirectModelManager;
 import infra.web.ServerHttpExchange;
 import infra.web.bind.MissingRequestParameterException;
 import infra.web.bind.RequestBindingException;
-import infra.web.multipart.Part;
 
 /**
  * Miscellaneous utilities for web applications.
@@ -84,7 +82,9 @@ public abstract class WebUtils {
    */
   public static final String CONTENT_TYPE_CHARSET_PREFIX = ";charset=";
 
-  /** Key for the mutex session attribute. */
+  /**
+   * Key for the mutex session attribute.
+   */
   public static final String SESSION_MUTEX_ATTRIBUTE = WebUtils.class.getName() + ".MUTEX";
 
   /**
@@ -342,22 +342,6 @@ public abstract class WebUtils {
       }
     }
     return port;
-  }
-
-  public static void cleanupMultipartRequest(@Nullable MultiValueMap<String, Part> map) {
-    if (CollectionUtils.isNotEmpty(map)) {
-      for (var entry : map.entrySet()) {
-        for (Part part : entry.getValue()) {
-          try {
-            part.cleanup();
-          }
-          catch (Exception e) {
-            LoggerFactory.getLogger(WebUtils.class)
-                    .error("error occurred when cleanup multipart", e);
-          }
-        }
-      }
-    }
   }
 
   //---------------------------------------------------------------------

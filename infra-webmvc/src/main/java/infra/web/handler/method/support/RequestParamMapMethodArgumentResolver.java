@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 
 import infra.core.ResolvableType;
+import infra.http.converter.multipart.Part;
 import infra.util.MultiValueMap;
 import infra.util.StringUtils;
 import infra.web.ServerHttpExchange;
@@ -30,7 +31,6 @@ import infra.web.annotation.RequestParam;
 import infra.web.handler.method.HandlerParameter;
 import infra.web.handler.method.ParameterResolvingStrategy;
 import infra.web.multipart.MultipartRequest;
-import infra.web.multipart.Part;
 
 /**
  * Resolves {@link Map} method arguments annotated with an @{@link RequestParam}

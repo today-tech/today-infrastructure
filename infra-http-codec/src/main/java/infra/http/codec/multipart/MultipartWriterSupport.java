@@ -31,9 +31,10 @@ import infra.core.io.buffer.DataBufferFactory;
 import infra.http.HttpHeaders;
 import infra.http.MediaType;
 import infra.http.codec.LoggingCodecSupport;
-import infra.util.Assert;
 import infra.lang.Constant;
+import infra.util.Assert;
 import infra.util.FastByteArrayOutputStream;
+import infra.util.MimeType;
 import infra.util.MimeTypeUtils;
 import reactor.core.publisher.Mono;
 
@@ -98,11 +99,11 @@ public class MultipartWriterSupport extends LoggingCodecSupport {
     if (mediaType != null) {
       params.putAll(mediaType.getParameters());
     }
-    params.put("boundary", new String(boundary, StandardCharsets.US_ASCII));
+    params.put(HttpHeaders.BOUNDARY, new String(boundary, StandardCharsets.US_ASCII));
     Charset charset = getCharset();
     if (!charset.equals(StandardCharsets.UTF_8)
             && !charset.equals(StandardCharsets.US_ASCII)) {
-      params.put("charset", charset.name());
+      params.put(MimeType.PARAM_CHARSET, charset.name());
     }
 
     mediaType = mediaType != null ? mediaType : MediaType.MULTIPART_FORM_DATA;

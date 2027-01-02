@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
@@ -47,6 +47,7 @@ import infra.http.converter.GenericHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.HttpMessageNotReadableException;
 import infra.http.converter.SmartHttpMessageConverter;
+import infra.http.converter.multipart.MultipartInputMessage;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.Assert;
@@ -351,15 +352,26 @@ public abstract class AbstractMessageConverterMethodArgumentResolver implements 
     // (Request#getInputStream), with its lifecycle managed by the container.
   }
 
-  private static class EmptyBodyCheckingHttpInputMessage implements HttpInputMessage {
+  static final class EmptyBodyCheckingHttpInputMessage implements HttpInputMessage {
 
     private final HttpHeaders headers;
 
-    @Nullable
-    private final InputStream body;
+    private final @Nullable InputStream body;
+
+    private final @Nullable MultipartInputMessage multipart;
 
     public EmptyBodyCheckingHttpInputMessage(HttpInputMessage inputMessage) throws IOException {
       this.headers = inputMessage.getHeaders();
+      // A managed multipart body may already have been parsed. Leave its stream to the owner.
+      if (inputMessage instanceof MultipartInputMessage multipart) {
+        MediaType contentType = inputMessage.getContentType();
+        if (contentType != null && contentType.isMultipartType()) {
+          this.multipart = multipart;
+          this.body = null;
+          return;
+        }
+      }
+      this.multipart = null;
       InputStream inputStream = inputMessage.getBody();
       if (inputStream.markSupported()) {
         inputStream.mark(1);
@@ -390,7 +402,11 @@ public abstract class AbstractMessageConverterMethodArgumentResolver implements 
     }
 
     public boolean hasBody() {
-      return this.body != null;
+      return this.multipart != null || this.body != null;
+    }
+
+    HttpInputMessage messageToRead() {
+      return this.multipart != null ? this.multipart : this;
     }
   }
 

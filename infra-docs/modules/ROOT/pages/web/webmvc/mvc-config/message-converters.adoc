@@ -13,7 +13,27 @@ TIP: 在 Infra App 应用程序中，`WebMvcAutoConfiguration` 除了默认转�
 既可以使用 `MultiValueMap<String, String>` 保留同一名称的多个值，也可以使用
 `Map<String, String>`；读取为普通 `Map` 时，同一名称仅保留第一个值。
 写入时，非空的非字符串值会通过 `String.valueOf(Object)` 转换为字符串。
-multipart 写入继续使用 `MultiValueMap`，由现有的 part 转换器处理。
+
+`MultipartHttpMessageConverter` 负责 multipart 读写。下面的控制器通过 `multipart/mixed` 在一次响应中
+返回 JSON 元数据和两个文件。需要配置 JSON 转换器，并保证示例中的文件可读。
+
+[source,java]
+----
+@RestController
+class DownloadController {
+
+  @GET(value = "/download", produces = MediaType.MULTIPART_MIXED_VALUE)
+  public MultiValueMap<String, Object> download() {
+    var parts = new LinkedMultiValueMap<String, Object>();
+    parts.add("metadata", Map.of("count", 2));
+    parts.add("files", new FileSystemResource("reports/a.txt"));
+    parts.add("files", new FileSystemResource("reports/b.txt"));
+    return parts;
+  }
+}
+----
+
+转换器生成边界并根据 `Resource` 获取文件名。如需自定义某个分片的头部，请用 `HttpEntity` 包装该分片。
 
 以下示例添加 Jackson 3 的 XML 和 JSON 转换器，并定制输出缩进。
 

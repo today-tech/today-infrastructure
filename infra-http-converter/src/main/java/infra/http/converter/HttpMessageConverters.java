@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.converter;
 
@@ -22,6 +22,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.function.Consumer;
+
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 
 /**
  * Utility for building and configuring an immutable collection of {@link HttpMessageConverter}
@@ -57,16 +59,14 @@ public interface HttpMessageConverters extends Iterable<HttpMessageConverter<?>>
    * <li>All custom message converters configured with the builder
    * <li>{@link ByteArrayHttpMessageConverter}
    * <li>{@link StringHttpMessageConverter} with the {@link java.nio.charset.StandardCharsets#ISO_8859_1} charset
+   * <li>{@link FormHttpMessageConverter} for URL-encoded forms
    * <li>{@link ResourceHttpMessageConverter}, with resource streaming support disabled
-   * <li>a Multipart converter, using all detected and custom converters for part conversion
-   * <li>A Kotlin Serialization JSON converter
+   * <li>{@link MultipartHttpMessageConverter}, using detected and custom converters for parts
    * <li>A JSON converter
    * <li>A Smile converter
-   * <li>A Kotlin Serialization CBOR converter
    * <li>A CBOR converter
    * <li>A YAML converter
    * <li>An XML converter
-   * <li>A ProtoBuf converter
    * <li>ATOM and RSS converters
    * </ol>
    */
@@ -81,16 +81,16 @@ public interface HttpMessageConverters extends Iterable<HttpMessageConverter<?>>
    *     <li>All custom message converters configured with the builder
    *     <li>{@link ByteArrayHttpMessageConverter}
    *     <li>{@link StringHttpMessageConverter} with the {@link java.nio.charset.StandardCharsets#ISO_8859_1} charset
+   *     <li>{@link FormHttpMessageConverter} for URL-encoded forms
    *     <li>{@link ResourceHttpMessageConverter}
    *     <li>{@link ResourceRegionHttpMessageConverter}
+   *     <li>{@link MultipartHttpMessageConverter}, using detected and custom converters for parts
    *     <li>A JSON converter
    *     <li>A Smile converter
    *     <li>A CBOR converter
    *     <li>A YAML converter
    *     <li>An XML converter
-   *     <li>A ProtoBuf converter
    *     <li>ATOM and RSS converters
-   *     <li>a Multipart converter, using all detected and custom converters for part conversion
    * </ol>
    */
   static ServerBuilder forServer() {

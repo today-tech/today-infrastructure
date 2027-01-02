@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,7 +24,10 @@ import java.util.List;
 
 import infra.core.ReactiveAdapterRegistry;
 import infra.http.HttpStatus;
+import infra.http.converter.ByteArrayHttpMessageConverter;
+import infra.http.converter.FormHttpMessageConverter;
 import infra.http.converter.StringHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.session.SessionRedirectModelManager;
 import infra.web.ReturnValueHandler;
 import infra.web.accept.ContentNegotiationManager;
@@ -53,11 +56,13 @@ class ReturnValueHandlerManagerTests {
   @Test
   void returnValueHandlerManager() {
     ReturnValueHandlerManager manager = new ReturnValueHandlerManager();
-    assertThat(manager.getMessageConverters()).isNotEmpty().hasSize(3);
+    assertThat(manager.getMessageConverters()).extracting(Object::getClass)
+            .containsSubsequence(ByteArrayHttpMessageConverter.class, StringHttpMessageConverter.class,
+                    FormHttpMessageConverter.class, MultipartHttpMessageConverter.class);
 
     ReturnValueHandlerManager manager1 = new ReturnValueHandlerManager(manager.getMessageConverters());
 
-    assertThat(manager1.getMessageConverters()).isNotEmpty().hasSize(3);
+    assertThat(manager1.getMessageConverters()).isSameAs(manager.getMessageConverters());
     assertThat(manager1).isNotEqualTo(manager);
 
     manager.setMessageConverters(List.of(new StringHttpMessageConverter(StandardCharsets.US_ASCII)));

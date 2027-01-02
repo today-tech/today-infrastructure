@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
+import infra.http.converter.multipart.ProgressListener;
 import infra.web.ServerHttpExchange;
 import infra.web.server.NotMultipartRequestException;
 
@@ -41,10 +42,10 @@ class DefaultMultipartParserTests {
     DefaultMultipartParser parser = new DefaultMultipartParser();
 
     assertThat(parser.getMaxFields()).isEqualTo(128);
-    assertThat(parser.getMaxHeaderSize()).isEqualTo(MultipartInput.DEFAULT_PART_HEADER_SIZE_MAX);
+    assertThat(parser.getMaxHeaderSize()).isEqualTo(512);
     assertThat(parser.getThreshold()).isEqualTo(DefaultMultipartParser.DEFAULT_THRESHOLD);
     assertThat(parser.getDefaultCharset()).isEqualTo(StandardCharsets.UTF_8);
-    assertThat(parser.getParsingBufferSize()).isEqualTo(DefaultMultipartParser.DEFAULT_BUF_SIZE);
+    assertThat(parser.getParsingBufferSize()).isEqualTo(4096);
     assertThat(parser.getProgressListener()).isNotNull();
   }
 

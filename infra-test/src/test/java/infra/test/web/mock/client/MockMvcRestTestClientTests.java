@@ -27,19 +27,24 @@ import java.util.List;
 
 import infra.core.ParameterizedTypeReference;
 import infra.core.io.ByteArrayResource;
+import infra.http.HttpEntity;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.converter.multipart.MultipartUtils;
+import infra.http.converter.multipart.Part;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.setup.MockMvcBuilders;
 import infra.util.LinkedMultiValueMap;
+import infra.util.MultiValueMap;
 import infra.web.ServerHttpExchange;
 import infra.web.annotation.CookieValue;
 import infra.web.annotation.GetMapping;
 import infra.web.annotation.PostMapping;
+import infra.web.annotation.RequestBody;
+import infra.web.annotation.RequestPart;
 import infra.web.annotation.RequestParam;
 import infra.web.annotation.RestController;
-import infra.web.multipart.Part;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -71,6 +76,37 @@ class MockMvcRestTestClientTests {
     }
     this.client.post().uri("/upload").contentType(MediaType.MULTIPART_FORM_DATA).body(parts)
             .exchange().expectStatus().isOk().expectBody(String.class).isEqualTo("hello:first.txt:second");
+  }
+
+  @Test
+  void requestBodyAndRequestPartShareTheExchangeParts() {
+    var parts = new LinkedMultiValueMap<String, Object>();
+    parts.add("file", new ByteArrayResource(new byte[] { 1, 2, 3 }));
+    this.client.post().uri("/reuse").contentType(MediaType.MULTIPART_FORM_DATA).body(parts)
+            .exchangeSuccessfully().expectBody(String.class).isEqualTo("shared");
+  }
+
+  @Test
+  void readsMultipartResponseAfterTheExchangeCloses() throws IOException {
+    var bodyType = new ParameterizedTypeReference<MultiValueMap<String, Part>>() { };
+    var parts = this.client.get().uri("/download").exchangeSuccessfully().returnResult(bodyType).getResponseBody();
+    assertThat(parts).isNotNull();
+    try {
+      assertThat(parts.keySet()).containsExactly("text", "file");
+      assertThat(parts.get("text")).allMatch(Part::isFormField)
+              .extracting(Part::getContentAsString).containsExactly("hello", "你好", "");
+      Part file = parts.getFirst("file");
+      assertThat(file.getOriginalFilename()).isEqualTo("data.bin");
+      assertThat(file.getHeaders().getFirst("X-Part")).isEqualTo("example");
+      assertThat(file.getContentType()).isEqualTo(MediaType.APPLICATION_OCTET_STREAM);
+      assertThat(file.getContentAsByteArray()).containsExactly(0, 127, -1, 10);
+      try (var body = file.getInputStream()) {
+        assertThat(body.readAllBytes()).containsExactly(0, 127, -1, 10);
+      }
+    }
+    finally {
+      MultipartUtils.cleanupParts(parts);
+    }
   }
 
   @Test
@@ -135,6 +171,27 @@ class MockMvcRestTestClientTests {
 
   @RestController
   static class TestController {
+
+    @PostMapping("/reuse")
+    String reuse(@RequestPart("file") Part file, @RequestBody MultiValueMap<String, Part> parts, ServerHttpExchange exchange) {
+      assertThat(parts).isSameAs(exchange.asMultipartRequest().getParts());
+      assertThat(parts.getFirst("file")).isSameAs(file);
+      return "shared";
+    }
+
+    @GetMapping(value = "/download", produces = MediaType.MULTIPART_FORM_DATA_VALUE)
+    MultiValueMap<String, Object> download() {
+      var parts = new LinkedMultiValueMap<String, Object>();
+      parts.add("text", "hello");
+      parts.add("text", "你好");
+      parts.add("text", "");
+      var headers = HttpHeaders.forWritable();
+      headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+      headers.setContentDispositionFormData("file", "data.bin");
+      headers.add("X-Part", "example");
+      parts.add("file", new HttpEntity<>(new byte[] { 0, 127, -1, 10 }, headers));
+      return parts;
+    }
 
     @PostMapping("/upload")
     String upload(@RequestParam("text") String text, @RequestParam("files") List<Part> files) throws IOException {

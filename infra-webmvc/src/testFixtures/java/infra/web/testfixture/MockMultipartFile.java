@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.testfixture;
 
@@ -33,9 +33,9 @@ import java.nio.file.StandardOpenOption;
 import infra.http.DefaultHttpHeaders;
 import infra.http.HttpHeaders;
 import infra.http.MediaType;
+import infra.http.converter.multipart.Part;
 import infra.util.Assert;
 import infra.util.FileCopyUtils;
-import infra.web.multipart.Part;
 
 /**
  * Mock implementation of the {@link Part}

@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,13 +18,14 @@ package infra.web.multipart.parsing;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
 import infra.http.HttpHeaders;
+import infra.http.converter.multipart.Part;
 import infra.util.MultiValueMap;
 import infra.web.ServerHttpExchange;
-import infra.web.multipart.Part;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -137,18 +138,22 @@ class DefaultMultipartRequestTests {
   }
 
   @Test
-  void cleanupClearsPartsAndCallsWebUtils() {
+  void cleanupReleasesCachedPartsOnlyOnce() throws IOException {
     DefaultMultipartParser parser = mock(DefaultMultipartParser.class);
     ServerHttpExchange context = mock(ServerHttpExchange.class);
-    MultiValueMap<String, Part> partsMap = mock(MultiValueMap.class);
-
+    Part file = mock(Part.class);
+    var partsMap = MultiValueMap.<String, Part>forLinkedHashMap();
+    partsMap.add("file", file);
     when(parser.parseRequest(context)).thenReturn(partsMap);
 
     DefaultMultipartRequest request = new DefaultMultipartRequest(parser, context);
-    request.getParts(); // Initialize parts
+    request.getParts();
 
     request.cleanup();
+    request.cleanup();
 
+    verify(file).cleanup();
+    verify(parser).parseRequest(context);
     assertThat(request.isResolved()).isFalse();
   }
 

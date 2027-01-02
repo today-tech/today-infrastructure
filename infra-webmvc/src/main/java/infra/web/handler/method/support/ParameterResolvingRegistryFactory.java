@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,10 +25,8 @@ import infra.beans.factory.NoUniqueBeanDefinitionException;
 import infra.beans.factory.config.ConfigurableBeanFactory;
 import infra.context.ApplicationContext;
 import infra.core.MethodParameter;
-import infra.http.converter.AllEncompassingFormHttpMessageConverter;
-import infra.http.converter.ByteArrayHttpMessageConverter;
 import infra.http.converter.HttpMessageConverter;
-import infra.http.converter.StringHttpMessageConverter;
+import infra.http.converter.HttpMessageConverters;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.web.RedirectModelManager;
@@ -63,10 +61,7 @@ public final class ParameterResolvingRegistryFactory {
    * @return the populated registry, not registered as a bean
    */
   public static ParameterResolvingRegistry create(ApplicationContext context) {
-    return create(context, List.of(
-                    new ByteArrayHttpMessageConverter(),
-                    new StringHttpMessageConverter(),
-                    new AllEncompassingFormHttpMessageConverter()),
+    return create(context, HttpMessageConverters.forServer().registerDefaults().asList(),
             new ContentNegotiationManager(), null, null);
   }
 

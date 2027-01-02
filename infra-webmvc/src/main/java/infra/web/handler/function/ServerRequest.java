@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.function;
 
@@ -42,7 +42,9 @@ import infra.http.HttpMethod;
 import infra.http.HttpRange;
 import infra.http.MediaType;
 import infra.http.converter.HttpMessageConverter;
+import infra.http.converter.multipart.Part;
 import infra.http.server.RequestPath;
+import infra.http.uri.UriBuilder;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.MultiValueMap;
@@ -52,9 +54,7 @@ import infra.web.ServerHttpExchange;
 import infra.web.accept.ApiVersionStrategy;
 import infra.web.bind.WebDataBinder;
 import infra.web.multipart.MultipartRequest;
-import infra.web.multipart.Part;
 import infra.web.server.NotMultipartRequestException;
-import infra.http.uri.UriBuilder;
 
 /**
  * Represents a server-side HTTP request, as handled by a {@code HandlerFunction}.
@@ -255,11 +255,11 @@ public interface ServerRequest extends ServerResponse.Context {
   MultiValueMap<String, String> params();
 
   /**
-   * Get the parts of a multipart request, provided the Content-Type is
-   * {@code "multipart/form-data"}, or an exception otherwise.
+   * Get the parts of a multipart request. The original request shares its
+   * parts with {@code body(new ParameterizedTypeReference<MultiValueMap<String, Part>>() {})}.
    *
    * @return the multipart data, mapping from name to part(s)
-   * @throws NotMultipartRequestException if this request is not of type {@code "multipart/form-data"}
+   * @throws NotMultipartRequestException if this request is not multipart
    * @throws MultipartException if parsing fails
    * @see ServerHttpExchange#asMultipartRequest()
    * @see MultipartRequest#getParts()

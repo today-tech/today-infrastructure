@@ -187,9 +187,7 @@ public interface FilePartEvent extends PartEvent {
       headers.setContentType(contentType);
 
       headers.setContentDisposition(ContentDisposition.formData()
-              .name(partName)
-              .filename(filename, StandardCharsets.UTF_8)
-              .build());
+              .name(partName).filename(filename, StandardCharsets.UTF_8));
 
       if (headersConsumer != null) {
         headersConsumer.accept(headers);

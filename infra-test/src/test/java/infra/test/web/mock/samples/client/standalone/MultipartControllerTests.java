@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.samples.client.standalone;
 
@@ -29,6 +29,7 @@ import java.util.Map;
 
 import infra.http.MediaType;
 import infra.http.codec.multipart.MultipartBodyBuilder;
+import infra.http.converter.multipart.Part;
 import infra.stereotype.Controller;
 import infra.test.web.mock.client.MockMvcWebTestClient;
 import infra.test.web.reactive.server.WebTestClient;
@@ -36,7 +37,6 @@ import infra.web.annotation.PostMapping;
 import infra.web.annotation.PutMapping;
 import infra.web.annotation.RequestParam;
 import infra.web.annotation.RequestPart;
-import infra.web.multipart.Part;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

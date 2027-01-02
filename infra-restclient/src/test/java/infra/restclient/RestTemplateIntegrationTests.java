@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.restclient;
 
@@ -53,7 +53,6 @@ import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.HttpComponentsClientHttpRequestFactory;
 import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.ReactorClientHttpRequestFactory;
-import infra.http.converter.FormHttpMessageConverter;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
 
@@ -327,8 +326,6 @@ class RestTemplateIntegrationTests extends AbstractMockWebServerTests {
   void multipartRelated(ClientHttpRequestFactory clientHttpRequestFactory) {
     setUpClient(clientHttpRequestFactory);
 
-    addSupportedMediaTypeToFormHttpMessageConverter(MULTIPART_RELATED);
-
     HttpHeaders requestHeaders = HttpHeaders.forWritable();
     requestHeaders.setContentType(MULTIPART_RELATED);
     template.postForLocation(baseUrl + "/multipartRelated", new HttpEntity<>(createMultipartParts(), requestHeaders));
@@ -342,15 +339,6 @@ class RestTemplateIntegrationTests extends AbstractMockWebServerTests {
     Resource logo = new ClassPathResource("/infra/http/converter/logo.jpg");
     parts.add("logo", logo);
     return parts;
-  }
-
-  private void addSupportedMediaTypeToFormHttpMessageConverter(MediaType mediaType) {
-    this.template.getMessageConverters().stream()
-            .filter(FormHttpMessageConverter.class::isInstance)
-            .map(FormHttpMessageConverter.class::cast)
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException("Failed to find FormHttpMessageConverter"))
-            .addSupportedMediaTypes(mediaType);
   }
 
   @ParameterizedRestTemplateTest

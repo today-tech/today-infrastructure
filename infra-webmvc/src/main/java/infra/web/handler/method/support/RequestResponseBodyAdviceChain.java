@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler.method.support;
 
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,15 +30,22 @@ import java.util.List;
 import java.util.Map;
 
 import infra.core.MethodParameter;
+import infra.http.HttpHeaders;
 import infra.http.HttpInputMessage;
 import infra.http.MediaType;
 import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.SmartHttpMessageConverter;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
+import infra.http.converter.multipart.MultipartInputMessage;
+import infra.http.converter.multipart.MultipartUtils;
+import infra.http.converter.multipart.Part;
 import infra.util.CollectionUtils;
+import infra.util.MultiValueMap;
 import infra.web.ServerHttpExchange;
 import infra.web.handler.method.ControllerAdviceBean;
 import infra.web.handler.method.RequestBodyAdvice;
 import infra.web.handler.method.ResponseBodyAdvice;
+import infra.web.handler.method.support.AbstractMessageConverterMethodArgumentResolver.EmptyBodyCheckingHttpInputMessage;
 
 /**
  * Invokes {@link RequestBodyAdvice} and {@link ResponseBodyAdvice} where each
@@ -93,10 +101,19 @@ public class RequestResponseBodyAdviceChain implements RequestBodyAdvice, Respon
   public HttpInputMessage beforeBodyRead(HttpInputMessage inputMessage, MethodParameter parameter,
           Type targetType, HttpMessageConverter<?> converter) throws IOException {
 
+    if (inputMessage instanceof EmptyBodyCheckingHttpInputMessage checked) {
+      inputMessage = checked.messageToRead();
+    }
+    HttpInputMessage original = inputMessage;
     for (RequestBodyAdvice advice : getMatchingAdvice(parameter, RequestBodyAdvice.class, requestBodyAdvice)) {
       if (advice.supports(parameter, targetType, converter)) {
         inputMessage = advice.beforeBodyRead(inputMessage, parameter, targetType, converter);
       }
+    }
+    if (converter instanceof MultipartHttpMessageConverter
+            && original instanceof ServerHttpExchange exchange
+            && !(inputMessage instanceof MultipartInputMessage)) {
+      return new ReplacedMultipartBody(exchange, inputMessage);
     }
     return inputMessage;
   }
@@ -122,6 +139,13 @@ public class RequestResponseBodyAdviceChain implements RequestBodyAdvice, Respon
   public Object afterBodyRead(Object body, HttpInputMessage inputMessage,
           MethodParameter parameter, Type targetType, HttpMessageConverter<?> converter) {
 
+    if (inputMessage instanceof ReplacedMultipartBody replacement) {
+      // Register cleanup before advice can replace the result or throw an exception.
+      @SuppressWarnings("unchecked")
+      var parts = (MultiValueMap<String, Part>) body;
+      replacement.exchange().registerCompletedCallback(() -> MultipartUtils.cleanupParts(parts));
+      inputMessage = replacement.message();
+    }
     for (RequestBodyAdvice advice : getMatchingAdvice(parameter, RequestBodyAdvice.class, requestBodyAdvice)) {
       if (advice.supports(parameter, targetType, converter)) {
         body = advice.afterBodyRead(body, inputMessage, parameter, targetType, converter);
@@ -201,6 +225,29 @@ public class RequestResponseBodyAdviceChain implements RequestBodyAdvice, Respon
       }
     }
     return result;
+  }
+
+  private record ReplacedMultipartBody(ServerHttpExchange exchange, HttpInputMessage message) implements HttpInputMessage {
+
+    @Override
+    public HttpHeaders getHeaders() {
+      return message.getHeaders();
+    }
+
+    @Override
+    public @Nullable MediaType getContentType() {
+      return message.getContentType();
+    }
+
+    @Override
+    public long getContentLength() {
+      return message.getContentLength();
+    }
+
+    @Override
+    public InputStream getBody() throws IOException {
+      return message.getBody();
+    }
   }
 
 }

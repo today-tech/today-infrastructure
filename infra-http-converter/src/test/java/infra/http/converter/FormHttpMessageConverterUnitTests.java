@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,6 +37,7 @@ import infra.http.MediaType;
 import infra.http.MockHttpInputMessage;
 import infra.http.MockHttpOutputMessage;
 import infra.http.StreamingHttpOutputMessage;
+import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.util.MultiValueMap;
 
 import static infra.http.MediaType.APPLICATION_FORM_URLENCODED;
@@ -57,42 +58,44 @@ class FormHttpMessageConverterUnitTests {
 
   private final FormHttpMessageConverter converter = new FormHttpMessageConverter();
 
+  private final MultipartHttpMessageConverter multipart = new MultipartHttpMessageConverter();
+
   @Test
   void distinguishesUrlEncodedMapsFromWritableMultipartMaps() {
     var type = ResolvableType.forClass(MultiValueMap.class);
     assertThat(this.converter.canRead(type, APPLICATION_FORM_URLENCODED)).isTrue();
-    assertThat(this.converter.canRead(MultiValueMap.class, null)).isTrue();
+    assertThat(this.converter.canRead(MultiValueMap.class, null)).isFalse();
     assertThat(this.converter.canRead(MultiValueMap.class, MULTIPART_FORM_DATA)).isFalse();
     assertThat(this.converter.canRead(String.class, APPLICATION_FORM_URLENCODED)).isFalse();
     assertThat(this.converter.canRead(Map.class, APPLICATION_FORM_URLENCODED)).isTrue();
     assertThat(this.converter.canRead(Map.class, null)).isFalse();
-    assertThat(this.converter.canWrite(type, MultiValueMap.class, MULTIPART_MIXED)).isTrue();
-    assertThat(this.converter.canWrite(MultiValueMap.class, MediaType.ALL)).isTrue();
+    assertThat(this.multipart.canWrite(type, MultiValueMap.class, MULTIPART_MIXED)).isTrue();
+    assertThat(this.multipart.canWrite(MultiValueMap.class, MediaType.ALL)).isTrue();
     assertThat(this.converter.canWrite(Map.class, APPLICATION_FORM_URLENCODED)).isTrue();
-    assertThat(this.converter.canWrite(Map.class, MULTIPART_MIXED)).isFalse();
+    assertThat(this.multipart.canWrite(Map.class, MULTIPART_MIXED)).isFalse();
     assertThat(this.converter.canWrite(MultiValueMap.class, MediaType.APPLICATION_JSON)).isFalse();
   }
 
   @Test
   void configuresMediaTypesAndUpdatesOnlyCharsetAwarePartConverters() {
     var extra = MediaType.parseMediaType("multipart/custom");
-    this.converter.setSupportedMediaTypes(List.of(APPLICATION_FORM_URLENCODED));
-    this.converter.addSupportedMediaTypes(extra);
-    assertThat(this.converter.getSupportedMediaTypes()).containsExactly(APPLICATION_FORM_URLENCODED, extra);
-    assertThat(this.converter.canWrite(MultiValueMap.class, extra)).isTrue();
+    this.multipart.setSupportedMediaTypes(List.of(MULTIPART_FORM_DATA));
+    this.multipart.addSupportedMediaTypes(extra);
+    assertThat(this.multipart.getSupportedMediaTypes()).containsExactly(MULTIPART_FORM_DATA, extra);
+    assertThat(this.multipart.canWrite(MultiValueMap.class, extra)).isTrue();
 
     var text = new StringHttpMessageConverter();
     var bytes = new ByteArrayHttpMessageConverter();
     HttpMessageConverter<?> custom = mock();
-    this.converter.setPartConverters(new ArrayList<>(List.of(text, bytes)));
-    this.converter.addPartConverter(custom);
-    this.converter.setCharset(StandardCharsets.ISO_8859_1);
-    this.converter.setCharset(StandardCharsets.ISO_8859_1);
+    this.multipart.setPartConverters(new ArrayList<>(List.of(text, bytes)));
+    this.multipart.addPartConverter(custom);
+    this.multipart.setCharset(StandardCharsets.ISO_8859_1);
+    this.multipart.setCharset(StandardCharsets.ISO_8859_1);
     assertThat(text.getDefaultCharset()).isEqualTo(StandardCharsets.ISO_8859_1);
     assertThat(bytes.getDefaultCharset()).isNull();
-    this.converter.setCharset(null);
+    this.multipart.setCharset(null);
     assertThat(text.getDefaultCharset()).isEqualTo(StandardCharsets.UTF_8);
-    assertThat(this.converter.getPartConverters()).containsExactly(text, bytes, custom);
+    assertThat(this.multipart.getPartConverters()).containsExactly(text, bytes, custom);
   }
 
   @Test
@@ -167,7 +170,7 @@ class FormHttpMessageConverterUnitTests {
 
   @Test
   void infersMultipartFromBinaryDataAndWritesPartHeadersAndClosingBoundary() throws IOException {
-    this.converter.setCharset(StandardCharsets.ISO_8859_1);
+    this.multipart.setCharset(StandardCharsets.ISO_8859_1);
     var headers = HttpHeaders.forWritable();
     headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
     headers.add("X-Part", "first");
@@ -177,7 +180,7 @@ class FormHttpMessageConverterUnitTests {
     parts.add("text", "café");
     parts.add("binary", new HttpEntity<>(new byte[] { 65, 66 }, headers));
     var output = new MockHttpOutputMessage();
-    this.converter.write(parts, null, output);
+    this.multipart.write(parts, null, output);
 
     var type = output.getHeaders().getContentType();
     assertThat(type.isCompatibleWith(MULTIPART_FORM_DATA)).isTrue();
@@ -193,8 +196,8 @@ class FormHttpMessageConverterUnitTests {
 
   @Test
   void streamsRepeatablePartsAndEncodesResourceFilenames() throws IOException {
-    this.converter.setCharset(StandardCharsets.ISO_8859_1);
-    this.converter.setMultipartCharset(StandardCharsets.UTF_8);
+    this.multipart.setCharset(StandardCharsets.ISO_8859_1);
+    this.multipart.setMultipartCharset(StandardCharsets.UTF_8);
     var file = new ByteArrayResource(new byte[] { 65 }) {
       @Override
       public String getName() {
@@ -205,7 +208,7 @@ class FormHttpMessageConverterUnitTests {
     parts.add("skip", null);
     parts.add("file", new HttpEntity<>(file));
     var output = new CapturingOutputMessage();
-    this.converter.write(parts, MULTIPART_MIXED, output);
+    this.multipart.write(parts, MULTIPART_MIXED, output);
 
     assertThat(output.getHeaders().getContentType().getCharset()).isNull();
     assertThat(output.body.repeatable()).isTrue();
@@ -219,18 +222,18 @@ class FormHttpMessageConverterUnitTests {
 
   @Test
   void doesNotMarkStreamBackedResourcesOrUnknownPartsAsRepeatable() throws IOException {
-    this.converter.setCharset(StandardCharsets.US_ASCII);
+    this.multipart.setCharset(StandardCharsets.US_ASCII);
     MultiValueMap<String, Object> parts = MultiValueMap.forLinkedHashMap();
     parts.add("file", new InputStreamResource(new ByteArrayInputStream(new byte[] { 65 })));
     var output = new CapturingOutputMessage();
-    this.converter.write(parts, MULTIPART_MIXED, output);
+    this.multipart.write(parts, MULTIPART_MIXED, output);
     assertThat(output.getHeaders().getContentType().getCharset()).isNull();
     assertThat(output.body.repeatable()).isFalse();
 
     parts.clear();
     parts.add("unsupported", 42);
     var unsupported = new CapturingOutputMessage();
-    this.converter.write(parts, MULTIPART_MIXED, unsupported);
+    this.multipart.write(parts, MULTIPART_MIXED, unsupported);
     assertThat(unsupported.body.repeatable()).isFalse();
     assertThatExceptionOfType(HttpMessageNotWritableException.class)
             .isThrownBy(() -> unsupported.body.writeTo(new ByteArrayOutputStream()))
@@ -242,10 +245,10 @@ class FormHttpMessageConverterUnitTests {
     MultiValueMap<String, Object> parts = MultiValueMap.forLinkedHashMap();
     parts.add("empty", HttpEntity.EMPTY);
     assertThatIllegalStateException()
-            .isThrownBy(() -> this.converter.write(parts, MULTIPART_MIXED, new CapturingOutputMessage()))
+            .isThrownBy(() -> this.multipart.write(parts, MULTIPART_MIXED, new CapturingOutputMessage()))
             .withMessageContaining("Empty body for part 'empty'");
     assertThatIllegalStateException()
-            .isThrownBy(() -> this.converter.write(parts, MULTIPART_MIXED, new MockHttpOutputMessage()))
+            .isThrownBy(() -> this.multipart.write(parts, MULTIPART_MIXED, new MockHttpOutputMessage()))
             .withMessageContaining("Empty body for part 'empty'");
   }
 
@@ -265,11 +268,11 @@ class FormHttpMessageConverterUnitTests {
       body.write('B');
       return null;
     }).given(partConverter).write(eq("value"), isNull(), any());
-    this.converter.setPartConverters(List.of(partConverter));
+    this.multipart.setPartConverters(List.of(partConverter));
     MultiValueMap<String, Object> parts = MultiValueMap.forLinkedHashMap();
     parts.add("first", "value");
     var output = new CapturingOutputMessage();
-    this.converter.write(parts, MULTIPART_FORM_DATA, output);
+    this.multipart.write(parts, MULTIPART_FORM_DATA, output);
     assertThat(output.body.repeatable()).isFalse();
 
     var bytes = new ByteArrayOutputStream() {
