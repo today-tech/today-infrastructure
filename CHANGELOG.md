@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- AOP 方法匹配器取并集时，运行期按各分支的类过滤器和静态条件筛选，避免调用静态匹配器的运行期方法或遗漏引介接口。
 - HTTP 接口使用带 `charset` 参数的 `application/x-www-form-urlencoded` 时，将请求参数写入表单正文，避免拼入 URL。
 - `@Sql` 脚本路径支持测试环境占位符，`ReflectionTestUtils` 对 CGLIB 未拦截的方法调用实际目标对象。
 - 修复 MockMvc 客户端上传 multipart 时丢失表单字段和文件、传递多条 Cookie 时丢失值，以及模拟响应遗漏 Cookie 属性的问题。

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.aop.support;
 
@@ -114,6 +114,58 @@ public class MethodMatchersTests {
     assertThat(union.matches(ITESTBEAN_SETAGE, TestBean.class)).as("Matched setAge method").isTrue();
     assertThat(union.matches(ITESTBEAN_GETAGE, TestBean.class)).as("Matched getAge method").isTrue();
     assertThat(union.matches(IOTHER_ABSQUATULATE, TestBean.class)).as("Didn't matched absquatulate method").isFalse();
+  }
+
+  @Test
+  void dynamicAndStaticMethodMatcherUnion() {
+    MethodMatcher union = MethodMatcher.union(
+        new StartsWithMatcher("get"), new TestDynamicMethodMatcherWhichDoesNotMatch());
+    assertThat(union.isRuntime()).as("Union is a dynamic matcher").isTrue();
+    assertThat(union.matches(invocation(ITESTBEAN_GETAGE))).as("Matched getAge method").isTrue();
+    assertThat(union.matches(invocation(ITESTBEAN_SETAGE))).as("Didn't match setAge method").isFalse();
+
+    // Dynamic part must only be evaluated for methods that it matches statically
+    union = MethodMatcher.union(
+        new TestDynamicMethodMatcherWhichDoesNotMatch(), new TestDynamicGetterMatcherWhichMatches());
+    assertThat(union.matches(invocation(ITESTBEAN_GETAGE))).as("Matched getAge method").isTrue();
+    assertThat(union.matches(invocation(ITESTBEAN_SETAGE))).as("Didn't match setAge method").isFalse();
+  }
+
+  @Test
+  void dynamicMethodMatcherUnionWithClassFilters() {
+    MethodMatcher union = MethodMatcher.union(
+        new TestDynamicMethodMatcherWhichDoesNotMatch(), ClassFilter.TRUE,
+        new TestDynamicMethodMatcherWhichMatches(), clazz -> false);
+    assertThat(union.matches(invocation(ITESTBEAN_SETAGE))).as("Didn't match setAge method").isFalse();
+  }
+
+  @Test
+  void dynamicIntroductionAwareMethodMatcherUnion() {
+    // Dynamic, introduction-aware part only matches statically if there are introductions
+    MethodMatcher union = MethodMatcher.union(
+        new TestDynamicIntroductionAwareMethodMatcher(), new StartsWithMatcher("get"));
+    assertDynamicIntroductionAwareUnionMatches(union);
+
+    union = MethodMatcher.union(
+        new StartsWithMatcher("get"), ClassFilter.TRUE,
+        new TestDynamicIntroductionAwareMethodMatcher(), ClassFilter.TRUE);
+    assertDynamicIntroductionAwareUnionMatches(union);
+  }
+
+  private void assertDynamicIntroductionAwareUnionMatches(MethodMatcher union) {
+    assertThat(union).isInstanceOf(IntroductionAwareMethodMatcher.class);
+    assertThat(union.isRuntime()).as("Union is a dynamic matcher").isTrue();
+    assertThat(MethodMatcher.matches(union, ITESTBEAN_SETAGE, TestBean.class, false))
+            .as("Didn't match setAge method without introductions").isFalse();
+    assertThat(MethodMatcher.matches(union, ITESTBEAN_SETAGE, TestBean.class, true))
+            .as("Matched setAge method with introductions").isTrue();
+    assertThat(union.matches(invocation(ITESTBEAN_SETAGE))).as("Matched setAge method").isTrue();
+    assertThat(union.matches(ITESTBEAN_GETAGE, TestBean.class)).as("Matched getAge method").isTrue();
+  }
+
+  private DefaultMethodInvocation invocation(Method method) {
+    return new DefaultMethodInvocation(null, new TestBean(), method, TestBean.class,
+            new Object[] { 5 }, new MethodInterceptor[0]);
   }
 
   @Test
@@ -222,7 +274,10 @@ public class MethodMatchersTests {
   void combinesAndNegatesRuntimeResults() {
     var first = mock(MethodMatcher.class);
     var second = mock(MethodMatcher.class);
-    var invocation = mock(MethodInvocation.class);
+    var invocation = invocation(ITESTBEAN_SETAGE);
+    given(first.matches(ITESTBEAN_SETAGE, TestBean.class)).willReturn(true);
+    given(second.matches(ITESTBEAN_SETAGE, TestBean.class)).willReturn(true);
+    given(second.isRuntime()).willReturn(true);
     given(first.isRuntime()).willReturn(true);
     given(second.matches(invocation)).willReturn(true);
 
@@ -340,6 +395,29 @@ public class MethodMatchersTests {
     @Override
     public boolean matches(Method m, @Nullable Class<?> targetClass) {
       return m.getName().startsWith(prefix);
+    }
+  }
+
+  private static class TestDynamicGetterMatcherWhichMatches extends TestDynamicMethodMatcherWhichMatches {
+
+    @Override
+    public boolean matches(Method m, @Nullable Class<?> targetClass) {
+      return m.getName().startsWith("get");
+    }
+  }
+
+
+  private static class TestDynamicIntroductionAwareMethodMatcher extends TestDynamicMethodMatcherWhichMatches
+      implements IntroductionAwareMethodMatcher {
+
+    @Override
+    public boolean matches(Method m, @Nullable Class<?> targetClass) {
+      return matches(m, targetClass, false);
+    }
+
+    @Override
+    public boolean matches(Method m, @Nullable Class<?> targetClass, boolean hasIntroductions) {
+      return hasIntroductions;
     }
   }
 
