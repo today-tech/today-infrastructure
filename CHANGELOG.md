@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- HTTP 接口使用带 `charset` 参数的 `application/x-www-form-urlencoded` 时，将请求参数写入表单正文，避免拼入 URL。
 - `@Sql` 脚本路径支持测试环境占位符，`ReflectionTestUtils` 对 CGLIB 未拦截的方法调用实际目标对象。
 - 修复 MockMvc 客户端上传 multipart 时丢失表单字段和文件、传递多条 Cookie 时丢失值，以及模拟响应遗漏 Cookie 属性的问题。
 - 修复两个测试客户端对 JSON 空值进行带类型 JSONPath 断言时的异常，以及 WebTestClient 主动读取未消费内容时未释放缓冲区的问题。

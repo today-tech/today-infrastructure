@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.service.support;
 
@@ -136,6 +136,18 @@ class WebClientAdapterTests {
 
     assertThat(actualBody).isEqualTo(expectedBody);
     assertThat(this.server.takeRequest().getRequestUrl().uri()).isEqualTo(dynamicUri);
+  }
+
+  @Test
+  void formDataWithCharset() throws Exception {
+    prepareResponse(response -> response.setResponseCode(201));
+
+    initService().postFormWithCharset("valu\u00e9 1");
+
+    RecordedRequest request = this.server.takeRequest();
+    assertThat(request.getHeaders().get("Content-Type")).isEqualTo("application/x-www-form-urlencoded;charset=UTF-8");
+    assertThat(request.getPath()).isEqualTo("/form");
+    assertThat(request.getBody().readUtf8()).isEqualTo("param1=valu%C3%A9+1");
   }
 
   @Test
@@ -316,6 +328,9 @@ class WebClientAdapterTests {
 
     @GetExchange("/greetings/{id}")
     String getGreetingById(@Nullable URI uri, @PathVariable String id);
+
+    @PostExchange(url = "/form", contentType = "application/x-www-form-urlencoded;charset=UTF-8")
+    void postFormWithCharset(@RequestParam String param1);
 
     @PostExchange(contentType = "application/x-www-form-urlencoded")
     void postForm(@RequestParam MultiValueMap<String, String> params);

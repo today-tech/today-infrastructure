@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.service.support;
 
@@ -165,6 +165,16 @@ class RestClientAdapterTests {
     assertThat(request.getPath()).isEqualTo("/greeting");
     assertThat(request.getHeaders().get("testHeaderName")).isEqualTo("testHeader");
     assertThat(request.getBody().readUtf8()).isEqualTo("testBody");
+  }
+
+  @ParameterizedAdapterTest
+  void postFormDataWithCharset(MockWebServer server, Service service) throws Exception {
+    service.postFormWithCharset("valu\u00e9 1");
+
+    RecordedRequest request = server.takeRequest();
+    assertThat(request.getHeaders().get("Content-Type")).isEqualTo("application/x-www-form-urlencoded;charset=UTF-8");
+    assertThat(request.getPath()).isEqualTo("/form");
+    assertThat(request.getBody().readUtf8()).isEqualTo("param1=valu%C3%A9+1");
   }
 
   @ParameterizedAdapterTest
@@ -477,6 +487,9 @@ class RestClientAdapterTests {
 
     @PostExchange("/greeting")
     void postWithHeader(@RequestHeader("testHeaderName") String testHeader, @RequestBody String requestBody);
+
+    @PostExchange(url = "/form", contentType = "application/x-www-form-urlencoded;charset=UTF-8")
+    void postFormWithCharset(@RequestParam String param1);
 
     @PostExchange(contentType = "application/x-www-form-urlencoded")
     void postForm(@RequestParam MultiValueMap<String, String> params);
