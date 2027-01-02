@@ -21,9 +21,9 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 import infra.http.HttpHeaders;
+import infra.http.converter.multipart.MultipartUtils;
 import infra.http.converter.multipart.Part;
 import infra.util.MultiValueMap;
-import infra.web.util.WebUtils;
 
 /**
  * Abstract base implementation of the {@link MultipartRequest} interface.
@@ -80,7 +80,7 @@ public abstract class AbstractMultipartRequest implements MultipartRequest {
 
   @Override
   public void cleanup() {
-    WebUtils.cleanupMultipartRequest(parts);
+    MultipartUtils.cleanupParts(parts);
     parts = null;
   }
 

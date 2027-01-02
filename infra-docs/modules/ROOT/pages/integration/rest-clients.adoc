@@ -333,7 +333,9 @@ parts.add("xmlPart", new HttpEntity<>(myBean, headers));
 可以显式设置 `Content-Type`，例如将仅含字符串的表单按 `multipart/form-data` 发送。
 
 要读取 multipart 响应，使用 `infra.http.converter.multipart.Part`，并通过 `ParameterizedTypeReference` 保留泛型信息。
-下面的示例读取同名的多个文件。响应关闭后分片仍可用，使用完毕后调用 `cleanup()` 删除临时文件。
+下面的示例读取同名的多个文件。响应关闭后分片仍可用。在 `finally` 中调用同包的
+`MultipartUtils.cleanupParts(parts)` 释放所有分片的资源，包括未读取的分片。
+如果某个分片清理失败，框架会记录错误并继续清理其余分片。
 
 [source,java,indent=0,subs="verbatim"]
 ----
@@ -346,11 +348,7 @@ if (parts != null) {
     }
   }
   finally {
-    for (var values : parts.values()) {
-      for (Part part : values) {
-        part.cleanup();
-      }
-    }
+    MultipartUtils.cleanupParts(parts);
   }
 }
 ----

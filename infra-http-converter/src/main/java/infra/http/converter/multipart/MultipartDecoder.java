@@ -279,7 +279,7 @@ public class MultipartDecoder {
 
   /**
    * Read multipart content from an HTTP message, retaining each part independently
-   * of the message body stream. Call {@link Part#cleanup()} on the returned parts
+   * of the message body stream. Call {@link MultipartUtils#cleanupParts(MultiValueMap)}
    * to remove any temporary files. The caller owns the message body stream.
    * <p>Nested multipart content is returned as a single part.
    *
@@ -328,16 +328,7 @@ public class MultipartDecoder {
       return parts;
     }
     catch (IOException | RuntimeException | Error ex) {
-      for (var values : parts.values()) {
-        for (Part part : values) {
-          try {
-            part.cleanup();
-          }
-          catch (IOException | RuntimeException cleanupFailure) {
-            ex.addSuppressed(cleanupFailure);
-          }
-        }
-      }
+      MultipartUtils.cleanupParts(parts, ex::addSuppressed);
       throw ex;
     }
   }

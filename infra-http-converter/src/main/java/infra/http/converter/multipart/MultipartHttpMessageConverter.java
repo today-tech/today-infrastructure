@@ -64,7 +64,7 @@ import infra.util.MultiValueMap;
  *
  * <p>For {@link MultipartInputMessage}, the message owns parsing, limits and cleanup.
  * For other inputs, parts remain readable after the response closes. Call
- * {@link Part#cleanup()} to remove temporary files when finished.
+ * {@link MultipartUtils#cleanupParts(MultiValueMap)} to remove temporary files when finished.
  * To write a file, supply a {@link Resource}
  * or wrap it in an {@link HttpEntity} with custom part headers.
  *

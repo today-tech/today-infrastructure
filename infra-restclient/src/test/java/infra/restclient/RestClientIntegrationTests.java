@@ -53,6 +53,7 @@ import infra.http.client.ClientHttpResponse;
 import infra.http.client.HttpComponentsClientHttpRequestFactory;
 import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.ReactorClientHttpRequestFactory;
+import infra.http.converter.multipart.MultipartUtils;
 import infra.http.converter.multipart.Part;
 import infra.util.CollectionUtils;
 import infra.util.FastByteArrayOutputStream;
@@ -585,13 +586,13 @@ class RestClientIntegrationTests {
     var type = new ParameterizedTypeReference<MultiValueMap<String, Part>>() { };
     var parts = this.restClient.get().uri("/files").retrieve().body(type);
     assertThat(parts).isNotNull();
-    Part file = parts.getFirst("file");
     try {
+      Part file = parts.getFirst("file");
       assertThat(file.getOriginalFilename()).isEqualTo("a.txt");
       assertThat(file.getContentAsString()).isEqualTo("text");
     }
     finally {
-      file.cleanup();
+      MultipartUtils.cleanupParts(parts);
     }
   }
 

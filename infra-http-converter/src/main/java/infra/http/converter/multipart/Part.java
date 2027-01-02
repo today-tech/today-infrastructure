@@ -44,7 +44,8 @@ import infra.http.MediaType;
  * A part of a multipart HTTP request or response. A {@link MultipartInputMessage}
  * manages the lifetime of its parts. For client responses read with
  * {@link MultipartHttpMessageConverter}, parts remain readable after the response
- * closes. Call {@link #cleanup()} to remove temporary files when done.
+ * closes. Call {@link #cleanup()} for a single part or
+ * {@link MultipartUtils#cleanupParts(infra.util.MultiValueMap)} for all parts when done.
  *
  * <p>The origin of a multipart request may be a browser form in which case each
  * part is either a FormField or a File.

@@ -38,6 +38,7 @@ import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.HttpComponentsClientHttpRequestFactory;
 import infra.http.client.JdkClientHttpRequestFactory;
 import infra.http.client.ReactorClientHttpRequestFactory;
+import infra.http.converter.multipart.MultipartUtils;
 import infra.http.converter.multipart.Part;
 import infra.util.MultiValueMap;
 import mockwebserver3.MockResponse;
@@ -103,11 +104,7 @@ class RestTestClientIntegrationTests {
       assertThat(attachments.get(1).getContentAsString()).isEqualTo("second part");
     }
     finally {
-      for (var values : parts.values()) {
-        for (Part part : values) {
-          part.cleanup();
-        }
-      }
+      MultipartUtils.cleanupParts(parts);
     }
   }
 

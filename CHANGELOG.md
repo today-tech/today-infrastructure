@@ -30,6 +30,7 @@
 
 ### Removed
 
+- 移除 `WebUtils.cleanupMultipartRequest(parts)`。请改用 `infra.http.converter.multipart.MultipartUtils.cleanupParts(parts)`，可用于批量清理请求或响应分片。
 - 移除 `AllEncompassingFormHttpMessageConverter`。默认配置会分别注册 `FormHttpMessageConverter` 和 `MultipartHttpMessageConverter`。
 - 移除 `infra.test.web.client.MockMvcClientHttpRequestFactory`。请改用 `infra.test.web.mock.client.MockMvcClientHttpRequestFactory` 并重新编译。
 - 移除绕过传入路由的 `WebTestClient.bindToRouterFunction(...)` 及其 `MockServerSpec`、`RouterFunctionSpec`、`MockServerConfigurer`。请改用 `MockMvcWebTestClient.bindToRouterFunction(...)` 并重新编译。

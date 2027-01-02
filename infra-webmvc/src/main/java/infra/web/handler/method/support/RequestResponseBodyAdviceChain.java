@@ -37,6 +37,7 @@ import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.SmartHttpMessageConverter;
 import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.http.converter.multipart.MultipartInputMessage;
+import infra.http.converter.multipart.MultipartUtils;
 import infra.http.converter.multipart.Part;
 import infra.util.CollectionUtils;
 import infra.util.MultiValueMap;
@@ -45,7 +46,6 @@ import infra.web.handler.method.ControllerAdviceBean;
 import infra.web.handler.method.RequestBodyAdvice;
 import infra.web.handler.method.ResponseBodyAdvice;
 import infra.web.handler.method.support.AbstractMessageConverterMethodArgumentResolver.EmptyBodyCheckingHttpInputMessage;
-import infra.web.util.WebUtils;
 
 /**
  * Invokes {@link RequestBodyAdvice} and {@link ResponseBodyAdvice} where each
@@ -143,7 +143,7 @@ public class RequestResponseBodyAdviceChain implements RequestBodyAdvice, Respon
       // Register cleanup before advice can replace the result or throw an exception.
       @SuppressWarnings("unchecked")
       var parts = (MultiValueMap<String, Part>) body;
-      replacement.exchange().registerCompletedCallback(() -> WebUtils.cleanupMultipartRequest(parts));
+      replacement.exchange().registerCompletedCallback(() -> MultipartUtils.cleanupParts(parts));
       inputMessage = replacement.message();
     }
     for (RequestBodyAdvice advice : getMatchingAdvice(parameter, RequestBodyAdvice.class, requestBodyAdvice)) {

@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 
 import infra.http.HttpHeaders;
+import infra.http.converter.multipart.MultipartUtils;
 import infra.http.converter.multipart.Part;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
@@ -34,7 +35,6 @@ import infra.util.MultiValueMap;
 import infra.web.MultipartException;
 import infra.web.mock.api.MockContext;
 import infra.web.multipart.MultipartRequest;
-import infra.web.util.WebUtils;
 
 /**
  * Mock implementation of the
@@ -143,8 +143,8 @@ public class MultipartMockRequest extends MockRequest {
 
     @Override
     public void cleanup() {
-      WebUtils.cleanupMultipartRequest(multipartData);
-      WebUtils.cleanupMultipartRequest(MultipartMockRequest.super.parts);
+      MultipartUtils.cleanupParts(multipartData);
+      MultipartUtils.cleanupParts(MultipartMockRequest.super.parts);
     }
   }
 }

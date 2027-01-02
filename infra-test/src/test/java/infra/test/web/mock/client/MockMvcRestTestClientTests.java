@@ -31,6 +31,7 @@ import infra.http.HttpEntity;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.converter.multipart.MultipartUtils;
 import infra.http.converter.multipart.Part;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.setup.MockMvcBuilders;
@@ -44,7 +45,6 @@ import infra.web.annotation.RequestBody;
 import infra.web.annotation.RequestPart;
 import infra.web.annotation.RequestParam;
 import infra.web.annotation.RestController;
-import infra.web.util.WebUtils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -105,7 +105,7 @@ class MockMvcRestTestClientTests {
       }
     }
     finally {
-      WebUtils.cleanupMultipartRequest(parts);
+      MultipartUtils.cleanupParts(parts);
     }
   }
 

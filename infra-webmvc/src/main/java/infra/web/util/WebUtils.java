@@ -36,12 +36,10 @@ import infra.core.i18n.LocaleContext;
 import infra.core.i18n.LocaleContextHolder;
 import infra.core.i18n.TimeZoneAwareLocaleContext;
 import infra.http.HttpHeaders;
-import infra.http.converter.multipart.Part;
 import infra.http.uri.UriComponents;
 import infra.http.uri.UriComponentsBuilder;
 import infra.lang.Constant;
 import infra.lang.Contract;
-import infra.logging.LoggerFactory;
 import infra.session.Session;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
@@ -344,25 +342,6 @@ public abstract class WebUtils {
       }
     }
     return port;
-  }
-
-  /**
-   * Release all parts of a multipart request, continuing if a part cannot be cleaned up.
-   */
-  public static void cleanupMultipartRequest(@Nullable MultiValueMap<String, Part> map) {
-    if (CollectionUtils.isNotEmpty(map)) {
-      for (var entry : map.entrySet()) {
-        for (Part part : entry.getValue()) {
-          try {
-            part.cleanup();
-          }
-          catch (Exception e) {
-            LoggerFactory.getLogger(WebUtils.class)
-                    .error("error occurred when cleanup multipart", e);
-          }
-        }
-      }
-    }
   }
 
   //---------------------------------------------------------------------

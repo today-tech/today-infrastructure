@@ -46,6 +46,7 @@ import infra.http.converter.HttpMessageConverter;
 import infra.http.converter.HttpMessageNotReadableException;
 import infra.http.converter.SmartHttpMessageConverter;
 import infra.http.converter.multipart.MultipartHttpMessageConverter;
+import infra.http.converter.multipart.MultipartUtils;
 import infra.http.converter.multipart.Part;
 import infra.http.server.RequestPath;
 import infra.http.uri.UriBuilder;
@@ -63,7 +64,6 @@ import infra.web.accept.ApiVersionStrategy;
 import infra.web.bind.HttpExchangeDataBinder;
 import infra.web.bind.WebDataBinder;
 import infra.web.server.NotMultipartRequestException;
-import infra.web.util.WebUtils;
 import infra.web.util.pattern.PathMatchInfo;
 
 /**
@@ -353,7 +353,7 @@ class DefaultServerRequestBuilder implements ServerRequest.Builder {
               // A replacement body has its own parts, but shares the request lifecycle.
               if (this.replacementParts == null) {
                 var parts = multipart.read(resolvableType, inputMessage, null);
-                this.exchange.registerCompletedCallback(() -> WebUtils.cleanupMultipartRequest(parts));
+                this.exchange.registerCompletedCallback(() -> MultipartUtils.cleanupParts(parts));
                 this.replacementParts = parts;
               }
               return (T) this.replacementParts;

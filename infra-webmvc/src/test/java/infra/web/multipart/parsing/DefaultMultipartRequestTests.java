@@ -18,6 +18,7 @@ package infra.web.multipart.parsing;
 
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
@@ -137,18 +138,22 @@ class DefaultMultipartRequestTests {
   }
 
   @Test
-  void cleanupClearsPartsAndCallsWebUtils() {
+  void cleanupReleasesCachedPartsOnlyOnce() throws IOException {
     DefaultMultipartParser parser = mock(DefaultMultipartParser.class);
     ServerHttpExchange context = mock(ServerHttpExchange.class);
-    MultiValueMap<String, Part> partsMap = mock(MultiValueMap.class);
-
+    Part file = mock(Part.class);
+    var partsMap = MultiValueMap.<String, Part>forLinkedHashMap();
+    partsMap.add("file", file);
     when(parser.parseRequest(context)).thenReturn(partsMap);
 
     DefaultMultipartRequest request = new DefaultMultipartRequest(parser, context);
-    request.getParts(); // Initialize parts
+    request.getParts();
 
     request.cleanup();
+    request.cleanup();
 
+    verify(file).cleanup();
+    verify(parser).parseRequest(context);
     assertThat(request.isResolved()).isFalse();
   }
 
