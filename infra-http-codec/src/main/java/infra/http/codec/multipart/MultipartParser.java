@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.codec.multipart;
 
@@ -36,7 +36,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import infra.core.codec.DecodingException;
 import infra.core.io.buffer.DataBuffer;
 import infra.core.io.buffer.DataBufferLimitException;
-import infra.core.io.buffer.DataBufferUtils;
+import infra.core.io.buffer.DataBufferMatcher;
 import infra.http.HttpHeaders;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
@@ -316,10 +316,10 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
    */
   private final class PreambleState extends State {
 
-    private final DataBufferUtils.Matcher firstBoundary;
+    private final DataBufferMatcher firstBoundary;
 
     public PreambleState() {
-      this.firstBoundary = DataBufferUtils.matcher(boundaryVariants(
+      this.firstBoundary = DataBuffer.matcher(boundaryVariants(
               MultipartUtils.concat(TWO_HYPHENS, MultipartParser.this.boundary)));
     }
 
@@ -364,7 +364,7 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
    */
   private final class HeadersState extends State {
 
-    private final DataBufferUtils.Matcher endHeaders = DataBufferUtils.matcher(DOUBLE_CR_LF);
+    private final DataBufferMatcher endHeaders = DataBuffer.matcher(DOUBLE_CR_LF);
 
     private final AtomicInteger byteCount = new AtomicInteger();
 
@@ -551,7 +551,7 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
    */
   private final class BodyState extends State {
 
-    private final DataBufferUtils.Matcher boundary;
+    private final DataBufferMatcher boundary;
 
     private final int boundaryLength;
 
@@ -559,7 +559,7 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
 
     public BodyState() {
       byte[] delimiter = MultipartUtils.concat(CR_LF, TWO_HYPHENS, MultipartParser.this.boundary);
-      this.boundary = DataBufferUtils.matcher(boundaryVariants(delimiter));
+      this.boundary = DataBuffer.matcher(boundaryVariants(delimiter));
       this.boundaryLength = delimiter.length + 2;
     }
 

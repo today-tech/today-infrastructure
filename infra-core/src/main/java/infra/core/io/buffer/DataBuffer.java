@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.core.io.buffer;
 
@@ -656,13 +656,35 @@ public abstract class DataBuffer {
    */
   public abstract boolean release();
 
-  // Closeable
+  // Factory methods
 
   /**
    * @return empty buffer
    */
   public static DataBuffer empty() {
     return DefaultDataBuffer.EMPTY;
+  }
+
+  /**
+   * Create a matcher for a non-empty delimiter across consecutive data buffers.
+   *
+   * @param delimiter the byte sequence to match
+   * @return the matcher
+   */
+  public static DataBufferMatcher matcher(byte[] delimiter) {
+    return DataBufferMatchers.createMatcher(delimiter);
+  }
+
+  /**
+   * Create a matcher for one or more non-empty delimiters across consecutive
+   * data buffers. If several delimiters end at the same position, the longest
+   * matching delimiter wins.
+   *
+   * @param delimiters the byte sequences to match
+   * @return the matcher
+   */
+  public static DataBufferMatcher matcher(byte[]... delimiters) {
+    return DataBufferMatchers.create(delimiters);
   }
 
   /**

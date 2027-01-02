@@ -6,6 +6,7 @@
 
 ### Added
 
+- `DataBufferReader.forInputStream(...)` 支持从输入流阻塞式分块读取 `DataBuffer`，调用方用完每块后需调用 `release()`。`DataBufferMatcher` 支持在未引入 Reactor 时跨块匹配分隔符。
 - `FeatureDetector` 可通过 `Feature.MICROMETER_OBSERVATION`、`Feature.MICROMETER_CORE` 和 `Feature.MICROMETER_CONTEXT_PROPAGATION` 分别检测类路径上的 Micrometer 模块。
 - `Feature` 新增 Netty Buffer、Jakarta Validation、Jakarta Transactions、HikariCP、JAXB、SnakeYAML、ROME 及 WebJars Locator Core 和 Lite 的类路径检测常量。
 - 支持通过 `infra-starter-log4j2` 选用 Log4j2 日志后端。
@@ -27,6 +28,7 @@
 
 ### Removed
 
+- 移除 `DataBufferUtils.Matcher` 和两个 `DataBufferUtils.matcher(...)` 重载。使用 `DataBufferMatcher` 和 `DataBuffer.matcher(...)` 替代，已有调用方需重新编译。
 - 移除 `infra.test.web.client.MockMvcClientHttpRequestFactory`。请改用 `infra.test.web.mock.client.MockMvcClientHttpRequestFactory` 并重新编译。
 - 移除绕过传入路由的 `WebTestClient.bindToRouterFunction(...)` 及其 `MockServerSpec`、`RouterFunctionSpec`、`MockServerConfigurer`。请改用 `MockMvcWebTestClient.bindToRouterFunction(...)` 并重新编译。
 
