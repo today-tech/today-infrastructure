@@ -40,7 +40,7 @@ public void testProcessWhichRunsOnlyOnOracleJvm() {
 ======
 
 
-或者，您可以为 `@IfProfileValue` 配置 `values` 列表（具有 `OR` 语义），以在 JUnit 4 环境中实现类似 TestNG 的测试组支持。
+或者，您可以为 `@IfProfileValue` 配置 `values` 列表（具有 `OR` 语义），以在 JUnit 4 环境中对测试进行分组。
 考虑以下示例：
 
 [tabs]

@@ -16,7 +16,6 @@
 [TIP]
 ====
 xref:testing/testcontext-framework/support-classes.adoc#testcontext-support-classes-junit4[`AbstractTransactionalJUnit4InfraContextTests`]
-and xref:testing/testcontext-framework/support-classes.adoc#testcontext-support-classes-testng[`AbstractTransactionalTestNGInfraContextTests`]
 提供了便捷方法，用于委托给 `JdbcTestUtils` 中上述方法。
 ====
 

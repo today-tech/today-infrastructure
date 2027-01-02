@@ -1,9 +1,7 @@
 /**
  * This package contains the <em>TestContext Framework</em> which
  * provides annotation-driven unit and integration testing support that is
- * agnostic of the actual testing framework in use. The same techniques and
- * annotation-based configuration used in, for example, a JUnit environment
- * can also be applied to tests written with TestNG, etc.
+ * agnostic of the actual testing framework in use.
  *
  * <p>In addition to providing generic and extensible testing infrastructure,
  * the TestContext Framework provides out-of-the-box support for

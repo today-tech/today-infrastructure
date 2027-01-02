@@ -46,7 +46,7 @@ xref:core/beans/context-introduction.adoc#context-functionality-events-annotatio
 [[testcontext-test-execution-events-exception-handling]]
 == 异常处理
 
-默认情况下，如果测试执行事件监听器在消费事件时抛出异常，则该异常将传播到正在使用的底层测试框架（如 JUnit 或 TestNG）。
+默认情况下，如果测试执行事件监听器在消费事件时抛出异常，则该异常将传播到正在使用的底层测试框架（如 JUnit）。
 例如，如果 `BeforeTestMethodEvent` 的消费导致异常，则相应的测试方法将因异常而失败。
 相比之下，如果异步测试执行事件监听器抛出异常，则该异常不会传播到底层测试框架。
 有关异步异常处理的更多详细信息，请参阅 `@EventListener` 的类级 javadoc。

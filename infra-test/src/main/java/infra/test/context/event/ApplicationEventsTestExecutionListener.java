@@ -26,10 +26,10 @@ import infra.beans.factory.config.ConfigurableBeanFactory;
 import infra.context.ApplicationContext;
 import infra.context.support.AbstractApplicationContext;
 import infra.core.Conventions;
-import infra.util.Assert;
 import infra.test.context.TestContext;
 import infra.test.context.TestContextAnnotationUtils;
 import infra.test.context.support.AbstractTestExecutionListener;
+import infra.util.Assert;
 
 /**
  * {@code TestExecutionListener} which provides support for {@link ApplicationEvents}.
@@ -94,8 +94,7 @@ public class ApplicationEventsTestExecutionListener extends AbstractTestExecutio
   public void beforeTestMethod(TestContext testContext) throws Exception {
     if (recordApplicationEvents(testContext)) {
       // Register a new ApplicationEvents instance for the current thread
-      // in case the test instance is shared -- for example, in TestNG or
-      // JUnit Jupiter with @TestInstance(PER_CLASS) semantics.
+      // in case the test instance is shared, as with JUnit Jupiter's @TestInstance(PER_CLASS).
       ApplicationEventsHolder.registerApplicationEventsIfNecessary();
     }
   }

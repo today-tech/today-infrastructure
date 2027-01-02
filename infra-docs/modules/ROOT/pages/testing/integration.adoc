@@ -17,7 +17,7 @@ TODAY Framework 在 `infra-test` 模块中提供一流的集成测试支持。�
 
 单元与集成测试支持通过注解驱动的
 xref:testing/testcontext-framework.adoc[Infra TestContext Framework] 提供。TestContext
-框架与具体测试框架无关，可在 JUnit、TestNG 等多种环境中对测试进行装配。
+框架与具体测试框架无关，可在 JUnit 等环境中对测试进行装配。
 
 以下内容概述 Infra 集成测试支持的高级目标，章节余下部分将聚焦于以下专题：
 

@@ -90,7 +90,7 @@
   <suppress files="src[\\/]dockerTest[\\/]" checks="IllegalImport" id="bannedHamcrestImports" />
   <suppress files="src[\\/]dockerTest[\\/]" checks="IllegalImport" id="bannedJUnitJupiterImports" />
 
-  <suppress files="infra[\\/]test[\\/]context[\\/].+[\\/](ExpectedExceptionInfraRunnerTests|StandardJUnit4FeaturesTests|ProgrammaticTxMgmtTestNGTests)"
+  <suppress files="infra[\\/]test[\\/]context[\\/].+[\\/](ExpectedExceptionInfraRunnerTests|StandardJUnit4FeaturesTests)"
       checks="RegexpSinglelineJava" id="expectedExceptionAnnotation" />
 
   <suppress files="MultipartStream" checks="InnerTypeLast" />

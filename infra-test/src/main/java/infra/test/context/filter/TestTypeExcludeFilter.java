@@ -41,16 +41,7 @@ class TestTypeExcludeFilter extends TypeExcludeFilter {
 
   private static final String BEAN_NAME = TestTypeExcludeFilter.class.getName();
 
-  private static final String[] CLASS_ANNOTATIONS = {
-          "org.junit.jupiter.api.extension.ExtendWith",
-          "org.junit.platform.commons.annotation.Testable",
-          "org.testng.annotations.Test"
-  };
-
-  private static final String[] METHOD_ANNOTATIONS = {
-          "org.junit.platform.commons.annotation.Testable",
-          "org.testng.annotations.Test"
-  };
+  private static final String TESTABLE = "org.junit.platform.commons.annotation.Testable";
 
   private static final TestTypeExcludeFilter INSTANCE = new TestTypeExcludeFilter();
 
@@ -92,18 +83,9 @@ class TestTypeExcludeFilter extends TypeExcludeFilter {
   }
 
   private boolean isTestClass(MetadataReader metadataReader) {
-    for (String annotation : CLASS_ANNOTATIONS) {
-      if (metadataReader.getAnnotationMetadata().hasAnnotation(annotation)) {
-        return true;
-      }
-
-    }
-    for (String annotation : METHOD_ANNOTATIONS) {
-      if (metadataReader.getAnnotationMetadata().hasAnnotatedMethods(annotation)) {
-        return true;
-      }
-    }
-    return false;
+    var metadata = metadataReader.getAnnotationMetadata();
+    return metadata.hasAnnotation("org.junit.jupiter.api.extension.ExtendWith") ||
+            metadata.hasAnnotation(TESTABLE) || metadata.hasAnnotatedMethods(TESTABLE);
   }
 
   static void registerWith(ConfigurableBeanFactory beanFactory) {

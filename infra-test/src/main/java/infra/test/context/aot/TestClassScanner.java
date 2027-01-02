@@ -71,7 +71,6 @@ import static org.junit.platform.engine.discovery.PackageNameFilter.includePacka
  * <ul>
  * <li>JUnit Jupiter</li>
  * <li>JUnit Platform Suite Engine</li>
- * <li>TestNG Engine for the JUnit Platform</li>
  * </ul>
  *
  * @author Sam Brannen
