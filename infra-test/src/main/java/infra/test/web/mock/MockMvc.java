@@ -92,7 +92,7 @@ public final class MockMvc {
   MockMvc(MockContext mockContext, Filter[] filters, @Nullable RequestBuilder defaultRequestBuilder,
           List<ResultMatcher> defaultResultMatchers, List<ResultHandler> defaultResultHandlers,
           @Nullable Charset defaultResponseCharacterEncoding) {
-    Assert.notNull(filters, "Filters cannot be null");
+    Assert.notNull(filters, "filters is required");
     Assert.notNull(mockContext, "MockContext is required");
     Assert.notNull(mockContext.getDispatcherHandler(), "DispatcherHandler is required");
     Assert.noNullElements(filters, "Filters cannot contain null values");

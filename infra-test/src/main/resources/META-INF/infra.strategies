@@ -5,6 +5,7 @@ infra.test.context.TestExecutionListener=\
 	infra.test.context.support.DirtiesContextBeforeModesTestExecutionListener,\
 	infra.test.context.event.ApplicationEventsTestExecutionListener,\
 	infra.test.context.support.DependencyInjectionTestExecutionListener,\
+	infra.test.context.observation.MicrometerObservationRegistryTestExecutionListener,\
 	infra.test.context.support.DirtiesContextTestExecutionListener,\
 	infra.test.context.transaction.TransactionalTestExecutionListener,\
 	infra.test.context.jdbc.SqlScriptsTestExecutionListener,\

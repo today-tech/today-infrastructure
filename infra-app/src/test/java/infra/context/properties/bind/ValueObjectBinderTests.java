@@ -698,8 +698,8 @@ class ValueObjectBinderTests {
     private final Object value;
 
     ExampleFailingConstructorBean(String name, String value) {
-      Assert.notNull(name, "'name' must be not null.");
-      Assert.notNull(value, "'value' must be not null.");
+      Assert.notNull(name, "'name' is required.");
+      Assert.notNull(value, "'value' is required.");
       this.name = name;
       this.value = value;
     }

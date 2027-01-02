@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.support;
 
@@ -57,6 +57,13 @@ public class CookieAssertionsTests {
             .build();
 
     this.assertions = initCookieAssertions(cookie);
+  }
+
+  @Test
+  void pathAndDomainWithMissingAttributes() throws IOException {
+    var assertions = initCookieAssertions(ResponseCookie.builder("foo", "bar").build());
+    assertions.path("foo", value -> assertThat(value).isNull());
+    assertions.domain("foo", value -> assertThat(value).isNull());
   }
 
   @Test

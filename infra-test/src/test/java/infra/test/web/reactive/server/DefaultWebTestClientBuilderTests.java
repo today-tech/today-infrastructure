@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,35 +23,15 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import infra.http.reactive.client.ClientHttpConnector;
-import infra.web.handler.function.RouterFunction;
 import infra.http.uri.DefaultUriBuilderFactory;
 import infra.webclient.ExchangeFilterFunction;
 import infra.webclient.ExchangeStrategies;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
-import static org.mockito.Mockito.mock;
 
 
 class DefaultWebTestClientBuilderTests {
-
-  @Test
-  void routerSpecRetainsRouterAndNotifiesEachConfigurer() {
-    RouterFunction<?> router = mock(RouterFunction.class);
-    var spec = new DefaultRouterFunctionSpec(router);
-    var calls = new ArrayList<WebTestClient.MockServerSpec<?>>();
-    assertThat(spec.<WebTestClient.RouterFunctionSpec>apply(new MockServerConfigurer() { })).isSameAs(spec);
-    assertThat(spec.<WebTestClient.RouterFunctionSpec>apply(new MockServerConfigurer() {
-      @Override
-      public void afterConfigureAdded(WebTestClient.MockServerSpec<?> serverSpec) {
-        calls.add(serverSpec);
-      }
-    })).isSameAs(spec);
-    assertThat(calls).containsExactly(spec);
-    assertThat(spec.getRouterFunction()).isSameAs(router);
-    assertThat(spec.configureClient()).isNotNull();
-    assertThat(spec.build()).isNotNull();
-  }
 
   private final ClientHttpConnector connector = new HttpHandlerConnector((request, response) -> response.setComplete());
 

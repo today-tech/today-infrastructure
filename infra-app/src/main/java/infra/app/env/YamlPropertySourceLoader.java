@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.app.env;
 
@@ -26,7 +26,8 @@ import java.util.Map;
 
 import infra.core.env.PropertySource;
 import infra.core.io.Resource;
-import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 
 /**
  * Strategy to load '.yml' (or '.yaml') files into a {@link PropertySource}.
@@ -46,7 +47,7 @@ public class YamlPropertySourceLoader implements PropertySourceLoader {
 
   @Override
   public List<PropertySource<?>> load(String name, Resource resource) throws IOException {
-    if (!ClassUtils.isPresent("org.yaml.snakeyaml.Yaml", getClass().getClassLoader())) {
+    if (FeatureDetector.isMissing(Feature.SNAKEYAML, getClass().getClassLoader())) {
       throw new IllegalStateException(
               "Attempted to load %s but snakeyaml was not found on the classpath".formatted(name));
     }

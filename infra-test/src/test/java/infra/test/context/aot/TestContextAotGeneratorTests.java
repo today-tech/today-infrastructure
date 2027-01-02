@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.aot;
 
@@ -57,6 +57,7 @@ import infra.test.context.env.YamlPropertySourceFactory;
 import infra.test.context.event.ApplicationEventsTestExecutionListener;
 import infra.test.context.event.EventPublishingTestExecutionListener;
 import infra.test.context.jdbc.SqlScriptsTestExecutionListener;
+import infra.test.context.observation.MicrometerObservationRegistryTestExecutionListener;
 import infra.test.context.support.AnnotationConfigContextLoader;
 import infra.test.context.support.DefaultBootstrapContext;
 import infra.test.context.support.DefaultTestContextBootstrapper;
@@ -205,6 +206,7 @@ class TestContextAotGeneratorTests extends AbstractAotTests {
             EventPublishingTestExecutionListener.class,
             SqlScriptsTestExecutionListener.class,
             DependencyInjectionTestExecutionListener.class,
+            MicrometerObservationRegistryTestExecutionListener.class,
             DirtiesContextBeforeModesTestExecutionListener.class,
             DirtiesContextTestExecutionListener.class,
             TransactionalTestExecutionListener.class,

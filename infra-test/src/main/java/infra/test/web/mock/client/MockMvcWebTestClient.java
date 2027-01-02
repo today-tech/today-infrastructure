@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
@@ -45,10 +45,13 @@ import infra.web.HandlerExceptionHandler;
 import infra.web.HandlerInterceptor;
 import infra.web.LocaleResolver;
 import infra.web.RedirectModelManager;
+import infra.web.accept.ApiVersionStrategy;
 import infra.web.accept.ContentNegotiationManager;
+import infra.web.handler.function.RouterFunction;
 import infra.web.handler.method.ParameterResolvingStrategy;
 import infra.web.handler.method.RequestMappingHandlerMapping;
 import infra.web.handler.result.HandlerMethodReturnValueHandler;
+import infra.web.util.pattern.PathPatternParser;
 import infra.web.view.View;
 import infra.web.view.ViewResolver;
 
@@ -88,6 +91,13 @@ public interface MockMvcWebTestClient {
    */
   static ControllerSpec bindToController(Object... controllers) {
     return new StandaloneMockMvcSpec(controllers);
+  }
+
+  /**
+   * Bind to one or more MVC router functions without starting an HTTP server.
+   */
+  static RouterFunctionSpec bindToRouterFunction(RouterFunction<?>... routerFunctions) {
+    return new RouterFunctionMockMvcSpec(routerFunctions);
   }
 
   /**
@@ -249,6 +259,16 @@ public interface MockMvcWebTestClient {
     ControllerSpec conversionService(FormattingConversionService conversionService);
 
     /**
+     * Set the API version strategy used by MVC request mappings.
+     */
+    ControllerSpec apiVersionStrategy(@Nullable ApiVersionStrategy strategy);
+
+    /**
+     * Set the parser used for MVC request mapping patterns.
+     */
+    ControllerSpec patternParser(@Nullable PathPatternParser parser);
+
+    /**
      * Add global interceptors.
      * <p>This is delegated to
      * {@link StandaloneMockMvcBuilder#addInterceptors(HandlerInterceptor...)}.
@@ -339,6 +359,52 @@ public interface MockMvcWebTestClient {
      * {@link StandaloneMockMvcBuilder#setCustomHandlerMapping(Supplier)}.
      */
     ControllerSpec customHandlerMapping(Supplier<RequestMappingHandlerMapping> factory);
+  }
+
+  /**
+   * Options for a standalone MVC router function setup.
+   */
+  interface RouterFunctionSpec extends MockMvcServerSpec<RouterFunctionSpec> {
+
+    /**
+     * Set message converters for request and response bodies.
+     */
+    RouterFunctionSpec messageConverters(HttpMessageConverter<?>... converters);
+
+    /**
+     * Add interceptors for all paths.
+     */
+    RouterFunctionSpec interceptors(HandlerInterceptor... interceptors);
+
+    /**
+     * Add interceptors for the supplied patterns.
+     */
+    RouterFunctionSpec mappedInterceptors(@Nullable String[] patterns, HandlerInterceptor... interceptors);
+
+    /**
+     * Configure the timeout for asynchronous requests.
+     */
+    RouterFunctionSpec asyncRequestTimeout(Duration timeout);
+
+    /**
+     * Configure MVC exception handlers.
+     */
+    RouterFunctionSpec handlerExceptionHandlers(HandlerExceptionHandler... handlers);
+
+    /**
+     * Configure view resolution for rendering responses.
+     */
+    RouterFunctionSpec viewResolvers(ViewResolver... resolvers);
+
+    /**
+     * Use a single view for every view name.
+     */
+    RouterFunctionSpec singleView(View view);
+
+    /**
+     * Set the parser used for router function patterns.
+     */
+    RouterFunctionSpec patternParser(@Nullable PathPatternParser parser);
   }
 
 }

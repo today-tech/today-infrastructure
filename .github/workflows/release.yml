@@ -2,23 +2,35 @@ name: Release
 on:
   push:
     tags:
-      - '*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to refresh GitHub release notes only (e.g. v1.0-Draft.1)'
+        required: true
+        type: string
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+
 jobs:
   build-and-stage-release:
-    name: Build and Stage Release
-    if: github.repository_owner == 'today-tech'
+    name: Prepare Release Notes and Stage Release
+    if: github.repository_owner == 'today-tech' && !github.event.deleted
     runs-on: 'ubuntu-latest'
     steps:
       - name: Checkout project sources
         id: checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
 
       - name: Set Up Java and Gradle
         uses: ./.github/actions/setup-java-gradle
@@ -27,7 +39,7 @@ jobs:
         id: release-version
         uses: ./.github/actions/read-version
 
-      - name: Validate Release Version
+      - name: Validate Release Version and Extract Release Notes
         shell: bash
         env:
           RELEASE_VERSION: ${{ steps.release-version.outputs.version }}
@@ -36,9 +48,22 @@ jobs:
             echo 'Release requires a non-empty, non-SNAPSHOT version in gradle.properties.' >&2
             exit 1
           fi
+          if [[ "$RELEASE_TAG" != "v$RELEASE_VERSION" ]]; then
+            echo "Tag $RELEASE_TAG does not match version $RELEASE_VERSION in gradle.properties." >&2
+            exit 1
+          fi
+          ./gradlew --no-daemon :getChangelog --project-version="$RELEASE_VERSION" --console=plain -PbuildSrc.skipTests=true
+
+      - name: Upload Release Notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: build/release-notes.md
+          if-no-files-found: error
 
       # 聚合一次上传：所有模块发布到根聚合 staging，私有插件打包后上传成一个 deployment。
       - name: Build and Publish
+        if: github.event_name == 'push'
         id: build-and-publish
         shell: bash
         env:
@@ -52,7 +77,7 @@ jobs:
 
       - name: Upload release reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && github.event_name == 'push'
         with:
           name: release reports
           path: "**/build/publishing/"
@@ -64,7 +89,7 @@ jobs:
   await-release-sync:
     name: Await Release Sync
     timeout-minutes: 60
-    if: github.repository_owner == 'today-tech'
+    if: github.repository_owner == 'today-tech' && github.event_name == 'push'
     needs:
       - build-and-stage-release
       - publish-gradle-plugin
@@ -103,7 +128,7 @@ jobs:
 
   publish-gradle-plugin:
     name: Publish Gradle Plugin
-    if: github.repository_owner == 'today-tech'
+    if: github.repository_owner == 'today-tech' && github.event_name == 'push'
     needs:
       - build-and-stage-release
     runs-on: 'ubuntu-latest'
@@ -121,10 +146,43 @@ jobs:
           signing-password: ${{ secrets.SIGNPWD }}
           signing-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
 
+  publish-github-release:
+    name: Publish GitHub Release
+    needs: [build-and-stage-release, await-release-sync]
+    if: >-
+      !cancelled() && needs.build-and-stage-release.result == 'success' &&
+      (needs.await-release-sync.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download Release Notes
+        uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+
+      - name: Create or Update GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          prerelease=false
+          if [[ "$RELEASE_TAG" =~ -(Draft|Alpha|Beta|RC)\.[0-9]+$ ]]; then
+            prerelease=true
+          fi
+          notes="$RUNNER_TEMP/release-notes.md"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --draft=false --prerelease="$prerelease" --notes-file "$notes"
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --prerelease="$prerelease" --notes-file "$notes"
+          fi
+
   build-release-docs:
     name: Trigger Versioned Documentation Build
     needs: [build-and-stage-release, await-release-sync]
-    if: github.repository == 'today-tech/today-infrastructure'
+    if: github.repository == 'today-tech/today-infrastructure' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Create website workflow token
@@ -140,7 +198,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ steps.docs-token.outputs.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
           RELEASE_VERSION: ${{ needs.build-and-stage-release.outputs.version }}
           RELEASE_COMMIT: ${{ needs.build-and-stage-release.outputs.commit }}
         run: |

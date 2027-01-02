@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.support;
 
@@ -43,6 +43,13 @@ import static org.hamcrest.Matchers.hasItems;
  * @author Rob Worsnop
  */
 class HeaderAssertionTests {
+
+  @Test
+  void valueAndValuesWithMissingHeader() {
+    var assertions = new TestHeaderAssertions(HttpHeaders.forWritable());
+    assertions.value("missing", value -> assertThat(value).isNull());
+    assertions.values("missing", values -> assertThat(values).isNull());
+  }
 
   @Test
   void valueEquals() {

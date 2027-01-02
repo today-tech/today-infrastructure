@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.support;
 
@@ -151,13 +151,12 @@ public abstract class AbstractXpathAssertions<B> {
   }
 
   /**
-   * Consume the count of nodes as result of the XPath evaluation.
+   * Consume the number of matching nodes, or zero if none are found.
    */
   public B nodeCount(Consumer<Integer> consumer) {
     return assertWith(() -> {
       NodeList nodeList = this.xpathHelper.evaluateXpath(getContent(), getCharset(), NodeList.class);
-      Integer value = (nodeList != null ? nodeList.getLength() : null);
-      consumer.accept(value);
+      consumer.accept(nodeList != null ? nodeList.getLength() : 0);
     });
   }
 

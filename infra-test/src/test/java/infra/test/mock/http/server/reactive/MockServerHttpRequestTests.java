@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -76,8 +76,7 @@ class MockServerHttpRequestTests {
     MockServerHttpRequest.BodyBuilder builder = MockServerHttpRequest.post("https://example.org/app/{name}?existing=1", "a b")
             .contextPath("/app").localAddress(local).remoteAddress(remote)
             .queryParam("q", "hello world").queryParams(query);
-    builder.sslInfo(ssl);
-    MockServerHttpRequest request = builder.build();
+    MockServerHttpRequest request = builder.sslInfo(ssl).contentLength(0).build();
     assertThat(request.getLocalAddress()).isSameAs(local);
     assertThat(request.getRemoteAddress()).isSameAs(remote);
     assertThat(request.getSslInfo()).isSameAs(ssl);

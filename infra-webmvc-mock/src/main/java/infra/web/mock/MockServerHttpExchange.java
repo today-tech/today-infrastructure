@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,6 +45,7 @@ import infra.http.HttpMethod;
 import infra.http.InvalidMediaTypeException;
 import infra.http.MediaType;
 import infra.http.ResponseCookie;
+import infra.http.uri.UriBuilder;
 import infra.session.Session;
 import infra.session.SessionManager;
 import infra.util.CollectionUtils;
@@ -60,7 +61,6 @@ import infra.web.context.support.SessionManagerDiscover;
 import infra.web.mock.api.Cookie;
 import infra.web.mock.api.MockIndicator;
 import infra.web.multipart.MultipartRequest;
-import infra.http.uri.UriBuilder;
 import infra.web.util.WebUtils;
 
 /**
@@ -372,7 +372,7 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
   public void addCookie(ResponseCookie cookie) {
     super.addCookie(cookie);
 
-    Cookie mockCookie = new Cookie(cookie.getName(), cookie.getValue());
+    MockCookie mockCookie = new MockCookie(cookie.getName(), cookie.getValue());
     mockCookie.setPath(cookie.getPath());
     if (cookie.getDomain() != null) {
       mockCookie.setDomain(cookie.getDomain());
@@ -380,7 +380,8 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
     mockCookie.setSecure(cookie.isSecure());
     mockCookie.setHttpOnly(cookie.isHttpOnly());
     mockCookie.setMaxAge((int) cookie.getMaxAge().toSeconds());
-    mockCookie.setAttribute("SameSite", cookie.getSameSite());
+    mockCookie.setSameSite(cookie.getSameSite());
+    mockCookie.setPartitioned(cookie.isPartitioned());
 
     response.addCookie(mockCookie);
   }

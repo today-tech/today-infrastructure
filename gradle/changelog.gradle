@@ -1,0 +1,62 @@
+import org.gradle.api.tasks.options.Option
+
+def currentVersion = project.version.toString()
+def sourceFile = layout.projectDirectory.file('CHANGELOG.md').asFile
+
+spotlessChangelog {
+  changelogFile sourceFile
+  // Preserve the framework's Draft, Alpha, Beta and RC versions from gradle.properties.
+  forceNextVersion currentVersion
+  branch 'master'
+  tagPrefix 'v'
+  tagMessage 'v{{version}}'
+  commitMessage ':bookmark: v{{version}}'
+}
+
+tasks.register('getChangelog', GetChangelog) {
+  group = 'changelog'
+  description = 'Extracts the current release notes, or Unreleased for snapshot builds.'
+  dependsOn 'changelogCheck'
+  mustRunAfter 'changelogBump'
+
+  projectVersion.convention(currentVersion.endsWith('-SNAPSHOT') ? 'Unreleased' : currentVersion)
+  changelogFile.set(sourceFile)
+  notesFile.set(layout.buildDirectory.file('release-notes.md'))
+}
+
+abstract class GetChangelog extends DefaultTask {
+
+  @Input
+  @Option(option = 'project-version', description = 'Version to extract from CHANGELOG.md, or Unreleased.')
+  abstract Property<String> getProjectVersion()
+
+  @InputFile
+  abstract RegularFileProperty getChangelogFile()
+
+  @OutputFile
+  abstract RegularFileProperty getNotesFile()
+
+  @TaskAction
+  void extract() {
+    // Spotless validates version headers but does not expose individual release bodies.
+    def section = projectVersion.get()
+    def changelog = changelogFile.get().asFile.getText('UTF-8').split(/(?m)^<!-- END CHANGELOG -->/, 2).first()
+    def entries = changelog.split(/(?m)(?=^## )/).findAll {
+      it.startsWith("## [${section}]")
+    }
+    if (entries.size() != 1) {
+      throw new GradleException("Expected one [${section}] section in CHANGELOG.md, found ${entries.size()}")
+    }
+
+    def body = entries.first().readLines().drop(1).findAll {
+      !(it ==~ /(?i)^\[(unreleased|\d+\.\d+[^\]]*)\]:\s+.+/)
+    }.join('\n').replaceAll(/(?s)<!--.*?-->/, '')
+    def notes = body.split(/(?m)(?=^### )/).collect { it.trim() }.findAll {
+      it && (!it.startsWith('### ') || it.contains('\n'))
+    }.join('\n\n')
+    if (!notes) {
+      throw new GradleException("Missing release notes for [${section}] in CHANGELOG.md")
+    }
+    notesFile.get().asFile.setText(notes + '\n', 'UTF-8')
+  }
+}

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
@@ -34,10 +34,12 @@ import infra.web.HandlerExceptionHandler;
 import infra.web.HandlerInterceptor;
 import infra.web.LocaleResolver;
 import infra.web.RedirectModelManager;
+import infra.web.accept.ApiVersionStrategy;
 import infra.web.accept.ContentNegotiationManager;
 import infra.web.handler.method.ParameterResolvingStrategy;
 import infra.web.handler.method.RequestMappingHandlerMapping;
 import infra.web.handler.result.HandlerMethodReturnValueHandler;
+import infra.web.util.pattern.PathPatternParser;
 import infra.web.view.View;
 import infra.web.view.ViewResolver;
 
@@ -78,6 +80,18 @@ class StandaloneMockMvcSpec extends AbstractMockMvcServerSpec<MockMvcWebTestClie
   @Override
   public StandaloneMockMvcSpec conversionService(FormattingConversionService conversionService) {
     this.mockMvcBuilder.setConversionService(conversionService);
+    return this;
+  }
+
+  @Override
+  public StandaloneMockMvcSpec apiVersionStrategy(@Nullable ApiVersionStrategy strategy) {
+    this.mockMvcBuilder.setApiVersionStrategy(strategy);
+    return this;
+  }
+
+  @Override
+  public StandaloneMockMvcSpec patternParser(@Nullable PathPatternParser parser) {
+    this.mockMvcBuilder.setPatternParser(parser);
     return this;
   }
 

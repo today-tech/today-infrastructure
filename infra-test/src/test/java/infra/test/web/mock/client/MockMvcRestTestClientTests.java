@@ -14,18 +14,34 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2017 - 2027 the TODAY authors.
+
 package infra.test.web.mock.client;
 
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
 
+import infra.core.ParameterizedTypeReference;
+import infra.core.io.ByteArrayResource;
+import infra.http.HttpHeaders;
+import infra.http.HttpMethod;
+import infra.http.MediaType;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.setup.MockMvcBuilders;
+import infra.util.LinkedMultiValueMap;
 import infra.web.ServerHttpExchange;
 import infra.web.annotation.CookieValue;
 import infra.web.annotation.GetMapping;
+import infra.web.annotation.PostMapping;
+import infra.web.annotation.RequestParam;
 import infra.web.annotation.RestController;
+import infra.web.multipart.Part;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Tests that use a {@link RestTestClient} configured with a {@link MockMvc} instance
@@ -37,11 +53,55 @@ import infra.web.annotation.RestController;
  */
 class MockMvcRestTestClientTests {
 
-  private final RestTestClient client;
+  private final MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new TestController()).build();
 
-  MockMvcRestTestClientTests() {
-    MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new TestController()).build();
-    this.client = RestTestClient.bindTo(mockMvc).build();
+  private final RestTestClient client = RestTestClient.bindTo(this.mockMvc).build();
+
+  @Test
+  void multipartFieldsAndRepeatedFilesReachController() {
+    var parts = new LinkedMultiValueMap<String, Object>();
+    parts.add("text", "hello");
+    for (String name : List.of("first", "second")) {
+      parts.add("files", new ByteArrayResource(name.getBytes(StandardCharsets.UTF_8)) {
+        @Override
+        public String getName() {
+          return name + ".txt";
+        }
+      });
+    }
+    this.client.post().uri("/upload").contentType(MediaType.MULTIPART_FORM_DATA).body(parts)
+            .exchange().expectStatus().isOk().expectBody(String.class).isEqualTo("hello:first.txt:second");
+  }
+
+  @Test
+  void requestFactoryParsesCookiesInHeaders() throws IOException {
+    var factory = new MockMvcClientHttpRequestFactory(this.mockMvc);
+    var request = factory.createRequest(URI.create("/foo"), HttpMethod.GET);
+    request.getHeaders().add(HttpHeaders.COOKIE, "other=value; session=abc=123");
+    try (var response = request.execute()) {
+      assertThat(response.getStatusCode().value()).isEqualTo(200);
+      assertThat(response.getHeaders().getFirst(HttpHeaders.SET_COOKIE)).startsWith("session=abc=123");
+    }
+  }
+
+  @Test
+  void jsonPathPreservesNullWithBothClients() {
+    var type = new ParameterizedTypeReference<List<String>>() { };
+    this.client.get().uri("/json").exchange().expectBody()
+            .jsonPath("$.name").value(value -> assertThat(value).isNull())
+            .jsonPath("$.name").value(String.class, value -> assertThat(value).isNull())
+            .jsonPath("$.name").value(type, value -> assertThat(value).isNull());
+    MockMvcWebTestClient.bindTo(this.mockMvc).build().get().uri("/json").exchange().expectBody()
+            .jsonPath("$.name").value(value -> assertThat(value).isNull())
+            .jsonPath("$.name").value(String.class, value -> assertThat(value).isNull())
+            .jsonPath("$.name").value(type, value -> assertThat(value).isNull());
+  }
+
+  @Test
+  void emptyBodyAndMappedNullReachRestClientConsumers() {
+    this.client.get().uri("/error").exchange().expectBody(String.class)
+            .value(body -> assertThat(body).isNull())
+            .value(body -> body == null ? null : body.length(), length -> assertThat(length).isNull());
   }
 
   @Test
@@ -75,6 +135,17 @@ class MockMvcRestTestClientTests {
 
   @RestController
   static class TestController {
+
+    @PostMapping("/upload")
+    String upload(@RequestParam("text") String text, @RequestParam("files") List<Part> files) throws IOException {
+      assertThat(files).hasSize(2);
+      return text + ":" + files.get(0).getOriginalFilename() + ":" + files.get(1).getContentAsString();
+    }
+
+    @GetMapping(value = "/json", produces = MediaType.APPLICATION_JSON_VALUE)
+    String json() {
+      return "{\"name\":null}";
+    }
 
     @GetMapping("/foo")
     void foo(@CookieValue("session") String session, ServerHttpExchange response) throws IOException {

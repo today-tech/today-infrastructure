@@ -37,7 +37,7 @@ dependencies {
   testImplementation("org.postgresql:postgresql")
   testImplementation(testFixtures(project(":infra-app")))
 
-  testRuntimeOnly("ch.qos.logback:logback-classic")
+  testRuntimeOnly(project(":module:infra-app-logging-logback"))
   testRuntimeOnly("com.h2database:h2")
   testRuntimeOnly("com.zaxxer:HikariCP")
   testRuntimeOnly("org.flywaydb:flyway-database-hsqldb")

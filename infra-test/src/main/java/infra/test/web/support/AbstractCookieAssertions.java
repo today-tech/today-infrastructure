@@ -14,9 +14,11 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.support;
+
+import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.function.Consumer;
@@ -149,8 +151,9 @@ public abstract class AbstractCookieAssertions<E, R> {
 
   /**
    * Assert a cookie's "Path" attribute with a {@link Consumer}.
+   * <p>The consumer receives {@code null} if the attribute is absent.
    */
-  public R path(String name, Consumer<String> consumer) {
+  public R path(String name, Consumer<@Nullable String> consumer) {
     String path = getCookie(name).getPath();
     assertWithDiagnostics(() -> consumer.accept(path));
     return this.responseSpec;
@@ -170,8 +173,9 @@ public abstract class AbstractCookieAssertions<E, R> {
 
   /**
    * Assert a cookie's "Domain" attribute with a {@link Consumer}.
+   * <p>The consumer receives {@code null} if the attribute is absent.
    */
-  public R domain(String name, Consumer<String> consumer) {
+  public R domain(String name, Consumer<@Nullable String> consumer) {
     String domain = getCookie(name).getDomain();
     assertWithDiagnostics(() -> consumer.accept(domain));
     return this.responseSpec;

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
@@ -30,14 +30,14 @@ import infra.test.web.mock.client.MockMvcHttpConnector;
  *
  * @author Rossen Stoyanchev
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
- * @see MockServerConfigurer
+ * @see WebTestClient.Builder#apply(WebTestClientConfigurer)
  * @since 1.0
  */
 public interface WebTestClientConfigurer {
 
   /**
    * Use methods on {@link WebTestClient.Builder} to modify test client
-   * settings. For a mock Reactive server, For a MockMvc server, mutate the
+   * settings. For a MockMvc server, mutate the
    * {@link MockMvcHttpConnector} and set it on {@link WebTestClient.Builder}.
    *
    * @param builder the WebTestClient builder for test client changes

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
@@ -36,6 +36,7 @@ import infra.http.reactive.client.ClientHttpRequest;
 import infra.http.reactive.client.ClientHttpResponse;
 import infra.http.reactive.client.DelegatingClientHttpRequest;
 import infra.http.reactive.client.DelegatingClientHttpResponse;
+import infra.test.json.JsonConverterDelegate;
 import infra.util.Assert;
 import reactor.core.Scannable;
 import reactor.core.publisher.Flux;
@@ -56,10 +57,17 @@ class WiretapConnector implements ClientHttpConnector {
 
   private final ClientHttpConnector delegate;
 
+  private final @Nullable JsonConverterDelegate jsonConverterDelegate;
+
   private final Map<String, ClientExchangeInfo> exchanges = new ConcurrentHashMap<>();
 
   WiretapConnector(ClientHttpConnector delegate) {
+    this(delegate, null);
+  }
+
+  WiretapConnector(ClientHttpConnector delegate, @Nullable JsonConverterDelegate jsonConverterDelegate) {
     this.delegate = delegate;
+    this.jsonConverterDelegate = jsonConverterDelegate;
   }
 
   @Override
@@ -96,7 +104,7 @@ class WiretapConnector implements ClientHttpConnector {
             clientInfo.getRequest().getRecorder().getContent(),
             clientInfo.getResponse().getRecorder().getContent(),
             timeout, uriTemplate,
-            clientInfo.getResponse().getMockServerResult());
+            clientInfo.getResponse().getMockServerResult(), this.jsonConverterDelegate);
   }
 
   /**
@@ -159,9 +167,7 @@ class WiretapConnector implements ClientHttpConnector {
               Flux.from(publisherNested)
                       .doOnSubscribe(s -> this.hasContentConsumer = true)
                       .map(p -> Flux.from(p).doOnNext(this.buffer::write).doOnError(this::handleOnError))
-                      .doOnError(this::handleOnError)
-                      .doOnCancel(this::handleOnComplete)
-                      .doOnComplete(this::handleOnComplete) : null;
+                      .doOnError(this::handleOnError) : null;
 
       if (publisher == null && publisherNested == null) {
         this.content.tryEmitEmpty();
@@ -175,7 +181,7 @@ class WiretapConnector implements ClientHttpConnector {
 
     public Publisher<? extends Publisher<? extends DataBuffer>> getNestedPublisherToUse() {
       Assert.notNull(this.publisherNested, "Nested publisher not in use.");
-      return this.publisherNested;
+      return this.publisherNested.doOnCancel(this::handleOnComplete).doOnComplete(this::handleOnComplete);
     }
 
     public Mono<byte[]> getContent() {
@@ -187,12 +193,15 @@ class WiretapConnector implements ClientHttpConnector {
           // Couple of possible cases:
           //  1. Mock server never consumed request body (e.g. error before read)
           //  2. FluxExchangeResult: getResponseBodyContent called before getResponseBody
-          //noinspection ConstantConditions
-          (this.publisher != null ? this.publisher : this.publisherNested)
-                  .onErrorMap(ex -> new IllegalStateException(
-                          "Content has not been consumed, and " +
-                                  "an error was raised while attempting to produce it.", ex))
-                  .subscribe();
+          // Only the recorder owns the buffers when no downstream consumer subscribed.
+          Flux<? extends DataBuffer> body = this.publisher;
+          if (body == null && this.publisherNested != null) {
+            body = this.publisherNested.concatMap(Flux::from)
+                    .doOnCancel(this::handleOnComplete).doOnComplete(this::handleOnComplete);
+          }
+          if (body != null) {
+            return body.doOnNext(DataBuffer::release).then(this.content.asMono());
+          }
         }
         return this.content.asMono();
       });

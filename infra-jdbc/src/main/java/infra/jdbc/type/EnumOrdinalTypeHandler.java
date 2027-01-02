@@ -42,7 +42,7 @@ public class EnumOrdinalTypeHandler<E extends Enum<E>> extends BasicTypeHandler<
   private final E[] enums;
 
   public EnumOrdinalTypeHandler(Class<E> type) {
-    Assert.notNull(type, "Type argument cannot be null");
+    Assert.notNull(type, "Type argument is required");
     this.type = type;
     this.enums = type.getEnumConstants();
     if (this.enums == null) {

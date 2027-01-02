@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.transaction.annotation;
 
@@ -22,7 +22,8 @@ import infra.context.annotation.AdviceMode;
 import infra.context.annotation.AdviceModeImportSelector;
 import infra.context.annotation.AutoProxyRegistrar;
 import infra.transaction.config.TransactionManagementConfigUtils;
-import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 
 /**
  * Selects which implementation of {@link AbstractTransactionManagementConfiguration}
@@ -59,7 +60,7 @@ public class TransactionManagementConfigurationSelector
   }
 
   private String determineTransactionAspectClass() {
-    return ClassUtils.isPresent("jakarta.transaction.Transactional", getClass().getClassLoader())
+    return FeatureDetector.isPresent(Feature.JAKARTA_TRANSACTION, getClass().getClassLoader())
            ? TransactionManagementConfigUtils.JTA_TRANSACTION_ASPECT_CONFIGURATION_CLASS_NAME
            : TransactionManagementConfigUtils.TRANSACTION_ASPECT_CONFIGURATION_CLASS_NAME;
   }

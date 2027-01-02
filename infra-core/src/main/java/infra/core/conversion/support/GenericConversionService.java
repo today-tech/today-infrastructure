@@ -131,14 +131,14 @@ public class GenericConversionService implements ConfigurableConversionService {
 
   @Override
   public boolean canConvert(@Nullable Class<?> sourceType, Class<?> targetType) {
-    Assert.notNull(targetType, "Target type to convert to cannot be null");
+    Assert.notNull(targetType, "Target type to convert to is required");
     return canConvert((sourceType != null ? TypeDescriptor.valueOf(sourceType) : null),
             TypeDescriptor.valueOf(targetType));
   }
 
   @Override
   public boolean canConvert(@Nullable TypeDescriptor sourceType, TypeDescriptor targetType) {
-    Assert.notNull(targetType, "Target type to convert to cannot be null");
+    Assert.notNull(targetType, "Target type to convert to is required");
     if (sourceType == null) {
       return true;
     }
@@ -158,7 +158,7 @@ public class GenericConversionService implements ConfigurableConversionService {
    * @throws IllegalArgumentException if targetType is {@code null}
    */
   public boolean canBypassConvert(@Nullable TypeDescriptor sourceType, TypeDescriptor targetType) {
-    Assert.notNull(targetType, "Target type to convert to cannot be null");
+    Assert.notNull(targetType, "Target type to convert to is required");
     if (sourceType == null) {
       return true;
     }
@@ -170,14 +170,14 @@ public class GenericConversionService implements ConfigurableConversionService {
   @SuppressWarnings("unchecked")
   @Nullable
   public <T> T convert(@Nullable Object source, Class<T> targetType) {
-    Assert.notNull(targetType, "Target type to convert to cannot be null");
+    Assert.notNull(targetType, "Target type to convert to is required");
     return (T) convert(source, TypeDescriptor.forObject(source), TypeDescriptor.valueOf(targetType));
   }
 
   @Override
   @Nullable
   public Object convert(@Nullable Object source, @Nullable TypeDescriptor sourceType, TypeDescriptor targetType) {
-    Assert.notNull(targetType, "Target type to convert to cannot be null");
+    Assert.notNull(targetType, "Target type to convert to is required");
     if (sourceType == null) {
       Assert.isTrue(source == null, "Source must be [null] if source type == [null]");
       return handleResult(null, targetType, convertNullSource(null, targetType));

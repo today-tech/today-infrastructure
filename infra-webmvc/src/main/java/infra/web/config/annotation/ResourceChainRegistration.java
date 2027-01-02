@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.config.annotation;
 
@@ -26,7 +26,8 @@ import java.util.List;
 import infra.cache.Cache;
 import infra.cache.concurrent.ConcurrentMapCache;
 import infra.util.Assert;
-import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 import infra.web.resource.CachingResourceResolver;
 import infra.web.resource.CachingResourceTransformer;
 import infra.web.resource.CssLinkResourceTransformer;
@@ -48,11 +49,11 @@ public class ResourceChainRegistration {
 
   private static final String DEFAULT_CACHE_NAME = "resource-chain-cache";
 
-  private static final boolean isWebJarAssetLocatorPresent = ClassUtils.isPresent(
-          "org.webjars.WebJarAssetLocator", ResourceChainRegistration.class.getClassLoader());
+  private static final boolean isWebJarAssetLocatorPresent = FeatureDetector.isPresent(
+          Feature.WEBJARS_LOCATOR, ResourceChainRegistration.class.getClassLoader());
 
-  private static final boolean isWebJarVersionLocatorPresent = ClassUtils.isPresent(
-          "org.webjars.WebJarVersionLocator", ResourceChainRegistration.class.getClassLoader());
+  private static final boolean isWebJarVersionLocatorPresent = FeatureDetector.isPresent(
+          Feature.WEBJARS_LOCATOR_LITE, ResourceChainRegistration.class.getClassLoader());
 
   private final List<ResourceResolver> resolvers = new ArrayList<>(4);
 
@@ -86,7 +87,7 @@ public class ResourceChainRegistration {
    * @return the current instance for chained method invocation
    */
   public ResourceChainRegistration addResolver(ResourceResolver resolver) {
-    Assert.notNull(resolver, "The provided ResourceResolver should not be null");
+    Assert.notNull(resolver, "The provided ResourceResolver is required");
     this.resolvers.add(resolver);
     if (resolver instanceof VersionResourceResolver) {
       this.hasVersionResolver = true;
@@ -107,7 +108,7 @@ public class ResourceChainRegistration {
    * @return the current instance for chained method invocation
    */
   public ResourceChainRegistration addTransformer(ResourceTransformer transformer) {
-    Assert.notNull(transformer, "The provided ResourceTransformer should not be null");
+    Assert.notNull(transformer, "The provided ResourceTransformer is required");
     this.transformers.add(transformer);
     if (transformer instanceof CssLinkResourceTransformer) {
       this.hasCssLinkTransformer = true;

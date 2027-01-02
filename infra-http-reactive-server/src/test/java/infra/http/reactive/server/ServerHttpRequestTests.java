@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.reactive.server;
 
@@ -91,6 +91,13 @@ public class ServerHttpRequestTests {
   public void mutateRequestMethod() throws Exception {
     ServerHttpRequest request = createRequest("/").mutate().method(HttpMethod.DELETE).build();
     assertThat(request.getMethod()).isEqualTo(HttpMethod.DELETE);
+  }
+
+  @Test
+  void mockRequestSupportsFluentSslInfo() {
+    SslInfo sslInfo = mock(SslInfo.class);
+    ServerHttpRequest request = MockServerHttpRequest.get("https://example.org/").sslInfo(sslInfo).build();
+    assertThat(request.getSslInfo()).isSameAs(sslInfo);
   }
 
   @Test

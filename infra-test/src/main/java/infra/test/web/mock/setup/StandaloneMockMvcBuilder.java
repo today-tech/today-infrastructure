@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.setup;
 
@@ -67,8 +67,10 @@ import infra.web.config.annotation.DelegatingWebMvcConfiguration;
 import infra.web.config.annotation.InterceptorRegistration;
 import infra.web.config.annotation.InterceptorRegistry;
 import infra.web.config.annotation.WebMvcConfigurer;
+import infra.web.handler.AbstractHandlerMapping;
 import infra.web.handler.MappedInterceptor;
 import infra.web.handler.ReturnValueHandlerManager;
+import infra.web.handler.function.support.RouterFunctionMapping;
 import infra.web.handler.method.ParameterResolvingRegistry;
 import infra.web.handler.method.ParameterResolvingStrategy;
 import infra.web.handler.method.RequestMappingHandlerMapping;
@@ -76,6 +78,7 @@ import infra.web.handler.result.HandlerMethodReturnValueHandler;
 import infra.web.i18n.AcceptHeaderLocaleResolver;
 import infra.web.mock.MockDispatcherHandler;
 import infra.web.util.TimeoutUtils;
+import infra.web.util.pattern.PathPatternParser;
 import infra.web.view.InternalResourceViewResolver;
 import infra.web.view.ModelAndView;
 import infra.web.view.View;
@@ -145,6 +148,8 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
 
   private Supplier<RequestMappingHandlerMapping> handlerMappingFactory = RequestMappingHandlerMapping::new;
 
+  private @Nullable Supplier<RouterFunctionMapping> routerFunctionMappingFactory;
+
   @Nullable
   private RedirectModelManager redirectModelManager;
 
@@ -156,6 +161,8 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
 
   @Nullable
   private ApiVersionStrategy versionStrategy;
+
+  private @Nullable PathPatternParser patternParser;
 
   /**
    * Protected constructor. Not intended for direct instantiation.
@@ -222,6 +229,14 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
    */
   public StandaloneMockMvcBuilder setApiVersionStrategy(@Nullable ApiVersionStrategy versionStrategy) {
     this.versionStrategy = versionStrategy;
+    return this;
+  }
+
+  /**
+   * Set the path pattern parser for standalone MVC mappings, or use the default if null.
+   */
+  public StandaloneMockMvcBuilder setPatternParser(@Nullable PathPatternParser patternParser) {
+    this.patternParser = patternParser;
     return this;
   }
 
@@ -350,6 +365,10 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
     return this;
   }
 
+  void setRouterFunctionMappingFactory(Supplier<RouterFunctionMapping> factory) {
+    this.routerFunctionMappingFactory = factory;
+  }
+
   /**
    * Provide a custom manager for storing and retrieving redirect models.
    *
@@ -466,6 +485,24 @@ public class StandaloneMockMvcBuilder extends AbstractMockMvcBuilder<StandaloneM
     @Override
     protected RequestMappingHandlerMapping createRequestMappingHandlerMapping() {
       return handlerMappingFactory.get();
+    }
+
+    @Override
+    protected RouterFunctionMapping createRouterFunctionMapping() {
+      if (routerFunctionMappingFactory == null) {
+        return super.createRouterFunctionMapping();
+      }
+      RouterFunctionMapping mapping = routerFunctionMappingFactory.get();
+      Assert.state(mapping != null, "RouterFunctionMapping factory returned null");
+      return mapping;
+    }
+
+    @Override
+    public void initHandlerMapping(@Nullable AbstractHandlerMapping mapping) {
+      if (mapping != null && patternParser != null) {
+        mapping.setPatternParser(patternParser);
+      }
+      super.initHandlerMapping(mapping);
     }
 
     @Override

@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -26,18 +27,21 @@ import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.HttpStatus;
 import infra.http.HttpStatusCode;
+import infra.http.MediaType;
 import infra.http.client.ClientHttpRequest;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpResponse;
-import infra.util.Assert;
 import infra.test.mock.http.client.MockClientHttpRequest;
 import infra.test.mock.http.client.MockClientHttpResponse;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.request.MockHttpRequestBuilder;
-import infra.util.ObjectUtils;
+import infra.util.Assert;
 import infra.util.StringUtils;
 import infra.web.mock.MockResponse;
+import infra.web.mock.MockServerHttpExchange;
 import infra.web.mock.api.Cookie;
+import infra.web.multipart.Part;
+import infra.web.multipart.parsing.DefaultMultipartParser;
 
 import static infra.test.web.mock.request.MockMvcRequestBuilders.request;
 
@@ -82,6 +86,10 @@ public class MockMvcClientHttpRequestFactory implements ClientHttpRequestFactory
                 .content(getBodyAsBytes());
 
         addCookies(requestBuilder);
+        MediaType contentType = getHeaders().getContentType();
+        if (contentType != null && MediaType.MULTIPART_FORM_DATA.includes(contentType)) {
+          requestBuilder.with((request, exchange) -> parseParts(exchange));
+        }
 
         MockResponse mockResponse = MockMvcClientHttpRequestFactory.this.mockMvc
                 .perform(requestBuilder)
@@ -104,15 +112,33 @@ public class MockMvcClientHttpRequestFactory implements ClientHttpRequestFactory
 
     private void addCookies(MockHttpRequestBuilder requestBuilder) {
       List<String> values = getHeaders().get(HttpHeaders.COOKIE);
-      if (!ObjectUtils.isEmpty(values)) {
-        values.stream()
-                .flatMap(header -> StringUtils.commaDelimitedListToSet(header).stream())
-                .map(value -> {
-                  String[] parts = StringUtils.split(value, "=");
-                  Assert.isTrue(parts != null && parts.length == 2, "Invalid cookie: '" + value + "'");
-                  return new Cookie(parts[0], parts[1]);
-                })
-                .forEach(requestBuilder::cookie);
+      if (values != null) {
+        for (String header : values) {
+          for (String pair : StringUtils.tokenizeToStringArray(header, ";,")) {
+            int separator = pair.indexOf('=');
+            Assert.isTrue(separator > 0, "Invalid cookie: '" + pair + "'");
+            requestBuilder.cookie(new Cookie(pair.substring(0, separator).trim(), pair.substring(separator + 1).trim()));
+          }
+        }
+      }
+    }
+
+    private static void parseParts(MockServerHttpExchange exchange) {
+      DefaultMultipartParser parser = new DefaultMultipartParser();
+      // The request is already buffered. Keep parts in memory for the lifetime of the mock request.
+      parser.setThreshold(Integer.MAX_VALUE);
+      for (List<Part> parts : parser.parseRequest(exchange).values()) {
+        for (Part part : parts) {
+          exchange.getRequest().addPart(part);
+          if (part.isFormField()) {
+            try {
+              exchange.getRequest().addParameter(part.getName(), part.getContentAsString());
+            }
+            catch (IOException ex) {
+              throw new IllegalStateException("Failed to read multipart field " + part.getName(), ex);
+            }
+          }
+        }
       }
     }
 

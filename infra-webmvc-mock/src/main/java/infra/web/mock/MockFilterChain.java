@@ -71,7 +71,7 @@ public class MockFilterChain implements FilterChain {
    * @param filters the {@link Filter}'s to invoke in this {@link FilterChain}
    */
   public MockFilterChain(MockHandler mockHandler, Filter... filters) {
-    Assert.notNull(filters, "filters cannot be null");
+    Assert.notNull(filters, "filters is required");
     Assert.noNullElements(filters, "filters cannot contain null values");
     this.filters = initFilterList(mockHandler, filters);
   }
@@ -128,7 +128,7 @@ public class MockFilterChain implements FilterChain {
     private final MockHandler delegateMockHandler;
 
     private MockFilterProxy(MockHandler mockHandler) {
-      Assert.notNull(mockHandler, "mock cannot be null");
+      Assert.notNull(mockHandler, "mock is required");
       this.delegateMockHandler = mockHandler;
     }
 

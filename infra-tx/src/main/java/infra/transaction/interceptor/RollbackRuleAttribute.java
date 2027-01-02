@@ -111,7 +111,7 @@ public class RollbackRuleAttribute implements Serializable {
    */
   @SuppressWarnings("unchecked")
   public RollbackRuleAttribute(Class<?> exceptionType) {
-    Assert.notNull(exceptionType, "'exceptionType' cannot be null");
+    Assert.notNull(exceptionType, "'exceptionType' is required");
     if (!Throwable.class.isAssignableFrom(exceptionType)) {
       throw new IllegalArgumentException(
               "Cannot construct rollback rule from [%s]: it's not a Throwable".formatted(exceptionType.getName()));

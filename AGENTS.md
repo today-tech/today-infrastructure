@@ -35,9 +35,11 @@ Java 基础设施库，移植/演进自 Spring Framework（Maven group `cn.infra
 - 禁止通配符导入（如 `import java.util.*`）
 - 测试用 AssertJ + Mockito（优先 BDDMockito），**禁用** JUnit 断言 / Hamcrest / TestNG / JetBrains 注解（根 `build.gradle` 已统一注入依赖）
 - 字符串大小写转换必须指定 `Locale`
+- `Assert.notNull` 的参数非空提示统一写成 `<参数名> is required`，例如 `Assert.notNull(filter, "filter is required");`。移植时也将 `cannot be null`、`must not be null` 等同义表述改为 `is required`。集合含空元素等场景保留具体原因。
 - NullAway 空值校验生效：`@SuppressWarnings("NullAway")` 是合法且常见的写法，留意 JSpecify 空值注解
-- 版权头规则：新建且由 TODAY 独立编写的源码使用 `Copyright 2017 - 2026 the TODAY authors.`，不添加 `Modifications` 注释；修改或移植 Spring、ASM 等上游/第三方源码时，必须完整保留原始版权头，并在许可证注释结束后追加 `// Modifications Copyright 2017 - 2026 the TODAY authors.`；不要用 TODAY 版权头覆盖上游作者声明
-- 公共 API 必须写 JavaDoc，每个包必须有 `package-info.java`
+- 版权头规则：新建且由 TODAY 独立编写的源码使用 `Copyright 2017 - 2027 the TODAY authors.`，不添加 `Modifications` 注释；修改或移植 Spring、ASM 等上游/第三方源码时，必须完整保留原始版权头，并在许可证注释结束后追加 `// Modifications Copyright 2017 - 2027 the TODAY authors.`；不要用 TODAY 版权头覆盖上游作者声明
+- 公共 API 必须写 Javadoc，每个包必须有 `package-info.java`。
+- 所有 Javadoc 必须使用多行格式：`/**` 和 `*/` 各自独占一行，正文每行以 ` * ` 开头。即使只有一句话，也禁止写成 `/** xxx */`。新增、修改和移植代码时均遵守此规则。
 - Checkstyle 配置在 `src/checkstyle/checkstyle.xml`（tool version 13.3.0），由 `check` 触发
 
 ## 架构要点
@@ -53,10 +55,14 @@ Java 基础设施库，移植/演进自 Spring Framework（Maven group `cn.infra
 - `.run/` 目录有预配置的 IntelliJ 运行配置
 - 当前版本见 `gradle.properties`；坐标和 1.0 版本规则见 `src/docs/adr/0003-project-identity-and-1.0-release.md`。
 
-## 发布标签
+## 框架发版
 
-- 发版 Git 标签统一使用 `v<版本号>`，例如 `v1.0-Alpha.1`；`gradle.properties` 中的版本号不带 `v`。
-- 创建、推送发布标签前，确认标签指向对应版本变更提交，并检查本地及远端是否已存在同名标签。
+日常将用户可见的变更按 [Keep a Changelog](https://keepachangelog.com/) 分类写入 [CHANGELOG.md](CHANGELOG.md) 的 `## [Unreleased]`。发版和补发说明时参阅[更新日志与发版](CONTRIBUTING.md#更新日志与发版)及 [Release 工作流](.github/workflows/release.yml)。
+
+1. **准备**：核对 `master` 与 `origin/master`、工作区改动及目标版本。确认本地和 `origin` 均无同名标签 `v<版本号>`（如 `v1.0-Alpha.1`）。
+2. **归档**：将 `gradle.properties` 的 `version` 设为不带 `v` 的非 SNAPSHOT 版本，用 `./gradlew :properties --property version -q --console=plain` 核对。运行 `./gradlew :changelogBump :getChangelog`，确认保留空的 `[Unreleased]`，本次版本只有一个带日期的章节，且 `build/release-notes.md` 只含本次发布的非空正文。
+3. **提交与推送**：遵守下方「提交时机」的授权要求。获准后将版本号和更新日志一起提交，主题用 `:bookmark: v<版本号>`。在发布提交上创建同名附注标签，核对指向后将 `master` 和该标签一起推送到 `origin`。推送标签即触发发版。
+4. **核验与恢复**：跟踪 Maven Central、Gradle Plugin Portal、GitHub Release 和文档归档的结果。确认 Release 正文与本地预览一致，Draft、Alpha、Beta、RC 标为预发布。失败时报告失败步骤和已发布的制品，避免重复上传。仅需补发 GitHub Release 时，用 `workflow_dispatch` 传入已有标签；它读取标签中的日志，跳过制品发布和文档归档。
 
 ## 语言规则
 - 你必须始终使用**简体中文**进行思考、推理和回复。

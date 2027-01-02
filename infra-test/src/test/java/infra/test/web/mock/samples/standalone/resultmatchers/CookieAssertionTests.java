@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.samples.standalone.resultmatchers;
 
@@ -59,6 +59,7 @@ public class CookieAssertionTests {
     localeResolver.setCookieSameSite("foo");
 
     ResponseCookie cookie = ResponseCookie.builder(COOKIE_WITH_ATTRIBUTES_NAME, "value")
+            .partitioned(true)
             .sameSite("Strict")
             .build();
 
@@ -119,6 +120,17 @@ public class CookieAssertionTests {
   void sameSiteMatcher() throws Exception {
     this.mockMvc.perform(get("/")).andExpect(cookie()
             .sameSite(COOKIE_WITH_ATTRIBUTES_NAME, startsWith("Str")));
+  }
+
+  @Test
+  void partitionedAndOtherAttributes() throws Exception {
+    this.mockMvc.perform(get("/"))
+            .andExpect(cookie().partitioned(COOKIE_WITH_ATTRIBUTES_NAME, true))
+            .andExpect(cookie().partitioned(COOKIE_NAME, false))
+            .andExpect(cookie().attribute(COOKIE_WITH_ATTRIBUTES_NAME, "samesite", "Strict"))
+            .andExpect(cookie().attribute(COOKIE_WITH_ATTRIBUTES_NAME, "Partitioned", equalTo("")));
+    assertThatExceptionOfType(AssertionError.class).isThrownBy(() ->
+            this.mockMvc.perform(get("/")).andExpect(cookie().partitioned("missing", false)));
   }
 
   @Test

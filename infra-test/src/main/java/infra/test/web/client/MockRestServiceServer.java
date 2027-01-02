@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.client;
 
@@ -32,6 +32,7 @@ import infra.restclient.RestTemplate;
 import infra.restclient.support.RestGatewaySupport;
 import infra.test.mock.http.client.MockClientHttpRequest;
 import infra.test.web.mock.MockMvc;
+import infra.test.web.mock.client.MockMvcClientHttpRequestFactory;
 import infra.util.Assert;
 
 /**

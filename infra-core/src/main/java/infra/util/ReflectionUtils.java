@@ -1242,8 +1242,8 @@ public abstract class ReflectionUtils {
    * @throws IllegalStateException if introspection fails
    */
   public static void shallowCopyFieldState(Object src, Object dest) {
-    Assert.notNull(src, "Source for field copy cannot be null");
-    Assert.notNull(dest, "Destination for field copy cannot be null");
+    Assert.notNull(src, "Source for field copy is required");
+    Assert.notNull(dest, "Destination for field copy is required");
     if (!src.getClass().isInstance(dest)) {
       throw new IllegalArgumentException("Destination class [%s] must be same or subclass as source class [%s]"
               .formatted(dest.getClass().getName(), src.getClass().getName()));

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.result;
 
@@ -28,6 +28,7 @@ import infra.http.ResponseCookie;
 import infra.test.web.mock.MvcResult;
 import infra.test.web.mock.ResultMatcher;
 import infra.web.ServerHttpExchange;
+import infra.web.mock.api.Cookie;
 
 import static infra.test.util.AssertionErrors.assertEquals;
 import static infra.test.util.AssertionErrors.assertNotNull;
@@ -198,6 +199,36 @@ public class CookieResultMatchers {
       ResponseCookie cookie = getCookie(result, name);
       assertEquals("Response cookie '" + name + "' httpOnly", httpOnly, cookie.isHttpOnly());
     };
+  }
+
+  /**
+   * Assert whether the named response cookie has the Partitioned flag.
+   */
+  public ResultMatcher partitioned(String name, boolean partitioned) {
+    return result -> assertEquals("Response cookie '" + name + "' partitioned", partitioned,
+            getAttribute(result, name, "Partitioned") != null);
+  }
+
+  /**
+   * Match a response cookie attribute by its case-insensitive name.
+   */
+  public ResultMatcher attribute(String name, String attribute, Matcher<? super String> matcher) {
+    return result -> assertThat("Response cookie '" + name + "' " + attribute,
+            getAttribute(result, name, attribute), matcher);
+  }
+
+  /**
+   * Assert a response cookie attribute, using {@code null} for an absent attribute.
+   */
+  public ResultMatcher attribute(String name, String attribute, @Nullable String value) {
+    return result -> assertEquals("Response cookie '" + name + "' " + attribute, value,
+            getAttribute(result, name, attribute));
+  }
+
+  private static @Nullable String getAttribute(MvcResult result, String name, String attribute) {
+    Cookie cookie = result.getResponse().getCookie(name);
+    assertNotNull("No cookie with name '" + name + "'", cookie);
+    return cookie.getAttribute(attribute);
   }
 
   private static ResponseCookie getCookie(MvcResult result, String cookieName) {

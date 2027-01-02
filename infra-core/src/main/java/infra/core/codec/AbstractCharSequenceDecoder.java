@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.core.codec;
 
@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import infra.core.ResolvableType;
 import infra.core.io.buffer.DataBuffer;
-import infra.core.io.buffer.DataBufferUtils;
+import infra.core.io.buffer.DataBufferMatcher;
 import infra.core.io.buffer.LimitedDataBufferList;
 import infra.lang.Constant;
 import infra.util.Assert;
@@ -96,7 +96,7 @@ public abstract class AbstractCharSequenceDecoder<T extends CharSequence> extend
     byte[][] delimiterBytes = getDelimiterBytes(mimeType);
 
     LimitedDataBufferList chunks = new LimitedDataBufferList(getMaxInMemorySize());
-    DataBufferUtils.Matcher matcher = DataBufferUtils.matcher(delimiterBytes);
+    DataBufferMatcher matcher = DataBuffer.matcher(delimiterBytes);
 
     return Flux.from(input)
             .concatMapIterable(buffer -> processDataBuffer(buffer, matcher, chunks))
@@ -123,7 +123,7 @@ public abstract class AbstractCharSequenceDecoder<T extends CharSequence> extend
     });
   }
 
-  private Collection<DataBuffer> processDataBuffer(DataBuffer buffer, DataBufferUtils.Matcher matcher,
+  private Collection<DataBuffer> processDataBuffer(DataBuffer buffer, DataBufferMatcher matcher,
           LimitedDataBufferList chunks) {
 
     ArrayList<DataBuffer> result = null;

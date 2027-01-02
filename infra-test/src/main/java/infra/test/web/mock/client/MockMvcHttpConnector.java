@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
@@ -205,6 +205,7 @@ public class MockMvcHttpConnector implements ClientHttpConnector {
                       .path(cookie.getPath())
                       .secure(cookie.getSecure())
                       .httpOnly(cookie.isHttpOnly())
+                      .partitioned(cookie.getAttribute("Partitioned") != null)
                       .sameSite(cookie.getAttribute("samesite"))
                       .build();
       clientResponse.getCookies().add(httpCookie.getName(), httpCookie);

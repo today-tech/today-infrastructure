@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.reactive.server;
 
@@ -46,20 +46,22 @@ import infra.core.io.ByteArrayResource;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.codec.BodyInserter;
 import infra.http.codec.BodyInserters;
 import infra.http.reactive.client.ClientHttpConnector;
 import infra.http.reactive.client.ClientHttpRequest;
+import infra.http.uri.UriBuilder;
+import infra.http.uri.UriBuilderFactory;
+import infra.test.json.JsonComparator;
+import infra.test.json.JsonCompareMode;
 import infra.test.util.AssertionErrors;
 import infra.test.util.ExceptionCollector;
-import infra.test.util.JsonExpectationsHelper;
 import infra.test.util.XmlExpectationsHelper;
 import infra.util.Assert;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MimeType;
 import infra.util.MultiValueMap;
-import infra.http.uri.UriBuilder;
-import infra.http.uri.UriBuilderFactory;
 import infra.webclient.ClientRequest;
 import infra.webclient.ClientResponse;
 import infra.webclient.ExchangeFunction;
@@ -100,6 +102,10 @@ class DefaultWebTestClient implements WebTestClient {
   @Nullable
   private final MultiValueMap<String, String> defaultCookies;
 
+  private final @Nullable Object defaultApiVersion;
+
+  private final @Nullable ApiVersionInserter apiVersionInserter;
+
   private final Consumer<EntityExchangeResult<?>> entityResultConsumer;
 
   private final Duration responseTimeout;
@@ -111,16 +117,19 @@ class DefaultWebTestClient implements WebTestClient {
   DefaultWebTestClient(ClientHttpConnector connector, ExchangeStrategies exchangeStrategies,
           Function<ClientHttpConnector, ExchangeFunction> exchangeFactory, UriBuilderFactory uriBuilderFactory,
           @Nullable HttpHeaders headers, @Nullable MultiValueMap<String, String> cookies,
+          @Nullable Object defaultApiVersion, @Nullable ApiVersionInserter apiVersionInserter,
           Consumer<EntityExchangeResult<?>> entityResultConsumer,
           @Nullable Duration responseTimeout, DefaultWebTestClientBuilder clientBuilder) {
 
-    this.wiretapConnector = new WiretapConnector(connector);
     this.jsonEncoderDecoder = JsonEncoderDecoder.from(
             exchangeStrategies.messageWriters(), exchangeStrategies.messageReaders());
+    this.wiretapConnector = new WiretapConnector(connector, this.jsonEncoderDecoder);
     this.exchangeFunction = exchangeFactory.apply(this.wiretapConnector);
     this.uriBuilderFactory = uriBuilderFactory;
     this.defaultHeaders = headers;
     this.defaultCookies = cookies;
+    this.defaultApiVersion = defaultApiVersion;
+    this.apiVersionInserter = apiVersionInserter;
     this.entityResultConsumer = entityResultConsumer;
     this.responseTimeout = responseTimeout == null ? DEFAULT_RESPONSE_TIMEOUT
             : responseTimeout.isZero() ? INFINITE_RESPONSE_TIMEOUT : responseTimeout;
@@ -206,6 +215,8 @@ class DefaultWebTestClient implements WebTestClient {
     private String uriTemplate;
 
     private final String requestId;
+
+    private @Nullable Object apiVersion = defaultApiVersion;
 
     DefaultRequestBodyUriSpec(HttpMethod httpMethod) {
       this.httpMethod = httpMethod;
@@ -359,6 +370,12 @@ class DefaultWebTestClient implements WebTestClient {
     }
 
     @Override
+    public RequestBodySpec apiVersion(@Nullable Object version) {
+      this.apiVersion = version;
+      return this;
+    }
+
+    @Override
     public ResponseSpec exchange() {
       ClientRequest request = initRequestBuilder().build();
 
@@ -374,13 +391,22 @@ class DefaultWebTestClient implements WebTestClient {
     }
 
     private ClientRequest.Builder initRequestBuilder() {
-      ClientRequest.Builder builder = ClientRequest.create(this.httpMethod, initUri())
+      URI uri = initUri();
+      Object version = this.apiVersion;
+      if (version != null) {
+        Assert.state(apiVersionInserter != null, "No ApiVersionInserter configured");
+        uri = apiVersionInserter.insertVersion(version, uri);
+      }
+      ClientRequest.Builder builder = ClientRequest.create(this.httpMethod, uri)
               .headers(defaultHeaders)
               .headers(headers)
               .cookies(defaultCookies)
               .cookies(cookies)
               .attributes(attributes);
 
+      if (version != null && apiVersionInserter != null) {
+        builder.headers(headers -> apiVersionInserter.insertVersion(version, headers));
+      }
       if (this.inserter != null) {
         builder.body(this.inserter);
       }
@@ -540,20 +566,20 @@ class DefaultWebTestClient implements WebTestClient {
     }
 
     @Override
-    public <T extends S> T isEqualTo(B expected) {
+    public <T extends S> T isEqualTo(@Nullable B expected) {
       this.result.assertWithDiagnostics(() ->
               AssertionErrors.assertEquals("Response body", expected, this.result.getResponseBody()));
       return self();
     }
 
     @Override
-    public <T extends S> T value(Matcher<? super B> matcher) {
+    public <T extends S> T value(Matcher<? super @Nullable B> matcher) {
       this.result.assertWithDiagnostics(() -> MatcherAssert.assertThat(this.result.getResponseBody(), matcher));
       return self();
     }
 
     @Override
-    public <T extends S, R> T value(Function<B, R> bodyMapper, Matcher<? super R> matcher) {
+    public <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Matcher<? super R> matcher) {
       this.result.assertWithDiagnostics(() -> {
         B body = this.result.getResponseBody();
         MatcherAssert.assertThat(bodyMapper.apply(body), matcher);
@@ -562,17 +588,14 @@ class DefaultWebTestClient implements WebTestClient {
     }
 
     @Override
-    public <T extends S> T value(Consumer<B> consumer) {
+    public <T extends S> T value(Consumer<@Nullable B> consumer) {
       this.result.assertWithDiagnostics(() -> consumer.accept(this.result.getResponseBody()));
       return self();
     }
 
     @Override
-    public <T extends S, R> T value(Function<@Nullable B, @Nullable R> bodyMapper, Consumer<? super R> consumer) {
-      this.result.assertWithDiagnostics(() -> {
-        B body = this.result.getResponseBody();
-        consumer.accept(bodyMapper.apply(body));
-      });
+    public <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Consumer<? super R> consumer) {
+      this.result.assertWithDiagnostics(() -> consumer.accept(bodyMapper.apply(this.result.getResponseBody())));
       return self();
     }
 
@@ -593,7 +616,7 @@ class DefaultWebTestClient implements WebTestClient {
     }
   }
 
-  private static class DefaultListBodySpec<E> extends DefaultBodySpec<List<E>, ListBodySpec<E>>
+  private static class DefaultListBodySpec<E extends @Nullable Object> extends DefaultBodySpec<List<E>, ListBodySpec<E>>
           implements ListBodySpec<E> {
 
     DefaultListBodySpec(EntityExchangeResult<List<E>> result) {
@@ -661,9 +684,19 @@ class DefaultWebTestClient implements WebTestClient {
 
     @Override
     public BodyContentSpec json(String json, boolean strict) {
+      return json(json, strict ? JsonCompareMode.STRICT : JsonCompareMode.LENIENT);
+    }
+
+    @Override
+    public BodyContentSpec json(String expectedJson, JsonCompareMode compareMode) {
+      return json(expectedJson, JsonComparator.of(compareMode));
+    }
+
+    @Override
+    public BodyContentSpec json(String expectedJson, JsonComparator comparator) {
       this.result.assertWithDiagnostics(() -> {
         try {
-          new JsonExpectationsHelper().assertJsonEqual(json, getBodyAsString(), strict);
+          comparator.assertIsMatch(expectedJson, getBodyAsString());
         }
         catch (Exception ex) {
           throw new AssertionError("JSON parsing error", ex);

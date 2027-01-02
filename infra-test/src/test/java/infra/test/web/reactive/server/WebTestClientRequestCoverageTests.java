@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,7 +28,10 @@ import java.util.Map;
 import infra.core.ParameterizedTypeReference;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.codec.BodyInserters;
+import infra.test.json.JsonCompareMode;
+import infra.test.json.JsonComparison;
 import reactor.core.publisher.Mono;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +44,42 @@ class WebTestClientRequestCoverageTests {
     response.getHeaders().setContentType(MediaType.TEXT_PLAIN);
     return response.writeWith(request.getBody());
   })).baseUrl("https://example.org").build();
+
+  @Test
+  void apiVersionsSupportDefaultsOverridesOptOutAndMutation() {
+    WebTestClient versioned = this.client.mutate().defaultApiVersion("1.0")
+            .apiVersionInserter(ApiVersionInserter.forHeader("Version")).build();
+    versioned.get().exchangeSuccessfully().expectHeader().valueEquals("Content-Type", "text/plain");
+    assertThat(versioned.get().exchange().returnResult().getRequestHeaders().getFirst("Version")).isEqualTo("1.0");
+    assertThat(versioned.get().apiVersion("2.0").exchange().returnResult().getRequestHeaders().getFirst("Version"))
+            .isEqualTo("2.0");
+    assertThat(versioned.get().apiVersion(null).exchange().returnResult().getRequestHeaders().getFirst("Version")).isNull();
+    var query = versioned.mutate().apiVersionInserter(ApiVersionInserter.forQueryParam("v")).build();
+    assertThat(query.get().uri("/data").exchange().returnResult().getUrl().getQuery()).isEqualTo("v=1.0");
+    assertThatIllegalStateException().isThrownBy(() -> this.client.get().apiVersion(1).exchange())
+            .withMessageContaining("ApiVersionInserter");
+  }
+
+  @Test
+  void emptyPublisherAndMappedNullReachConsumers() {
+    var client = WebTestClient.bindToServer(new HttpHandlerConnector((request, response) -> response.setComplete())).build();
+    client.get().uri("/").exchange().expectBody(String.class)
+            .isEqualTo(null).value(body -> assertThat(body).isNull())
+            .value(body -> body == null ? null : body.length(), length -> assertThat(length).isNull());
+  }
+
+  @Test
+  void mappedValuesRawResultsAndJsonComparators() {
+    this.client.post().bodyValue("abc").exchangeSuccessfully().expectBody(String.class)
+            .value(String::length, length -> assertThat(length).isEqualTo(3));
+    assertThat(this.client.post().bodyValue("abc").exchange().returnResult().getResponseBodyContent())
+            .isEqualTo("abc".getBytes(StandardCharsets.UTF_8));
+    var body = this.client.post().bodyValue("{\"a\":1}").exchange().expectBody();
+    body.json("{}", JsonCompareMode.LENIENT);
+    assertThatExceptionOfType(AssertionError.class).isThrownBy(() -> body.json("{}", JsonCompareMode.STRICT));
+    body.json("custom", (expected, actual) -> "custom".equals(expected) && "{\"a\":1}".equals(actual) ?
+            JsonComparison.match() : JsonComparison.mismatch("unexpected JSON"));
+  }
 
   @Test
   void uriFactoriesAndAllMethodsAreSupported() {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.mock.web;
 
@@ -113,6 +113,17 @@ class MockCookieTests {
     assertThatIllegalArgumentException()
             .isThrownBy(() -> MockCookie.parse(null))
             .withMessageContaining("Set-Cookie header is required");
+  }
+
+  @Test
+  void partitionedAndExtensionAttributesSurviveParsing() {
+    MockCookie cookie = MockCookie.parse("id=1; Secure; Partitioned; Priority=High; custom=a=b; Flag");
+    assertThat(cookie.isPartitioned()).isTrue();
+    assertThat(cookie.getAttribute("priority")).isEqualTo("High");
+    assertThat(cookie.getAttribute("Custom")).isEqualTo("a=b");
+    assertThat(cookie.getAttribute("Flag")).isEmpty();
+    cookie.setPartitioned(false);
+    assertThat(cookie.getAttribute("Partitioned")).isNull();
   }
 
   @Test

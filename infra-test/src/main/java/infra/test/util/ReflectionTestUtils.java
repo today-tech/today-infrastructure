@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.util;
 
@@ -23,6 +23,7 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
+import infra.aop.support.AopUtils;
 import infra.beans.factory.annotation.Autowired;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
@@ -365,7 +366,7 @@ public abstract class ReflectionTestUtils {
     }
 
     ReflectionUtils.makeAccessible(method);
-    ReflectionUtils.invokeMethod(method, target, value);
+    ReflectionUtils.invokeMethod(method, invocationTarget(target, method), value);
   }
 
   /**
@@ -412,7 +413,7 @@ public abstract class ReflectionTestUtils {
       log.debug(java.lang.String.format("Invoking getter method '%s' on %s", getterMethodName, safeToString(target)));
     }
     ReflectionUtils.makeAccessible(method);
-    return ReflectionUtils.invokeMethod(method, target);
+    return ReflectionUtils.invokeMethod(method, invocationTarget(target, method));
   }
 
   /**
@@ -501,6 +502,9 @@ public abstract class ReflectionTestUtils {
       methodInvoker.setTargetMethod(name);
       methodInvoker.setArguments(args);
       methodInvoker.prepare();
+      if (targetObject != null) {
+        methodInvoker.setTargetObject(invocationTarget(targetObject, methodInvoker.getPreparedMethod()));
+      }
 
       if (log.isDebugEnabled()) {
         log.debug(java.lang.String.format("Invoking method '%s' on %s or %s with arguments %s", name,
@@ -513,6 +517,14 @@ public abstract class ReflectionTestUtils {
       ReflectionUtils.handleReflectionException(ex);
       throw new IllegalStateException("Should never get here");
     }
+  }
+
+  private static Object invocationTarget(Object target, Method method) {
+    // CGLIB overrides intercepted methods. Inherited methods operate on the target's own state.
+    if (aopPresent && AopUtils.isCglibProxy(target) && method.getDeclaringClass() != target.getClass()) {
+      return AopTestUtils.getUltimateTargetObject(target);
+    }
+    return target;
   }
 
   private static String safeToString(@Nullable Object target) {

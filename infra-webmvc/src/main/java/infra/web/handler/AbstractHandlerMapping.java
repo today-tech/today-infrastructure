@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.handler;
 
@@ -73,7 +73,7 @@ public abstract class AbstractHandlerMapping extends ApplicationObjectSupport
   protected final Logger mappingsLogger =
           LogDelegateFactory.getHiddenLog(HandlerMapping.class.getName() + ".Mappings");
 
-  private final PathPatternParser patternParser = new PathPatternParser();
+  private PathPatternParser patternParser = new PathPatternParser();
 
   private final ArrayList<HandlerInterceptor> interceptors = new ArrayList<>();
 
@@ -239,6 +239,15 @@ public abstract class AbstractHandlerMapping extends ApplicationObjectSupport
    */
   public PathPatternParser getPatternParser() {
     return this.patternParser;
+  }
+
+  /**
+   * Set the parser to use for path patterns. Configure this before initialization,
+   * since previously registered mappings retain their parsed patterns.
+   */
+  public void setPatternParser(PathPatternParser patternParser) {
+    Assert.notNull(patternParser, "patternParser is required");
+    this.patternParser = patternParser;
   }
 
   /**

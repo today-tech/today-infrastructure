@@ -139,7 +139,7 @@ public abstract class InfraTriggeringPolicy implements TriggeringPolicy {
     }
 
     private TriggeringPolicy createCronPolicy() {
-      Assert.notNull(this.configuration, "configuration must not be null");
+      Assert.notNull(this.configuration, "configuration is required");
       Configuration configuration = this.configuration;
 
       String schedule = getSystemProperty(RollingPolicySystemProperty.CRON, DEFAULT_CRON_EXPRESSION);

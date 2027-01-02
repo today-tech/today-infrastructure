@@ -42,7 +42,7 @@ public class EnumTypeHandler<E extends Enum<E>> extends BasicTypeHandler<E> {
   private final Class<E> type;
 
   public EnumTypeHandler(Class<E> type) {
-    Assert.notNull(type, "Type argument cannot be null");
+    Assert.notNull(type, "Type argument is required");
     this.type = type;
   }
 

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.jdbc;
 
@@ -38,7 +38,6 @@ import infra.core.io.Resource;
 import infra.jdbc.datasource.TransactionAwareDataSourceProxy;
 import infra.jdbc.datasource.init.ResourceDatabasePopulator;
 import infra.jdbc.datasource.init.ScriptUtils;
-import infra.util.Assert;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.test.context.TestContext;
@@ -55,6 +54,7 @@ import infra.transaction.interceptor.DefaultTransactionAttribute;
 import infra.transaction.interceptor.TransactionAttribute;
 import infra.transaction.support.TransactionSynchronizationUtils;
 import infra.transaction.support.TransactionTemplate;
+import infra.util.Assert;
 import infra.util.ClassUtils;
 import infra.util.ObjectUtils;
 import infra.util.ReflectionUtils;
@@ -315,8 +315,9 @@ public class SqlScriptsTestExecutionListener extends AbstractTestExecutionListen
     Method testMethod = (methodLevel ? testContext.getTestMethod() : null);
 
     String[] scripts = getScripts(sql, testContext.getTestClass(), testMethod, classLevel);
+    ApplicationContext context = testContext.getApplicationContext();
     List<Resource> scriptResources = TestContextResourceUtils.convertToResourceList(
-            testContext.getApplicationContext(), scripts);
+            context, context.getEnvironment(), scripts);
     for (String stmt : sql.statements()) {
       if (StringUtils.hasText(stmt)) {
         stmt = stmt.trim();

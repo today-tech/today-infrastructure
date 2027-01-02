@@ -1,7 +1,7 @@
 [[webtestclient]]
 = WebTestClient
 
-`WebTestClient` 是一个设计用于测试服务器应用程序的 HTTP 客户端。它包装了 WebClient 并使用它来执行请求，但暴露了一个测试门面（testing facade）用于验证响应。`WebTestClient` 可用于执行端到端 HTTP 测试。它还可以通过 mock 服务器请求和响应对象，在没有运行服务器的情况下测试 Web MVC 和 Infra Reactive 应用程序。
+`WebTestClient` 使用 WebClient 执行 HTTP 请求，并提供验证响应的 API。可以连接运行中的服务器进行端到端测试，也可以通过 `MockMvcWebTestClient` 在进程内测试 MVC 控制器和函数式路由。
 
 
 
@@ -15,21 +15,6 @@
 
 [[webtestclient-controller-config]]
 === 绑定到控制器
-
-此设置允许你通过 mock 请求和响应对象测试特定控制器，而无需运行服务器。
-
-
-[tabs]
-======
-Java::
-+
-[source,java,indent=0,subs="verbatim,quotes",role="primary"]
-----
-WebTestClient client =
-    WebTestClient.bindToController(new TestController()).build();
-----
-
-======
 
 对于 Web MVC，使用以下代码，它委托给 {today-framework-api}/test/web/mock/setup/StandaloneMockMvcBuilder.html[StandaloneMockMvcBuilder] 来加载等同于 xref:web/webmvc/mvc-config.adoc[WebMvc Java 配置] 的基础设施，注册给定的控制器，并创建一个 xref:testing/mvc-test-framework.adoc[MockMvc] 实例来处理请求：
 
@@ -50,7 +35,7 @@ WebTestClient client =
 [[webtestclient-context-config]]
 === 绑定到 `ApplicationContext`
 
-此设置允许你加载带有 Web MVC 或 Infra Reactive 基础设施和控制器声明的 Infra 配置，并使用它通过 mock 请求和响应对象处理请求，而无需运行服务器。
+此设置允许你加载带有 Web MVC 基础设施和控制器声明的 Infra 配置，并使用模拟请求和响应处理请求，无需运行服务器。
 
 对于 Web MVC，`MockMvcWebTestClient.bindToApplicationContext` 将 `ApplicationContext` 传给
 link:{today-framework-api}/test/web/mock/setup/MockMvcBuilders.html#webAppContextSetup(infra.context.ApplicationContext)[`MockMvcBuilders.webAppContextSetup`]，
@@ -80,17 +65,22 @@ class MyTests {
 [[webtestclient-fn-config]]
 === 绑定到 Router Function
 
-此设置允许你通过 mock 请求和响应对象测试函数式端点，而无需运行服务器。
-
-对于 Reactive，使用以下代码，它委托给 `RouterFunctions.toWebHandler` 创建服务器设置以处理请求：
+可以直接传入一个或多个 xref:web/webmvc-functional.adoc[MVC 函数式路由]。三个入口都使用 MockMvc 按传入顺序匹配路由，无需启动服务器。
 
 [source,java,indent=0,subs="verbatim,quotes",role="primary"]
 ----
-RouterFunction<?> route = ...
-client = WebTestClient.bindToRouterFunction(route).build();
+RouterFunction<ServerResponse> route = RouterFunctions.route()
+    .GET("/hello", request -> ServerResponse.ok().body("Hello"))
+    .build();
+
+WebTestClient client = MockMvcWebTestClient.bindToRouterFunction(route).build();
+client.get().uri("/hello").exchangeSuccessfully().expectBody(String.class).isEqualTo("Hello");
+
+MockMvc mvc = MockMvcBuilders.routerFunctions(route).build();
+RestTestClient rest = RestTestClient.bindToRouterFunction(route).build();
 ----
 
-对于 Web MVC，目前没有选项测试 xref:web/webmvc-functional.adoc[WebMvc 函数式端点]。
+已有路由 Bean 时，可以通过 `MockMvcWebTestClient.bindToApplicationContext(context)` 同时验证应用的 MVC 配置。
 
 
 
@@ -111,7 +101,7 @@ client = WebTestClient.bindToRouterFunction(route).build();
 
 [source,java,indent=0,subs="verbatim,quotes",role="primary"]
 ----
-client = WebTestClient.bindToController(new TestController())
+client = MockMvcWebTestClient.bindToController(new TestController())
     .configureClient()
     .baseUrl("/test")
     .build();

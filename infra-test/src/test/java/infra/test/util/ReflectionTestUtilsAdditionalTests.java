@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import infra.aop.framework.ProxyFactory;
 import infra.app.logging.LogLevel;
 import infra.app.logging.LoggingSystem;
 
@@ -27,6 +28,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class ReflectionTestUtilsAdditionalTests {
+
+  @Test
+  void invokesUninterceptedMethodsOnTheCglibTarget() {
+    ProxyTarget target = new ProxyTarget();
+    ProxyFactory factory = new ProxyFactory(target);
+    factory.setProxyTargetClass(true);
+    ProxyTarget proxy = (ProxyTarget) factory.getProxy();
+    assertThat(ReflectionTestUtils.invokeGetterMethod(proxy, "value")).isEqualTo("initial");
+    ReflectionTestUtils.invokeSetterMethod(proxy, "value", "changed");
+    assertThat(target.getValue()).isEqualTo("changed");
+    assertThat(ReflectionTestUtils.<String>invokeMethod(proxy, "read")).isEqualTo("changed");
+  }
+
+  static class ProxyTarget {
+
+    private String value = "initial";
+
+    public final String getValue() {
+      return this.value;
+    }
+
+    public final void setValue(String value) {
+      this.value = value;
+    }
+
+    private String read() {
+      return this.value;
+    }
+  }
 
   @ParameterizedTest
   @EnumSource(value = LogLevel.class, names = { "DEBUG", "OFF" })

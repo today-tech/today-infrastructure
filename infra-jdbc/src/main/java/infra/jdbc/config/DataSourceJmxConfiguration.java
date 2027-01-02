@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.jdbc.config;
 
@@ -29,7 +29,8 @@ import infra.context.condition.ConditionalOnBooleanProperty;
 import infra.context.condition.ConditionalOnClass;
 import infra.context.condition.ConditionalOnSingleCandidate;
 import infra.jmx.export.MBeanExporter;
-import infra.util.ClassUtils;
+import infra.util.Feature;
+import infra.util.FeatureDetector;
 
 /**
  * Configures DataSource related MBeans.
@@ -42,8 +43,8 @@ import infra.util.ClassUtils;
 @ConditionalOnBooleanProperty("jmx.enabled")
 class DataSourceJmxConfiguration {
 
-  private static final boolean HIKARI_PRESENT = ClassUtils.isPresent("com.zaxxer.hikari.HikariDataSource",
-          DataSourceJmxConfiguration.class.getClassLoader());
+  private static final boolean HIKARI_PRESENT =
+          FeatureDetector.isPresent(Feature.HIKARI_CP, DataSourceJmxConfiguration.class.getClassLoader());
 
   /**
    * Return whether the given {@link DataSource} registers its own MBeans, in which case

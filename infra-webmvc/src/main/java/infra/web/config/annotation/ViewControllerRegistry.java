@@ -295,7 +295,7 @@ public class ViewControllerRegistry extends ApplicationObjectSupport {
    * @param controller the controller element
    */
   protected void configController(Element controller) {
-    Assert.notNull(controller, "'controller' element can't be null");
+    Assert.notNull(controller, "'controller' element is required");
 
     // <controller/> element
     String prefix = controller.getAttribute(ATTR_PREFIX); // prefix

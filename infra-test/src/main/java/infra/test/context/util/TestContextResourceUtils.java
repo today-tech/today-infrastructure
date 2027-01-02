@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.util;
 
@@ -24,6 +24,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import infra.core.env.Environment;
 import infra.core.io.ClassPathResource;
 import infra.core.io.FileSystemResource;
 import infra.core.io.PatternResourceLoader;
@@ -148,6 +149,17 @@ public abstract class TestContextResourceUtils {
    */
   public static List<Resource> convertToResourceList(ResourceLoader resourceLoader, String... paths) {
     return stream(resourceLoader, paths).collect(Collectors.toList());
+  }
+
+  /**
+   * Resolve required placeholders in the supplied paths before loading resources.
+   *
+   * @return a mutable list in the order of the supplied paths
+   */
+  public static List<Resource> convertToResourceList(ResourceLoader resourceLoader, Environment environment,
+          String... paths) {
+    return Arrays.stream(paths).map(environment::resolveRequiredPlaceholders)
+            .map(resourceLoader::getResource).collect(Collectors.toList());
   }
 
   private static Stream<Resource> stream(ResourceLoader resourceLoader, String... paths) {

@@ -139,7 +139,7 @@ public final class MockMvcTester {
   private final @Nullable JsonConverterDelegate converterDelegate;
 
   private MockMvcTester(MockMvc mockMvc, @Nullable JsonConverterDelegate converter) {
-    Assert.notNull(mockMvc, "mockMVC should not be null");
+    Assert.notNull(mockMvc, "mockMVC is required");
     this.mockMvc = mockMvc;
     this.converterDelegate = converter;
   }

@@ -1,5 +1,5 @@
 /*
- * Copyright 2017 - 2026 the TODAY authors.
+ * Copyright 2017 - 2027 the TODAY authors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,6 +23,15 @@ import java.util.Properties;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class MockEnvironmentTests {
+
+  @Test
+  void acceptsObjectValuesWithoutStringConversion() {
+    Object value = new Object();
+    MockEnvironment environment = new MockEnvironment().withProperty("object", value);
+    environment.setProperty("flag", true);
+    assertThat(environment.getProperty("object", Object.class)).isSameAs(value);
+    assertThat(environment.getProperty("flag", Boolean.class)).isTrue();
+  }
 
   @Test
   void environmentUsesOnlyItsMockPropertySource() {

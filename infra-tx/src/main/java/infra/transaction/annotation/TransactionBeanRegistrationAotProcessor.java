@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.transaction.annotation;
 
@@ -34,6 +34,7 @@ import infra.beans.factory.support.RegisteredBean;
 import infra.core.annotation.MergedAnnotations;
 import infra.core.annotation.MergedAnnotations.SearchStrategy;
 import infra.util.ClassUtils;
+import infra.util.Feature;
 import infra.util.ObjectUtils;
 import infra.util.ReflectionUtils;
 
@@ -48,8 +49,6 @@ import infra.util.ReflectionUtils;
  * @since 1.0
  */
 class TransactionBeanRegistrationAotProcessor implements BeanRegistrationAotProcessor {
-
-  private static final String JAKARTA_TRANSACTIONAL_CLASS_NAME = "jakarta.transaction.Transactional";
 
   @Nullable
   @Override
@@ -72,7 +71,7 @@ class TransactionBeanRegistrationAotProcessor implements BeanRegistrationAotProc
     return elements.stream().anyMatch(element -> {
       MergedAnnotations mergedAnnotations = MergedAnnotations.from(element, SearchStrategy.TYPE_HIERARCHY);
       return mergedAnnotations.isPresent(Transactional.class)
-              || mergedAnnotations.isPresent(JAKARTA_TRANSACTIONAL_CLASS_NAME);
+              || mergedAnnotations.isPresent(Feature.JAKARTA_TRANSACTION.indicatorClassName());
     });
   }
 

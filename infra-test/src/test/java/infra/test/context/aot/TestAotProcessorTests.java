@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.aot;
 
@@ -68,6 +68,23 @@ class TestAotProcessorTests extends AbstractAotTests {
             classes.toString(), "org.example", "sample-tests" });
     assertThat(sources).isDirectory();
     assertThat(resources.resolve("META-INF/native-image/org.example/sample-tests/reachability-metadata.json")).exists();
+  }
+
+  @Test
+  void generatesInitializersForNestedTestsInClassTemplates(@TempDir Path directory) throws IOException {
+    Path input = Files.createDirectories(directory.resolve("classes"));
+    copy(ParameterizedAotTests.class, input);
+    Path sources = directory.resolve("sources");
+    new DemoTestAotProcessor(Set.of(input), sources, directory.resolve("resources"),
+            directory.resolve("generated-classes"), "org.example", "template-tests").process();
+
+    String mappings = ClassUtils.convertClassNameToResourcePath(
+            AotTestContextInitializersCodeGenerator.GENERATED_MAPPINGS_CLASS_NAME);
+    assertThat(Files.readString(sources.resolve(mappings + ".java")))
+            .contains(ParameterizedAotTests.NestedTests.DoublyNestedTests.class.getName(),
+                    AbstractParameterizedAotTests.InheritedTests.class.getName())
+            .doesNotContain(ParameterizedAotTests.Helper.class.getName(),
+                    AbstractParameterizedAotTests.AbstractNestedTests.class.getName());
   }
 
   @Test

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
@@ -34,13 +34,16 @@ import infra.restclient.RestClient;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.MockMvcBuilder;
 import infra.test.web.mock.client.RestTestClient.MockMvcSetupBuilder;
+import infra.test.web.mock.client.RestTestClient.RouterFunctionSetupBuilder;
 import infra.test.web.mock.client.RestTestClient.StandaloneSetupBuilder;
 import infra.test.web.mock.client.RestTestClient.WebAppContextSetupBuilder;
 import infra.test.web.mock.setup.DefaultMockMvcBuilder;
 import infra.test.web.mock.setup.MockMvcBuilders;
+import infra.test.web.mock.setup.RouterFunctionMockMvcBuilder;
 import infra.test.web.mock.setup.StandaloneMockMvcBuilder;
 import infra.util.Assert;
 import infra.util.MultiValueMap;
+import infra.web.handler.function.RouterFunction;
 
 /**
  * Default implementation of {@link RestTestClient.Builder}.
@@ -204,6 +207,15 @@ class DefaultRestTestClientBuilder<B extends RestTestClient.Builder<B>> implemen
 
     DefaultStandaloneSetupBuilder(Object... controllers) {
       super(MockMvcBuilders.standaloneSetup(controllers));
+    }
+  }
+
+  static class DefaultRouterFunctionSetupBuilder
+          extends AbstractMockMvcSetupBuilder<RouterFunctionSetupBuilder, RouterFunctionMockMvcBuilder>
+          implements RouterFunctionSetupBuilder {
+
+    DefaultRouterFunctionSetupBuilder(RouterFunction<?>... routes) {
+      super(MockMvcBuilders.routerFunctions(routes));
     }
   }
 

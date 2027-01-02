@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.client;
 
@@ -33,10 +33,10 @@ import infra.core.ParameterizedTypeReference;
 import infra.http.HttpHeaders;
 import infra.http.HttpMethod;
 import infra.http.MediaType;
-import infra.http.client.version.ApiVersionFormatter;
-import infra.http.client.version.ApiVersionInserter;
 import infra.http.client.ClientHttpRequestFactory;
 import infra.http.client.ClientHttpRequestInterceptor;
+import infra.http.client.version.ApiVersionFormatter;
+import infra.http.client.version.ApiVersionInserter;
 import infra.http.converter.HttpMessageConverters;
 import infra.http.uri.UriBuilder;
 import infra.http.uri.UriBuilderFactory;
@@ -48,8 +48,10 @@ import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.MockMvcBuilder;
 import infra.test.web.mock.setup.DefaultMockMvcBuilder;
 import infra.test.web.mock.setup.MockMvcBuilders;
+import infra.test.web.mock.setup.RouterFunctionMockMvcBuilder;
 import infra.test.web.mock.setup.StandaloneMockMvcBuilder;
 import infra.util.MultiValueMap;
+import infra.web.handler.function.RouterFunction;
 
 /**
  * Client for testing web servers that uses {@link RestClient} internally to
@@ -61,6 +63,7 @@ import infra.util.MultiValueMap;
  * <p>Use one of the {@code bindToXxx()} methods to create an instance. For example:
  * <ul>
  * <li>{@link #bindToController(Object...)}
+ * <li>{@link #bindToRouterFunction(RouterFunction...)}
  * <li>{@link #bindToApplicationContext(ApplicationContext)}
  * <li>{@link #bindToServer()}
  * <li>...
@@ -148,6 +151,13 @@ public interface RestTestClient {
    */
   static StandaloneSetupBuilder bindToController(Object... controllers) {
     return new DefaultRestTestClientBuilder.DefaultStandaloneSetupBuilder(controllers);
+  }
+
+  /**
+   * Bind to one or more MVC router functions without starting an HTTP server.
+   */
+  static RouterFunctionSetupBuilder bindToRouterFunction(RouterFunction<?>... routerFunctions) {
+    return new DefaultRestTestClientBuilder.DefaultRouterFunctionSetupBuilder(routerFunctions);
   }
 
   /**
@@ -356,6 +366,12 @@ public interface RestTestClient {
    * {@linkplain MockMvcBuilders#standaloneSetup(Object...) standalone MockMvc setup}.
    */
   interface StandaloneSetupBuilder extends MockMvcSetupBuilder<StandaloneSetupBuilder, StandaloneMockMvcBuilder> {
+  }
+
+  /**
+   * Customize the standalone MockMvc setup for MVC router functions.
+   */
+  interface RouterFunctionSetupBuilder extends MockMvcSetupBuilder<RouterFunctionSetupBuilder, RouterFunctionMockMvcBuilder> {
   }
 
   /**
@@ -729,10 +745,10 @@ public interface RestTestClient {
     <T extends S> T value(Consumer<@Nullable B> consumer);
 
     /**
-     * Transform the extracted the body with a function, for example, extracting a
+     * Transform the extracted body with a function, for example, extracting a
      * property, and assert the mapped value with a {@link Consumer}.
      */
-    <T extends S, R> T value(Function<@Nullable B, @Nullable R> bodyMapper, Consumer<? super @Nullable R> consumer);
+    <T extends S, R extends @Nullable Object> T value(Function<@Nullable B, R> bodyMapper, Consumer<? super R> consumer);
 
     /**
      * Assert the exchange result with the given {@link Consumer}.
@@ -761,9 +777,7 @@ public interface RestTestClient {
      * comparison verifying that they contain the same attribute-value pairs
      * regardless of formatting with <em>lenient</em> checking (extensible
      * and non-strict array ordering).
-     * <p>Use of this method requires the
-     * <a href="https://jsonassert.skyscreamer.org/">JSONassert</a> library
-     * to be on the classpath.
+     * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
      *
      * @param expectedJson the expected JSON content
      * @see #json(String, JsonCompareMode)
@@ -777,9 +791,7 @@ public interface RestTestClient {
      * comparison using the given {@linkplain JsonCompareMode mode}. If the
      * comparison failed, throws an {@link AssertionError} with the message
      * of the {@link JsonComparison}.
-     * <p>Use of this method requires the
-     * <a href="https://jsonassert.skyscreamer.org/">JSONassert</a> library
-     * to be on the classpath.
+     * <p>Requires JsonUnit or JSONassert. See {@link JsonComparator#of(JsonCompareMode)}.
      *
      * @param expectedJson the expected JSON content
      * @param compareMode the compare mode

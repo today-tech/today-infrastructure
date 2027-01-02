@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.aot;
 
@@ -26,20 +26,22 @@ import org.junit.platform.launcher.TestPlan;
 import org.junit.platform.launcher.core.LauncherDiscoveryRequestBuilder;
 import org.junit.platform.launcher.core.LauncherFactory;
 
+import java.lang.reflect.Modifier;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
 import infra.core.annotation.MergedAnnotations;
-import infra.util.Assert;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.test.context.BootstrapWith;
 import infra.test.context.ContextConfiguration;
+import infra.util.Assert;
 import infra.util.ClassUtils;
 
 import static infra.core.annotation.MergedAnnotation.VALUE;
@@ -81,6 +83,8 @@ class TestClassScanner {
   // JUnit Jupiter
   private static final String EXTEND_WITH_ANNOTATION_NAME = "org.junit.jupiter.api.extension.ExtendWith";
   private static final String EXTENSION_NAME = "infra.test.context.junit.jupiter.InfraExtension";
+  private static final String CLASS_TEMPLATE_ANNOTATION_NAME = "org.junit.jupiter.api.ClassTemplate";
+  private static final String NESTED_ANNOTATION_NAME = "org.junit.jupiter.api.Nested";
 
   private final Logger logger = LoggerFactory.getLogger(TestClassScanner.class);
 
@@ -146,6 +150,7 @@ class TestClassScanner {
             .map(this::getJavaClass)
             .flatMap(Optional::stream)
             .filter(this::isInfraTestClass)
+            .flatMap(TestClassScanner::expandJupiterClassTemplate)
             .distinct()
             .sorted(Comparator.comparing(Class::getName));
   }
@@ -167,6 +172,35 @@ class TestClassScanner {
       logger.trace("Found Infra test class: " + clazz.getName());
     }
     return isInfraTestClass;
+  }
+
+  /**
+   * Jupiter discovers nested tests in a class template only when executing the
+   * template. Include them at build time so each gets an AOT initializer.
+   */
+  private static Stream<Class<?>> expandJupiterClassTemplate(Class<?> testClass) {
+    if (!MergedAnnotations.from(testClass, TYPE_HIERARCHY).isPresent(CLASS_TEMPLATE_ANNOTATION_NAME)) {
+      return Stream.of(testClass);
+    }
+    Set<Class<?>> classes = new HashSet<>();
+    classes.add(testClass);
+    collectNestedTestClasses(testClass, classes, new HashSet<>());
+    return classes.stream();
+  }
+
+  private static void collectNestedTestClasses(Class<?> testClass, Set<Class<?>> classes, Set<Class<?>> visited) {
+    for (Class<?> type = testClass; type != null && type != Object.class; type = type.getSuperclass()) {
+      if (!visited.add(type)) {
+        return;
+      }
+      for (Class<?> nested : type.getDeclaredClasses()) {
+        if (!Modifier.isAbstract(nested.getModifiers()) && ClassUtils.isInnerClass(nested)
+                && MergedAnnotations.from(nested, TYPE_HIERARCHY).isPresent(NESTED_ANNOTATION_NAME)) {
+          classes.add(nested);
+          collectNestedTestClasses(nested, classes, visited);
+        }
+      }
+    }
   }
 
   private static boolean isJupiterInfraTestClass(Class<?> clazz) {

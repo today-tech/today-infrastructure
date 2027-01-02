@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.web.mock.setup;
 
 import infra.context.ApplicationContext;
 import infra.test.web.mock.MockMvc;
 import infra.test.web.mock.MockMvcBuilder;
+import infra.web.handler.function.RouterFunction;
 import infra.web.mock.MockDispatcherHandler;
 import infra.web.mock.api.MockContext;
 
@@ -35,6 +36,7 @@ import infra.web.mock.api.MockContext;
  * @author Sam Brannen
  * @see #webAppContextSetup(ApplicationContext)
  * @see #standaloneSetup(Object...)
+ * @see #routerFunctions(RouterFunction...)
  * @since 1.0
  */
 public final class MockMvcBuilders {
@@ -78,6 +80,14 @@ public final class MockMvcBuilders {
    */
   public static StandaloneMockMvcBuilder standaloneSetup(Object... controllers) {
     return new StandaloneMockMvcBuilder(controllers);
+  }
+
+  /**
+   * Test one or more MVC router functions in declaration order with standalone MVC infrastructure.
+   * @param routerFunctions the routes to dispatch without starting an HTTP server
+   */
+  public static RouterFunctionMockMvcBuilder routerFunctions(RouterFunction<?>... routerFunctions) {
+    return new RouterFunctionMockMvcBuilder(routerFunctions);
   }
 
 }

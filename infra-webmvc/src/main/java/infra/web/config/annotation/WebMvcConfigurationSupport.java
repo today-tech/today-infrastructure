@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.web.config.annotation;
 
@@ -721,13 +721,21 @@ public class WebMvcConfigurationSupport extends ApplicationObjectSupport impleme
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
   public RouterFunctionMapping routerFunctionMapping(@Qualifier("mvcApiVersionStrategy") @Nullable ApiVersionStrategy versionStrategy) {
 
-    RouterFunctionMapping mapping = new RouterFunctionMapping();
+    RouterFunctionMapping mapping = createRouterFunctionMapping();
     mapping.setOrder(3);
     mapping.setMessageConverters(getMessageConverters());
     mapping.setApiVersionStrategy(versionStrategy);
 
     initHandlerMapping(mapping);
     return mapping;
+  }
+
+  /**
+   * Create the mapping for MVC router functions before applying the shared MVC configuration.
+   * Override this method to supply a custom {@link RouterFunctionMapping} subclass.
+   */
+  protected RouterFunctionMapping createRouterFunctionMapping() {
+    return new RouterFunctionMapping();
   }
 
   public void initHandlerMapping(@Nullable AbstractHandlerMapping mapping) {
