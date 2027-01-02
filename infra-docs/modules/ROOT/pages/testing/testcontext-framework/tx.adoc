@@ -27,7 +27,6 @@ Infra 管理的和应用程序管理的事务通常参与测试管理的事务�
 
 * JUnit 4 的 `@Test(timeout = ...)` 支持和 `TimeOut` 规则
 * JUnit Jupiter 的 `org.junit.jupiter.api.Assertions` 类中的 `assertTimeoutPreemptively(...)` 方法
-* TestNG 的 `@Test(timeOut = ...)` 支持
 ====
 
 [[testcontext-tx-enabling-transactions]]
@@ -62,12 +61,12 @@ Infra 管理的和应用程序管理的事务通常参与测试管理的事务�
 [TIP]
 ====
 方法级生命周期方法——例如，使用 JUnit Jupiter 的 `@BeforeEach` 或 `@AfterEach` 注解的方法——在测试管理的事务中运行。
-另一方面，套件级和类级生命周期方法——例如，使用 JUnit Jupiter 的 `@BeforeAll` 或 `@AfterAll` 注解的方法以及使用 TestNG 的 `@BeforeSuite`、`@AfterSuite`、`@BeforeClass` 或 `@AfterClass` 注解的方法——*不* 在测试管理的事务中运行。
+另一方面，套件级和类级生命周期方法——例如，使用 JUnit Jupiter 的 `@BeforeAll` 或 `@AfterAll` 注解的方法——*不* 在测试管理的事务中运行。
 
 如果您需要在事务中的套件级或类级生命周期方法中运行代码，您可能希望将相应的 `PlatformTransactionManager` 注入到您的测试类中，然后将其与 `TransactionTemplate` 一起用于编程式事务管理。
 ====
 
-请注意，xref:testing/testcontext-framework/support-classes.adoc#testcontext-support-classes-junit4[`AbstractTransactionalJUnit4InfraContextTests`] 和 xref:testing/testcontext-framework/support-classes.adoc#testcontext-support-classes-testng[`AbstractTransactionalTestNGInfraContextTests`] 已预先配置为在类级别提供事务支持。
+请注意，xref:testing/testcontext-framework/support-classes.adoc#testcontext-support-classes-junit4[`AbstractTransactionalJUnit4InfraContextTests`] 已预先配置为在类级别提供事务支持。
 
 以下示例演示了为基于 Hibernate 的 `UserRepository` 编写集成测试的常见场景：
 

@@ -63,9 +63,7 @@ import infra.test.context.ActiveProfiles;
  * semantics for multiple {@link #values}. The following test will be enabled
  * if a {@code ProfileValueSource} has been appropriately configured for the
  * {@code "test-groups"} profile with a value of either {@code unit-tests}
- * <em>or</em> {@code integration-tests}. This functionality is similar to
- * TestNG's support for test <em>groups</em> and JUnit's experimental support
- * for test <em>categories</em>.
+ * <em>or</em> {@code integration-tests}.
  *
  * <pre class="code">
  * &#064;IfProfileValue(name = &quot;test-groups&quot;, values = { &quot;unit-tests&quot;, &quot;integration-tests&quot; })

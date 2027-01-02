@@ -55,7 +55,7 @@ public interface MethodInvoker {
   /**
    * Invoke the supplied {@link Method} on the supplied {@code target}.
    * <p>When the {@link #DEFAULT_INVOKER} is used &mdash; for example, when
-   * the underlying testing framework is JUnit 4 or TestNG &mdash; the method
+   * the underlying testing framework is JUnit 4 &mdash; the method
    * must not declare any formal parameters. When the underlying testing
    * framework is JUnit Jupiter, parameters will be dynamically resolved via
    * registered {@link org.junit.jupiter.api.extension.ParameterResolver

@@ -177,10 +177,7 @@ class TestContextAotGeneratorTests extends AbstractAotTests {
     assertReflectionRegistered(runtimeHints, AotTestContextInitializersCodeGenerator.GENERATED_MAPPINGS_CLASS_NAME, INVOKE_PUBLIC_METHODS);
     assertReflectionRegistered(runtimeHints, AotTestAttributesCodeGenerator.GENERATED_ATTRIBUTES_CLASS_NAME, INVOKE_PUBLIC_METHODS);
 
-    Stream.of(
-            "org.opentest4j.TestAbortedException",
-            "org.testng.SkipException"
-    ).forEach(type -> assertReflectionRegistered(runtimeHints, type));
+    assertReflectionRegistered(runtimeHints, "org.opentest4j.TestAbortedException");
 
     Stream.of(
             DefaultCacheAwareContextLoaderDelegate.class,

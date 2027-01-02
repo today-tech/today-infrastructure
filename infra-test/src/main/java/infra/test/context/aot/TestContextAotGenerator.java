@@ -48,8 +48,6 @@ import infra.core.annotation.MergedAnnotation;
 import infra.core.annotation.MergedAnnotations;
 import infra.core.annotation.MergedAnnotations.SearchStrategy;
 import infra.javapoet.ClassName;
-import infra.util.Assert;
-import infra.util.InfraStrategies;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.test.context.BootstrapUtils;
@@ -59,6 +57,8 @@ import infra.test.context.MergedContextConfiguration;
 import infra.test.context.SmartContextLoader;
 import infra.test.context.TestContextAnnotationUtils;
 import infra.test.context.TestContextBootstrapper;
+import infra.util.Assert;
+import infra.util.InfraStrategies;
 import infra.util.LinkedMultiValueMap;
 import infra.util.MultiValueMap;
 import infra.util.StringUtils;
@@ -206,7 +206,7 @@ public class TestContextAotGenerator {
       MultiValueMap<ClassName, Class<?>> initializerClassMappings = processAheadOfTime(mergedConfigMappings);
       generateAotTestContextInitializerMappings(initializerClassMappings);
       generateAotTestAttributeMappings();
-      registerSkippedExceptionTypes();
+      registerSkippedExceptionType();
     }
     finally {
       resetAotFactories();
@@ -427,13 +427,11 @@ public class TestContextAotGenerator {
   }
 
   /**
-   * Register hints for skipped exception types loaded via reflection in
+   * Register a hint for the skipped exception type loaded via reflection in
    * {@link infra.test.context.TestContextManager}.
    */
-  private void registerSkippedExceptionTypes() {
-    Stream.of("org.opentest4j.TestAbortedException", "org.testng.SkipException")
-            .map(TypeReference::of)
-            .forEach(this.runtimeHints.reflection()::registerType);
+  private void registerSkippedExceptionType() {
+    this.runtimeHints.reflection().registerType(TypeReference.of("org.opentest4j.TestAbortedException"));
   }
 
   private static boolean getFailOnErrorFlag() {

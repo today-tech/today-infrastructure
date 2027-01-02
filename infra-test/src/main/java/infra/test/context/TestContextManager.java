@@ -25,12 +25,10 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.ClassUtils;
-import infra.util.CollectionUtils;
 import infra.util.ReflectionUtils;
 
 /**
@@ -95,14 +93,7 @@ public class TestContextManager {
 
   private static final Logger log = LoggerFactory.getLogger(TestContextManager.class);
 
-  private static final Set<Class<? extends Throwable>> skippedExceptionTypes = CollectionUtils.newLinkedHashSet(2);
-
-  static {
-    // JUnit Jupiter
-    registerSkippedExceptionType("org.opentest4j.TestAbortedException");
-    // TestNG
-    registerSkippedExceptionType("org.testng.SkipException");
-  }
+  private static final @Nullable Class<? extends Throwable> skippedExceptionType = loadSkippedExceptionType();
 
   private final TestContext testContext;
 
@@ -682,23 +673,17 @@ public class TestContextManager {
     return obj.getClass().getName();
   }
 
-  private static void registerSkippedExceptionType(String name) {
+  private static @Nullable Class<? extends Throwable> loadSkippedExceptionType() {
     try {
-      Class<? extends Throwable> exceptionType = ClassUtils.forName(name, TestContextManager.class.getClassLoader());
-      skippedExceptionTypes.add(exceptionType);
+      return ClassUtils.forName("org.opentest4j.TestAbortedException", TestContextManager.class.getClassLoader());
     }
     catch (ClassNotFoundException | LinkageError ex) {
-      // ignore
+      return null;
     }
   }
 
   private static boolean isSkippedException(Throwable ex) {
-    for (Class<? extends Throwable> skippedExceptionType : skippedExceptionTypes) {
-      if (skippedExceptionType.isInstance(ex)) {
-        return true;
-      }
-    }
-    return false;
+    return skippedExceptionType != null && skippedExceptionType.isInstance(ex);
   }
 
 }

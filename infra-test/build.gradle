@@ -30,7 +30,6 @@ dependencies {
   optional("org.junit.platform:junit-platform-launcher")  // for AOT processing
   optional("org.junit.jupiter:junit-jupiter-api")
   optional("org.junit.jupiter:junit-jupiter-params")
-  optional("org.testng:testng")
   optional("org.aspectj:aspectjweaver")
   optional("org.apache.groovy:groovy")
   optional("org.hamcrest:hamcrest")
@@ -111,7 +110,6 @@ dependencies {
   testImplementation 'org.eclipse:yasson'
   testImplementation("org.awaitility:awaitility")
   testImplementation("org.easymock:easymock")
-  testRuntimeOnly("org.junit.support:testng-engine")
   testRuntimeOnly("org.junit.platform:junit-platform-suite-engine")
   testRuntimeOnly("org.glassfish:jakarta.el")
   testRuntimeOnly("com.sun.xml.bind:jaxb-core")
@@ -130,7 +128,7 @@ configurations.optional {
 }
 
 test {
-  description = "Runs JUnit Jupiter and TestNG tests."
+  description = "Runs JUnit Jupiter tests."
   useJUnitPlatform {
     includeEngines "junit-jupiter"
     excludeTags "failing-test-case"

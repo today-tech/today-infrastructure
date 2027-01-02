@@ -33,7 +33,7 @@ import infra.web.view.ModelAndView;
  * with Infra Web MVC {@link infra.web.view.ModelAndView
  * ModelAndView} objects.
  *
- * <p>Intended for use with JUnit 4 and TestNG. All {@code assert*()} methods
+ * <p>All {@code assert*()} methods
  * throw {@link AssertionError AssertionErrors}.
  *
  * @author Sam Brannen

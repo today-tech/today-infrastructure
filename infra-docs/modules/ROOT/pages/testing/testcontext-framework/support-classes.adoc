@@ -9,7 +9,7 @@
 Infra TestContext 框架提供了与 JUnit 5 中引入的 JUnit Jupiter 测试框架的完全集成。
 通过使用 `@ExtendWith(InfraExtension.class)` 注解测试类，您可以实现基于标准 JUnit Jupiter 的单元测试和集成测试，同时获得 TestContext 框架的好处，例如支持加载应用程序上下文、测试实例的依赖注入、事务性测试方法执行等。
 
-此外，由于 JUnit Jupiter 中丰富的扩展 API，Infra 提供了以下功能，超越了 Infra 为 JUnit 4 和 TestNG 支持的功能集：
+借助 JUnit Jupiter 的扩展 API，Infra 还提供了以下 JUnit 4 集成中没有的功能：
 
 * 测试构造函数、测试方法和测试生命周期回调方法的依赖注入。
 有关更多详细信息，请参阅 xref:testing/testcontext-framework/support-classes.adoc#testcontext-junit-jupiter-di[使用 `InfraExtension` 的依赖注入]。

@@ -29,6 +29,7 @@
 
 ### Removed
 
+- `infra-test` 移除 TestNG 专用适配，`infra-dependencies` 不再管理 `org.testng:testng` 和 `org.junit.support:testng-engine` 的版本。
 - 移除 `DataBufferUtils.Matcher` 和两个 `DataBufferUtils.matcher(...)` 重载。使用 `DataBufferMatcher` 和 `DataBuffer.matcher(...)` 替代，已有调用方需重新编译。
 - 移除 `infra.test.web.client.MockMvcClientHttpRequestFactory`。请改用 `infra.test.web.mock.client.MockMvcClientHttpRequestFactory` 并重新编译。
 - 移除绕过传入路由的 `WebTestClient.bindToRouterFunction(...)` 及其 `MockServerSpec`、`RouterFunctionSpec`、`MockServerConfigurer`。请改用 `MockMvcWebTestClient.bindToRouterFunction(...)` 并重新编译。

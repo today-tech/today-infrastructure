@@ -7,7 +7,7 @@
 
 * 构建时检测当前项目中使用 TestContext 框架加载 `ApplicationContext` 的所有集成测试。
   - 对基于 JUnit Jupiter 与 JUnit 4 的测试类提供显式支持，同时对使用 Infra 核心测试注解的
-    TestNG 以及其他测试框架提供隐式支持——前提是这些测试通过已在当前项目注册的
+    其他测试框架提供隐式支持——前提是这些测试通过已在当前项目注册的
     JUnit Platform `TestEngine` 运行。
 * 构建时 AOT 处理：对当前项目中每个唯一的测试 `ApplicationContext`
   xref:core/aot.adoc#aot.refresh[进行 AOT 处理的刷新]。

@@ -124,8 +124,6 @@ class AotIntegrationTests extends AbstractAotTests {
   void endToEndTestsForEntireInfraTestModule() {
     // AOT BUILD-TIME: CLASSPATH SCANNING
     List<Class<?>> testClasses =
-            // FYI: you can limit execution to a particular set of test classes as follows.
-            // List.of(DirtiesContextTransactionalTestNGInfraContextTests.class, ...);
             createTestClassScanner()
                     .scan()
                     // FYI: you can limit execution to a particular package and its subpackages as follows.

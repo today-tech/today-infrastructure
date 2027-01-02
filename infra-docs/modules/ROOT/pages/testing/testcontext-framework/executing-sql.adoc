@@ -16,7 +16,6 @@ Infra 提供了以下选项，用于在集成测试方法中以编程方式执�
 * `infra.jdbc.datasource.init.ScriptUtils`
 * `infra.jdbc.datasource.init.ResourceDatabasePopulator`
 * `infra.test.context.junit4.AbstractTransactionalJUnit4InfraContextTests`
-* `infra.test.context.testng.AbstractTransactionalTestNGInfraContextTests`
 
 `ScriptUtils` 提供了一组用于处理 SQL 脚本的静态实用程序方法，主要供框架内部使用。
 但是，如果您需要完全控制 SQL 脚本的解析和运行方式，`ScriptUtils` 可能比后面描述的其他一些替代方案更适合您的需求。
