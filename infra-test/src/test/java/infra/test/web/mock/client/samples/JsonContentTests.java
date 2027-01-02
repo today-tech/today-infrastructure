@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2017 - 2027 the TODAY authors.
+
 package infra.test.web.mock.client.samples;
 
 import org.hamcrest.MatcherAssert;
@@ -22,9 +24,11 @@ import org.junit.jupiter.api.Test;
 import java.net.URI;
 import java.util.List;
 
+import infra.core.ParameterizedTypeReference;
 import infra.http.MediaType;
 import infra.http.ResponseEntity;
 import infra.test.json.JsonCompareMode;
+import infra.test.web.mock.client.MockMvcWebTestClient;
 import infra.test.web.mock.client.RestTestClient;
 import infra.web.annotation.GetMapping;
 import infra.web.annotation.PathVariable;
@@ -33,6 +37,7 @@ import infra.web.annotation.RequestBody;
 import infra.web.annotation.RequestMapping;
 import infra.web.annotation.RestController;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.hamcrest.Matchers.containsString;
 
@@ -115,6 +120,23 @@ class JsonContentTests {
   }
 
   @Test
+  void jsonPathWithTargetTypeAndNullValue() {
+    this.client.get().uri("/persons/anonymous").accept(MediaType.APPLICATION_JSON)
+            .exchange().expectStatus().isOk().expectBody()
+            .jsonPath("$.firstName").value(String.class, name -> assertThat(name).isNull())
+            .jsonPath("$.firstName").value(new ParameterizedTypeReference<String>() { }, name -> assertThat(name).isNull());
+  }
+
+  @Test
+  void webTestClientJsonPathWithTargetTypeAndNullValue() {
+    MockMvcWebTestClient.bindToController(new PersonController()).build()
+            .get().uri("/persons/anonymous").accept(MediaType.APPLICATION_JSON)
+            .exchange().expectStatus().isOk().expectBody()
+            .jsonPath("$.firstName").value(String.class, name -> assertThat(name).isNull())
+            .jsonPath("$.firstName").value(new ParameterizedTypeReference<String>() { }, name -> assertThat(name).isNull());
+  }
+
+  @Test
   void postJsonContent() {
     this.client.post().uri("/persons")
             .contentType(MediaType.APPLICATION_JSON)
@@ -133,6 +155,11 @@ class JsonContentTests {
     @GetMapping
     List<Person> getPersons() {
       return List.of(new Person("Jane", "Williams"), new Person("Jason", "Johnson"), new Person("John", "Smith"));
+    }
+
+    @GetMapping("/anonymous")
+    Person getAnonymousPerson() {
+      return new Person();
     }
 
     @GetMapping("/{firstName}/{lastName}")
