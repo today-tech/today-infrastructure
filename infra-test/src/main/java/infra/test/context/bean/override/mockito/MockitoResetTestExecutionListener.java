@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.test.context.bean.override.mockito;
 
@@ -96,14 +96,14 @@ public class MockitoResetTestExecutionListener extends AbstractTestExecutionList
 
   @Override
   public void beforeTestMethod(TestContext testContext) {
-    if (isEnabled() && testContext.hasApplicationContext()) {
+    if (testContext.hasApplicationContext() && isEnabled()) {
       resetMocks(testContext.getApplicationContext(), MockReset.BEFORE);
     }
   }
 
   @Override
   public void afterTestMethod(TestContext testContext) {
-    if (isEnabled() && testContext.hasApplicationContext()) {
+    if (testContext.hasApplicationContext() && isEnabled()) {
       resetMocks(testContext.getApplicationContext(), MockReset.AFTER);
     }
   }
@@ -161,12 +161,16 @@ public class MockitoResetTestExecutionListener extends AbstractTestExecutionList
 
   /**
    * Determine if this listener is enabled in the current environment.
+   * <p>This listener is enabled if Mockito is present and usable and a
+   * {@link MockReset} strategy has been applied in the current JVM. Mockito is
+   * not initialized until such a strategy has been applied.
    *
    * @see #MOCKITO_PRESENT
    * @see #mockitoInitialized
+   * @see MockReset#hasBeenApplied()
    */
   private static boolean isEnabled() {
-    if (!MOCKITO_PRESENT) {
+    if (!MOCKITO_PRESENT || !MockReset.hasBeenApplied()) {
       return false;
     }
     Boolean enabled = mockitoInitialized;

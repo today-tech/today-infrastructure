@@ -23,6 +23,7 @@
 
 ### Changed
 
+- 在首次应用 `BEFORE` 或 `AFTER` 重置策略前，测试监听器不会为重置模拟对象而初始化 Mockito。
 - 1.0 开发线的 Maven groupId 改为 `cn.infra-tech`，应用 Gradle 插件 ID 改为 `cn.infra-tech.application`，Java 包名仍为 `infra.*`。
 - 响应式 `MockServerHttpRequest` 的 `sslInfo(...)` 现在返回构建器，支持链式调用。已编译的调用方需重新编译。
 
