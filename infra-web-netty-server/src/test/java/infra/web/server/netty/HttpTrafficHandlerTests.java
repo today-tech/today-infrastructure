@@ -17,6 +17,7 @@
 package infra.web.server.netty;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.io.IOException;
 
@@ -118,15 +119,18 @@ class HttpTrafficHandlerTests {
   }
 
   @Test
+  @Timeout(5)
   void streamResetDetachesTheRequestAndFailsItsBodyReader() throws IOException {
     var channel = new EmbeddedStreamChannel(newTrafficHandler((context, command) -> { }));
     try {
       channel.writeInbound(new DefaultHttp2HeadersFrame(new DefaultHttp2Headers().method("POST").path("/")));
-      try (var body = NettyServerHttpExchange.lookup(channel).getInputStream()) {
+      var exchange = NettyServerHttpExchange.lookup(channel);
+      try (var body = exchange.getInputStream()) {
         channel.writeInbound(new DefaultHttp2ResetFrame(Http2Error.CANCEL));
 
         assertThat(NettyServerHttpExchange.lookup(channel)).isNull();
-        assertThatIOException().isThrownBy(body::read).withMessage("HTTP/2 stream reset: 8");
+        assertThat(exchange.getTransportFailure()).isInstanceOf(IOException.class).hasMessage("HTTP/2 stream reset: 8");
+        assertThatIOException().isThrownBy(body::read).isSameAs(exchange.getTransportFailure());
       }
     }
     finally {

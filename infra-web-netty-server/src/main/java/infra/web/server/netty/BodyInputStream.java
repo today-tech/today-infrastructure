@@ -49,8 +49,7 @@ class BodyInputStream extends InputStream {
 
   private static final int READING = 1 << 0;
   private static final int CLOSED = 1 << 1;
-  private static final int CANCELLED = 1 << 2;
-  private static final int DONE = 1 << 3;
+  private static final int DONE = 1 << 2;
 
   private final SingleThreadAwaiter awaiter = new SingleThreadAwaiter();
 
@@ -79,7 +78,7 @@ class BodyInputStream extends InputStream {
 
   public void onDataReceived(ByteBuf buffer) {
     int state = getState();
-    if ((state & DONE) != 0 || (state & CANCELLED) != 0) {
+    if ((state & (DONE | CLOSED)) != 0) {
       discard(buffer);
       return;
     }
@@ -158,44 +157,28 @@ class BodyInputStream extends InputStream {
 
   @Override
   public int read() throws IOException {
-    if (!trySetState(READING, READING)) {
-      if ((getState() & CLOSED) != 0) {
-        return -1;
-      }
-      throw new IOException("Concurrent access is not allowed");
+    if (!beginRead()) {
+      return -1;
     }
 
     try {
       ByteBuf next = getNextOrAwait();
-
       if (next == null) {
-        int state = getState();
-        if ((state & DONE) != 0) {
+        if ((getState() & DONE) != 0) {
           updateState(CLOSED, 0);
-          cleanAndFinalize();
-          if (this.error == null) {
-            return -1;
-          }
-          else {
+          if (this.error != null) {
             throw this.error;
           }
         }
-        else if ((state & CLOSED) != 0) {
-          cleanAndFinalize();
-          return -1;
-        }
-        else {
-          return -1;
-        }
+        return -1;
       }
-
       return next.readByte() & 0xFF;
     }
     catch (Throwable ex) {
       throw readFailed(ex);
     }
     finally {
-      updateState(0, READING);
+      finishRead();
     }
   }
 
@@ -206,41 +189,25 @@ class BodyInputStream extends InputStream {
       return 0;
     }
 
-    if (!trySetState(READING, READING)) {
-      if ((getState() & CLOSED) != 0) {
-        return -1;
-      }
-      throw new IOException("Concurrent access is not allowed");
+    if (!beginRead()) {
+      return -1;
     }
 
     try {
       for (int j = 0; j < len; ) {
         ByteBuf next = getNextOrAwait();
-
         if (next == null) {
           int state = getState();
           if ((state & DONE) != 0) {
-            cleanAndFinalize();
             if (this.error == null) {
               updateState(CLOSED, 0);
-              return j == 0 ? -1 : j;
             }
-            else {
-              if (j == 0) {
-                updateState(CLOSED, 0);
-                throw this.error;
-              }
-              return j;
+            else if (j == 0) {
+              throw this.error;
             }
+            return j == 0 ? -1 : j;
           }
-          else if ((state & CLOSED) != 0) {
-            cancel();
-            cleanAndFinalize();
-            return -1;
-          }
-          else {
-            return j;
-          }
+          return (state & CLOSED) != 0 ? -1 : j;
         }
         int initialReadPosition = next.readerIndex();
         next.readBytes(b, off + j, Math.min(len - j, next.readableBytes()));
@@ -253,21 +220,43 @@ class BodyInputStream extends InputStream {
       throw readFailed(ex);
     }
     finally {
-      updateState(0, READING);
+      finishRead();
     }
   }
 
   private IOException readFailed(Throwable ex) {
     updateState(CLOSED, 0);
-    cancel();
-    cleanAndFinalize();
     if (ex instanceof IOException e) {
       return e;
     }
     return new IOException("Read failed", ex);
   }
 
+  private boolean beginRead() throws IOException {
+    if (trySetState(READING, READING | CLOSED)) {
+      return true;
+    }
+    int state = getState();
+    if ((state & CLOSED) != 0) {
+      if ((state & DONE) != 0 && error != null) {
+        throw error;
+      }
+      return false;
+    }
+    throw new IOException("Concurrent access is not allowed");
+  }
+
+  private void finishRead() {
+    int previous = (int) STATE.getAndBitwiseAnd(this, ~READING);
+    if ((previous & CLOSED) != 0) {
+      cleanAndFinalize();
+    }
+  }
+
   private @Nullable ByteBuf getNextOrAwait() throws IOException {
+    if ((getState() & CLOSED) != 0) {
+      return null;
+    }
     if (this.available == null || this.available.readableBytes() == 0) {
       discard(this.available);
       this.available = null;
@@ -275,7 +264,7 @@ class BodyInputStream extends InputStream {
       int actualWorkAmount = (int) WORK_AMOUNT.getAcquire(this);
       for (; ; ) {
         int state = getState();
-        if ((state & CLOSED) != 0 || (state & CANCELLED) != 0) {
+        if ((state & CLOSED) != 0) {
           return null;
         }
 
@@ -320,23 +309,27 @@ class BodyInputStream extends InputStream {
 
   @Override
   public void close() {
-    if (!trySetState(CLOSED, CLOSED)) {
-      return;
-    }
-
-    if ((getState() & READING) != 0) {
-      if (addWork() == 0) {
-        resume();
-      }
-      return;
-    }
-
-    cancel();
-    cleanAndFinalize();
+    close(CLOSED);
   }
 
-  private void cancel() {
-    updateState(CANCELLED, 0);
+  void abort(IOException failure) {
+    this.error = failure;
+    close(CLOSED | DONE);
+  }
+
+  private void close(int terminalState) {
+    int previous = (int) STATE.getAndBitwiseOr(this, terminalState);
+    if ((previous & CLOSED) != 0) {
+      return;
+    }
+
+    if ((previous & READING) != 0) {
+      // The reader releases the buffers when it exits.
+      resume();
+    }
+    else {
+      cleanAndFinalize();
+    }
   }
 
   /**

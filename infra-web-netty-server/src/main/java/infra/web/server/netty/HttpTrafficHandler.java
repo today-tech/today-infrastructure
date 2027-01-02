@@ -16,12 +16,15 @@
 
 package infra.web.server.netty;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 
 import infra.context.ApplicationContext;
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.Assert;
+import infra.util.ExceptionUtils;
 import infra.util.Feature;
 import infra.web.DispatcherHandler;
 import infra.web.HttpStatusProvider;
@@ -134,13 +137,29 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
       }
     }
     else if (frame instanceof Http2ResetFrame resetFrame) {
-      NettyServerHttpExchange exchange = NettyServerHttpExchange.getAndRemove(ctx);
-      if (exchange != null) {
-        exchange.onError(new IOException("HTTP/2 stream reset: " + resetFrame.errorCode()));
-      }
+      handleHttp2Reset(ctx, resetFrame);
     }
     else {
       ctx.fireChannelRead(frame);
+    }
+  }
+
+  @Override
+  public void userEventTriggered(ChannelHandlerContext ctx, Object evt) {
+    // Http2MultiplexHandler delivers RST_STREAM as a child-channel event,
+    // independently of the stream's read demand.
+    if (evt instanceof Http2ResetFrame resetFrame && ctx.channel() instanceof Http2StreamChannel) {
+      handleHttp2Reset(ctx, resetFrame);
+    }
+    else {
+      ctx.fireUserEventTriggered(evt);
+    }
+  }
+
+  private static void handleHttp2Reset(ChannelHandlerContext ctx, Http2ResetFrame frame) {
+    NettyServerHttpExchange exchange = NettyServerHttpExchange.getAndRemove(ctx);
+    if (exchange != null) {
+      exchange.onError(new IOException("HTTP/2 stream reset: " + frame.errorCode()));
     }
   }
 
@@ -185,55 +204,58 @@ public class HttpTrafficHandler extends ChannelInboundHandlerAdapter {
   }
 
   final void handleException(Channel channel, Throwable cause) {
-    NettyServerHttpExchange context = NettyServerHttpExchange.lookup(channel);
-    if (context != null && context.isCommitted()) {
-      handleCommittedException(channel, cause);
-      return;
-    }
-
-    var statusCode = HttpStatusProvider.getStatusCode(cause);
-    HttpResponseStatus status = HttpResponseStatus.valueOf(statusCode.first.value());
-    if (channel instanceof Http2StreamChannel) {
-      Http2Headers headers = new DefaultHttp2Headers()
-              .status(status.codeAsText())
-              .setInt(HttpHeaderNames.CONTENT_LENGTH, 0);
-      channel.writeAndFlush(new DefaultHttp2HeadersFrame(headers, true))
-              .addListener(ChannelFutureListener.CLOSE);
-    }
-    else {
-      var response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, status, Unpooled.EMPTY_BUFFER);
-      response.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
-      channel.writeAndFlush(response)
-              .addListener(ChannelFutureListener.CLOSE);
-    }
+    handleException(NettyServerHttpExchange.lookup(channel), channel, cause);
   }
 
-  /**
-   * Handle a failure after the response has been committed. The response head
-   * can no longer be replaced, so the connection or HTTP/2 stream is closed to
-   * signal an incomplete response.
-   */
-  static void handleCommittedException(Channel channel, Throwable cause) {
+  final void handleException(@Nullable NettyServerHttpExchange exchange, Channel channel, Throwable cause) {
+    if (exchange != null) {
+      if (!exchange.terminateTransport(cause)) {
+        return;
+      }
+      if (exchange.hasStartedResponse()) {
+        channel.close();
+        return;
+      }
+    }
     if (!channel.isActive()) {
       return;
     }
-    log.error("Failed to complete response", cause);
-    channel.close();
-  }
 
-  //
+    try {
+      var statusCode = HttpStatusProvider.getStatusCode(cause);
+      HttpResponseStatus status = HttpResponseStatus.valueOf(statusCode.first.value());
+      Object response;
+      if (channel instanceof Http2StreamChannel) {
+        Http2Headers headers = new DefaultHttp2Headers()
+                .status(status.codeAsText())
+                .setInt(HttpHeaderNames.CONTENT_LENGTH, 0);
+        response = new DefaultHttp2HeadersFrame(headers, true);
+      }
+      else {
+        var fullResponse = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, status, Unpooled.EMPTY_BUFFER);
+        fullResponse.headers().set(HttpHeaderNames.CONTENT_LENGTH, 0);
+        response = fullResponse;
+      }
+      channel.writeAndFlush(response)
+              .addListener(ChannelFutureListener.CLOSE);
+    }
+    catch (Throwable ex) {
+      log.debug("Failed to write error response", ExceptionUtils.aggregate(cause, ex));
+      channel.close();
+    }
+  }
 
   @Override
   public void channelInactive(ChannelHandlerContext ctx) {
-    if (webSocketPresent) {
-      Ws.channelInactive(ctx);
+    try {
+      NettyServerHttpExchange.onChannelInactive(ctx.channel());
+      if (webSocketPresent) {
+        Ws.channelInactive(ctx);
+      }
     }
-
-    NettyServerHttpExchange context = NettyServerHttpExchange.getAndRemove(ctx);
-    if (context != null) {
-      context.onChannelInactive();
+    finally {
+      ctx.fireChannelInactive();
     }
-    ctx.fireChannelInactive();
   }
 
   private static final class Ws {

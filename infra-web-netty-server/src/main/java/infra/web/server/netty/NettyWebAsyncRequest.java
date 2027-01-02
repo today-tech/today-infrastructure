@@ -18,19 +18,21 @@ package infra.web.server.netty;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import infra.logging.Logger;
 import infra.logging.LoggerFactory;
 import infra.util.Assert;
 import infra.web.async.WebAsyncRequest;
-import io.netty.channel.Channel;
 import io.netty.util.concurrent.ScheduledFuture;
+
+import static infra.util.ExceptionUtils.aggregate;
 
 /**
  * Manages asynchronous request processing for a {@link NettyServerHttpExchange}.
- * Timeout callbacks run on the request channel's event loop, while concurrent
- * results are handed back to the request context to resume processing.
+ * Timeout signals originate on the request channel's event loop. Both timeouts
+ * and concurrent results go through the exchange to resume processing.
  *
  * @author <a href="https://github.com/TAKETODAY">Harry Yang</a>
  * @since 1.0
@@ -41,15 +43,12 @@ public class NettyWebAsyncRequest extends WebAsyncRequest {
 
   private final NettyServerHttpExchange request;
 
-  private final Channel channel;
-
   private volatile boolean asyncStarted;
 
   private @Nullable ScheduledFuture<?> timeoutFuture;
 
   NettyWebAsyncRequest(NettyServerHttpExchange request) {
     this.request = request;
-    this.channel = request.channel;
   }
 
   /**
@@ -61,19 +60,26 @@ public class NettyWebAsyncRequest extends WebAsyncRequest {
   @Override
   public synchronized void startAsync() {
     Assert.state(!isAsyncComplete(), "Async processing has already completed");
-    if (timeout != null && !timeout.isZero()) {
-      timeoutFuture = channel.eventLoop().schedule(this::checkTimeout, timeout.toMillis(), TimeUnit.MILLISECONDS);
-    }
-
     this.asyncStarted = true;
+    try {
+      if (timeout != null && !timeout.isZero()) {
+        timeoutFuture = request.channel.eventLoop().schedule(this::checkTimeout, timeout.toMillis(), TimeUnit.MILLISECONDS);
+      }
+      request.trackAsyncRequest();
+    }
+    catch (RuntimeException ex) {
+      this.asyncStarted = false;
+      throw ex;
+    }
   }
 
-  synchronized void checkTimeout() {
-    if (!isAsyncComplete()) {
-      // timeout
-      log.debug("Async timeout, dispatch timeout events");
-      dispatchEvent(timeoutHandlers);
-    }
+  void checkTimeout() {
+    request.dispatch(() -> {
+      if (isAsyncStarted()) {
+        log.debug("Async timeout, dispatch timeout events");
+        dispatchEvent(timeoutHandlers);
+      }
+    }, true);
   }
 
   @Override
@@ -90,24 +96,94 @@ public class NettyWebAsyncRequest extends WebAsyncRequest {
    * @param concurrentResult the result of concurrent processing, possibly {@code null}
    */
   @Override
-  public synchronized void dispatch(@Nullable Object concurrentResult) {
-    this.asyncStarted = false;
-    if (asyncCompleted.compareAndSet(false, true)) {
-      if (timeoutFuture != null) {
-        timeoutFuture.cancel(true);
-      }
-      try {
+  public void dispatch(@Nullable Object concurrentResult) {
+    if (!isAsyncComplete()) {
+      request.dispatch(() -> dispatchResult(concurrentResult), false);
+    }
+  }
+
+  private void dispatchResult(@Nullable Object concurrentResult) {
+    if (!stopAsync()) {
+      return;
+    }
+    try {
+      if (request.getTransportFailure() == null) {
         request.dispatchConcurrentResult(concurrentResult);
       }
-      catch (Throwable e) {
-        // last exception handling
-        for (var exceptionHandler : exceptionHandlers) {
-          exceptionHandler.accept(e);
-        }
-        request.httpTrafficHandler.handleException(channel, e);
+    }
+    catch (Throwable ex) {
+      Throwable transportFailure = request.getTransportFailure();
+      if (transportFailure == null) {
+        request.httpTrafficHandler.handleException(request, request.channel, ex);
       }
-      finally {
-        dispatchEvent(completionHandlers);
+      else {
+        aggregate(transportFailure, ex);
+      }
+    }
+    finally {
+      finish(request.getTransportFailure());
+    }
+  }
+
+  boolean abort(Throwable failure) {
+    if (!stopAsync()) {
+      return false;
+    }
+    finish(failure);
+    return true;
+  }
+
+  @Override
+  public void handleDisconnectedClient(Throwable failure) {
+    request.abortResponse(failure);
+  }
+
+  private synchronized boolean stopAsync() {
+    if (!asyncCompleted.compareAndSet(false, true)) {
+      return false;
+    }
+    this.asyncStarted = false;
+    if (timeoutFuture != null) {
+      timeoutFuture.cancel(false);
+      timeoutFuture = null;
+    }
+    return true;
+  }
+
+  private void finish(@Nullable Throwable failure) {
+    try {
+      if (failure != null) {
+        for (var handler : List.copyOf(exceptionHandlers)) {
+          try {
+            handler.accept(failure);
+          }
+          catch (Throwable ex) {
+            failure = aggregate(failure, ex);
+          }
+        }
+        request.finishAbortedRequest(failure);
+      }
+    }
+    finally {
+      notifyCompletion(failure);
+      timeoutHandlers.clear();
+      exceptionHandlers.clear();
+      completionHandlers.clear();
+    }
+  }
+
+  private void notifyCompletion(@Nullable Throwable failure) {
+    for (Runnable handler : List.copyOf(completionHandlers)) {
+      try {
+        handler.run();
+      }
+      catch (Throwable ex) {
+        if (failure == null) {
+          log.warn("Async completion callback failed", ex);
+        }
+        else if (failure != ex) {
+          failure = aggregate(failure, ex);
+        }
       }
     }
   }

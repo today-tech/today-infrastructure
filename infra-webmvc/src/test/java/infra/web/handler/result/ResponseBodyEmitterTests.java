@@ -98,6 +98,9 @@ class ResponseBodyEmitterTests {
     verifyNoMoreInteractions(this.handler);
 
     this.emitter.initialize(this.handler);
+    verify(this.handler).onTimeout(any());
+    verify(this.handler).onError(any());
+    verify(this.handler).onCompletion(any());
     verify(this.handler).send(anyCollection());
     verify(this.handler).complete();
     verifyNoMoreInteractions(this.handler);
@@ -111,6 +114,9 @@ class ResponseBodyEmitterTests {
     verifyNoMoreInteractions(this.handler);
 
     this.emitter.initialize(this.handler);
+    verify(this.handler).onTimeout(any());
+    verify(this.handler).onError(any());
+    verify(this.handler).onCompletion(any());
     verify(this.handler).send(anyCollection());
     verify(this.handler).complete();
     verifyNoMoreInteractions(this.handler);
@@ -125,6 +131,9 @@ class ResponseBodyEmitterTests {
     verifyNoMoreInteractions(this.handler);
 
     this.emitter.initialize(this.handler);
+    verify(this.handler).onTimeout(any());
+    verify(this.handler).onError(any());
+    verify(this.handler).onCompletion(any());
     verify(this.handler).send(anyCollection());
     verify(this.handler).completeWithError(ex);
     verifyNoMoreInteractions(this.handler);

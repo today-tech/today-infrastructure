@@ -41,9 +41,9 @@ public class RequestHandledEventPublisher implements RequestCompletedListener {
   }
 
   @Override
-  public void requestCompleted(ServerHttpExchange request, @Nullable Throwable notHandled) {
+  public void requestCompleted(ServerHttpExchange exchange, @Nullable Throwable notHandled) {
     // Whether we succeeded, publish an event.
-    var event = createRequestHandledEvent(request, notHandled);
+    var event = createRequestHandledEvent(exchange, notHandled);
     eventPublisher.publishEvent(event);
   }
 

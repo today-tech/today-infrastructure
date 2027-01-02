@@ -34,6 +34,7 @@ import infra.web.multipart.MultipartRequest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.BDDMockito.willThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -194,11 +195,14 @@ class DispatcherHandlerErrorTests {
   @Test
   void completionErrorIsSuppressedOntoOriginalFailure() {
     var failure = new IllegalStateException("dispatch");
+    var multipartError = new IllegalStateException("multipart cleanup");
     var cleanupError = new AssertionError("cleanup");
     try (var application = new AnnotationConfigApplicationContext()) {
       application.refresh();
       var dispatcher = new DispatcherHandler(application);
-      var request = new MockServerHttpExchange() {
+      MultipartRequest multipart = mock();
+      willThrow(multipartError).given(multipart).cleanup();
+      var request = new TrackingExchangeServer(multipart) {
         @Override
         public boolean isCommitted() {
           return true;
@@ -213,9 +217,10 @@ class DispatcherHandlerErrorTests {
       request.registerCallback(ServerHttpExchange.Lifecycle.COMPLETED, "test", callbacks::incrementAndGet);
 
       assertThat(catchThrowable(() -> dispatcher.completeRequest(request, failure)))
-              .isSameAs(failure).hasSuppressedException(cleanupError);
+              .isSameAs(failure).hasSuppressedException(multipartError).hasSuppressedException(cleanupError);
       assertThat(request.isRequestCompleted()).isTrue();
       assertThat(callbacks).hasValue(1);
+      verify(multipart).cleanup();
     }
   }
 

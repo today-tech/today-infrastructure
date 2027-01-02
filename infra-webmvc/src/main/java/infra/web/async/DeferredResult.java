@@ -342,7 +342,10 @@ public class DeferredResult<T> implements FutureListener<Future<T>> {
 
       @Override
       public <S> void afterCompletion(ServerHttpExchange request, DeferredResult<S> deferredResult) {
-        expired = true;
+        synchronized(DeferredResult.this) {
+          expired = true;
+          resultHandler = null;
+        }
         if (completionCallback != null) {
           completionCallback.run();
         }

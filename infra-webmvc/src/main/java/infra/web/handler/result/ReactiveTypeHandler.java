@@ -48,6 +48,7 @@ import infra.web.HandlerMatchingMetadata;
 import infra.web.HttpMediaTypeNotAcceptableException;
 import infra.web.ServerHttpExchange;
 import infra.web.accept.ContentNegotiationManager;
+import infra.web.async.AsyncSubscription;
 import infra.web.async.DeferredResult;
 
 /**
@@ -216,7 +217,7 @@ final class ReactiveTypeHandler {
 
     private final AtomicLong executing = new AtomicLong();
 
-    private @Nullable Subscription subscription;
+    private final AsyncSubscription subscription = new AsyncSubscription();
 
     private @Nullable Throwable error;
 
@@ -227,6 +228,12 @@ final class ReactiveTypeHandler {
     protected AbstractEmitterSubscriber(ResponseBodyEmitter emitter, TaskExecutor executor) {
       this.emitter = emitter;
       this.taskExecutor = executor;
+      emitter.onTimeout(() -> {
+        terminate();
+        emitter.complete();
+      });
+      emitter.onError(failure -> terminate());
+      emitter.onCompletion(this::terminate);
     }
 
     public void connect(ReactiveAdapter adapter, Object returnValue) {
@@ -236,35 +243,32 @@ final class ReactiveTypeHandler {
 
     @Override
     public final void onSubscribe(Subscription subscription) {
-      this.subscription = subscription;
-      emitter.onTimeout(() -> {
-        if (log.isTraceEnabled()) {
-          log.trace("Connection timeout for {}", emitter);
-        }
-        terminate();
-        emitter.complete();
-      });
-      emitter.onError(emitter::completeWithError);
-      subscription.request(1);
+      this.subscription.start(subscription, 1);
     }
 
     @Override
     public final void onNext(Object element) {
-      elementRef.lazySet(element);
-      trySchedule();
+      if (!done) {
+        elementRef.set(element);
+        trySchedule();
+      }
     }
 
     @Override
     public final void onError(Throwable ex) {
-      this.error = ex;
-      this.terminated = true;
-      trySchedule();
+      if (subscription.complete()) {
+        this.error = ex;
+        this.terminated = true;
+        trySchedule();
+      }
     }
 
     @Override
     public final void onComplete() {
-      this.terminated = true;
-      trySchedule();
+      if (subscription.complete()) {
+        this.terminated = true;
+        trySchedule();
+      }
     }
 
     private void trySchedule() {
@@ -298,10 +302,8 @@ final class ReactiveTypeHandler {
       // Check terminal signal before processing element..
       boolean isTerminated = this.terminated;
 
-      Object element = elementRef.get();
+      Object element = elementRef.getAndSet(null);
       if (element != null) {
-        elementRef.lazySet(null);
-        Assert.state(subscription != null, "No subscription");
         try {
           send(element);
           subscription.request(1);
@@ -365,9 +367,8 @@ final class ReactiveTypeHandler {
 
     private void terminate() {
       this.done = true;
-      if (this.subscription != null) {
-        this.subscription.cancel();
-      }
+      this.elementRef.set(null);
+      this.subscription.cancel();
     }
   }
 
@@ -442,6 +443,8 @@ final class ReactiveTypeHandler {
 
   private static class DeferredResultSubscriber implements Subscriber<Object> {
 
+    private final AsyncSubscription subscription = new AsyncSubscription();
+
     private final DeferredResult<Object> result;
 
     private final boolean multiValueSource;
@@ -452,6 +455,9 @@ final class ReactiveTypeHandler {
       this.result = result;
       this.multiValueSource = adapter.isMultiValue();
       this.values = new CollectedValuesList(elementType);
+      result.onTimeout(subscription::cancel);
+      result.onError(failure -> subscription.cancel());
+      result.onCompletion(subscription::cancel);
     }
 
     public void connect(ReactiveAdapter adapter, Object returnValue) {
@@ -461,22 +467,28 @@ final class ReactiveTypeHandler {
 
     @Override
     public void onSubscribe(Subscription subscription) {
-      this.result.onTimeout(subscription::cancel);
-      subscription.request(Long.MAX_VALUE);
+      this.subscription.start(subscription, Long.MAX_VALUE);
     }
 
     @Override
     public void onNext(Object element) {
-      this.values.add(element);
+      if (!subscription.isStopped()) {
+        this.values.add(element);
+      }
     }
 
     @Override
     public void onError(Throwable ex) {
-      this.result.setErrorResult(ex);
+      if (subscription.complete()) {
+        this.result.setErrorResult(ex);
+      }
     }
 
     @Override
     public void onComplete() {
+      if (!subscription.complete()) {
+        return;
+      }
       if (this.values.size() > 1 || this.multiValueSource) {
         this.result.setResult(this.values);
       }

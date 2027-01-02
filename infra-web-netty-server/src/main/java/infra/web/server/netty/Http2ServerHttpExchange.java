@@ -23,7 +23,6 @@ import java.util.List;
 import java.util.Locale;
 
 import infra.context.ApplicationContext;
-import infra.context.annotation.DependsOn;
 import infra.http.HttpHeaders;
 import infra.http.support.NettyHeaders;
 import infra.web.DispatcherHandler;
@@ -206,8 +205,7 @@ final class Http2ServerHttpExchange extends NettyServerHttpExchange implements R
     try {
       HttpHeaders trailers = evaluateTrailerFields();
       if (trailers == null) {
-        channel.writeAndFlush(new DefaultHttp2DataFrame(Unpooled.EMPTY_BUFFER, true))
-                .addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+        writeAndFlush(new DefaultHttp2DataFrame(Unpooled.EMPTY_BUFFER, true));
         return;
       }
 
@@ -218,8 +216,7 @@ final class Http2ServerHttpExchange extends NettyServerHttpExchange implements R
         }
       }
       // trailer HEADERS carry no pseudo headers and end the stream
-      channel.writeAndFlush(new DefaultHttp2HeadersFrame(http2Trailers, true))
-              .addListener(ChannelFutureListener.CLOSE_ON_FAILURE);
+      writeAndFlush(new DefaultHttp2HeadersFrame(http2Trailers, true));
     }
     catch (Throwable failure) {
       abortResponse(failure);

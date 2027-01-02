@@ -27,7 +27,6 @@ import infra.http.support.Netty4HttpHeaders;
 import infra.web.DispatcherHandler;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
-import io.netty.channel.ChannelFutureListener;
 import io.netty.handler.codec.CharSequenceValueConverter;
 import io.netty.handler.codec.DefaultHeaders;
 import io.netty.handler.codec.DefaultHeadersImpl;
@@ -161,10 +160,7 @@ final class Http1ServerHttpExchange extends NettyServerHttpExchange implements R
         }
       }
 
-      channel.writeAndFlush(lastContent)
-              .addListener(HttpUtil.isKeepAlive(request)
-                      ? ChannelFutureListener.CLOSE_ON_FAILURE
-                      : ChannelFutureListener.CLOSE);
+      writeAndFlush(lastContent, !HttpUtil.isKeepAlive(request));
     }
     catch (Throwable failure) {
       abortResponse(failure);
