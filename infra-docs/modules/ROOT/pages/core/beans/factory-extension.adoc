@@ -354,7 +354,7 @@ beanName.property=value
 
 [literal,subs="verbatim,quotes"]
 ----
-dataSource.driverClassName=com.mysql.jdbc.Driver
+dataSource.driverClassName=com.mysql.cj.jdbc.Driver
 dataSource.url=jdbc:mysql:mydb
 ----
 

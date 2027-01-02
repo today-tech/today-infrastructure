@@ -25,8 +25,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Map;
 
+import infra.context.ApplicationContextException;
 import infra.util.Assert;
 import infra.web.ServerHttpExchange;
+import infra.web.resource.ResourceHandlerUtils;
 import infra.web.view.AbstractUrlBasedView;
 
 /**
@@ -74,8 +76,9 @@ public abstract class AbstractPdfStamperView extends AbstractUrlBasedView {
 
   /**
    * Read the raw PDF resource into an iText PdfReader.
-   * <p>The default implementation resolve the specified "url" property
-   * as ApplicationContext resource.
+   * <p>The default implementation resolves the specified "url" property
+   * as an ApplicationContext resource, after rejecting locations that are
+   * URLs or that contain invalid path sequences.
    *
    * @return the PdfReader instance
    * @throws IOException if resource access failed
@@ -84,7 +87,11 @@ public abstract class AbstractPdfStamperView extends AbstractUrlBasedView {
   protected PdfReader readPdfResource() throws IOException {
     String url = getUrl();
     Assert.state(url != null, "'url' not set");
-    return new PdfReader(applicationContext().getResource(url).getInputStream());
+    String location = ResourceHandlerUtils.normalizeInputPath(url);
+    if (ResourceHandlerUtils.shouldIgnoreInputPath(location)) {
+      throw new ApplicationContextException("Invalid PDF resource location '" + url + "'");
+    }
+    return new PdfReader(applicationContext().getResource(location).getInputStream());
   }
 
   /**

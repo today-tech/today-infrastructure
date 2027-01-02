@@ -15,7 +15,7 @@ Infra xref:core/validation/convert.adoc#core-convert-ConversionService-API[转�
 ----
 <bean id="myDataSource" class="org.apache.commons.dbcp.BasicDataSource" destroy-method="close">
   <!-- 导致 setDriverClassName(String) 调用 -->
-  <property name="driverClassName" value="com.mysql.jdbc.Driver"/>
+  <property name="driverClassName" value="com.mysql.cj.jdbc.Driver"/>
   <property name="url" value="jdbc:mysql://localhost:3306/mydb"/>
   <property name="username" value="root"/>
   <property name="password" value="misterkaoli"/>
@@ -34,7 +34,7 @@ Infra xref:core/validation/convert.adoc#core-convert-ConversionService-API[转�
 
   <bean id="myDataSource" class="org.apache.commons.dbcp.BasicDataSource"
     destroy-method="close"
-    p:driverClassName="com.mysql.jdbc.Driver"
+    p:driverClassName="com.mysql.cj.jdbc.Driver"
     p:url="jdbc:mysql://localhost:3306/mydb"
     p:username="root"
     p:password="misterkaoli"/>
@@ -55,7 +55,7 @@ Infra xref:core/validation/convert.adoc#core-convert-ConversionService-API[转�
   <!-- 类型为 java.util.Properties -->
   <property name="properties">
     <value>
-      jdbc.driver.className=com.mysql.jdbc.Driver
+      jdbc.driver.className=com.mysql.cj.jdbc.Driver
       jdbc.url=jdbc:mysql://localhost:3306/mydb
     </value>
   </property>

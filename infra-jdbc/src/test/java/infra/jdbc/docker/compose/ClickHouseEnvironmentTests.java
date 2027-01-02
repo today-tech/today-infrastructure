@@ -17,6 +17,8 @@
 package infra.jdbc.docker.compose;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Collections;
 import java.util.Map;
@@ -30,6 +32,14 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
  * @author Stephane Nicoll
  */
 class ClickHouseEnvironmentTests {
+
+  @ParameterizedTest
+  @ValueSource(strings = { "CLICKHOUSE_PASSWORD_FILE" })
+  void createWhenHasFileVariableThrowsException(String fileVariable) {
+    assertThatIllegalStateException().isThrownBy(() -> new ClickHouseEnvironment(
+            Map.of(fileVariable, "/run/secrets/value")))
+            .withMessage(fileVariable + " is not supported");
+  }
 
 	@Test
 	void createWhenNoPasswordThrowsException() {

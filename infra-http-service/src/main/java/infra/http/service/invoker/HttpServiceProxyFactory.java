@@ -45,6 +45,7 @@ import infra.format.support.DefaultFormattingConversionService;
 import infra.http.service.annotation.HttpExchange;
 import infra.util.Assert;
 import infra.util.Feature;
+import infra.util.ReflectionUtils;
 import infra.web.annotation.RequestMapping;
 
 import static infra.util.FeatureDetector.isPresent;
@@ -95,14 +96,18 @@ public final class HttpServiceProxyFactory {
    * @param <S> the HTTP service type
    * @return the created proxy
    */
-  @SuppressWarnings("unchecked")
   public <S> S createClient(Class<S> serviceType) {
     List<HttpServiceMethod> httpServiceMethods =
             MethodIntrospector.filterMethods(serviceType, this::isExchangeMethod).stream()
                     .map(method -> createHttpServiceMethod(serviceType, method))
                     .toList();
 
-    MethodInterceptor interceptor = new HttpServiceMethodInterceptor(httpServiceMethods);
+    return getProxy(serviceType, httpServiceMethods);
+  }
+
+  @SuppressWarnings("unchecked")
+  private <S> S getProxy(Class<S> serviceType, List<HttpServiceMethod> httpServiceMethods) {
+    MethodInterceptor interceptor = new HttpServiceMethodInterceptor(serviceType, httpServiceMethods);
     ProxyFactory factory = new ProxyFactory(serviceType, interceptor);
 
     for (ProxyFactoryCustomizer customizer : this.proxyFactoryCustomizers) {
@@ -350,9 +355,12 @@ public final class HttpServiceProxyFactory {
    */
   private static final class HttpServiceMethodInterceptor implements MethodInterceptor {
 
+    private final Class<?> serviceType;
+
     private final Map<Method, HttpServiceMethod> httpServiceMethods;
 
-    private HttpServiceMethodInterceptor(List<HttpServiceMethod> methods) {
+    private HttpServiceMethodInterceptor(Class<?> serviceType, List<HttpServiceMethod> methods) {
+      this.serviceType = serviceType;
       this.httpServiceMethods = methods.stream()
               .collect(Collectors.toMap(HttpServiceMethod::getMethod, Function.identity()));
     }
@@ -369,6 +377,9 @@ public final class HttpServiceProxyFactory {
           Object proxy = inv.getProxy();
           return InvocationHandler.invokeDefault(proxy, method, invocation.getArguments());
         }
+      }
+      if (ReflectionUtils.isToStringMethod(method)) {
+        return "HTTP service proxy for [" + this.serviceType.getName() + "]";
       }
       throw new IllegalStateException("Unexpected method invocation: " + method);
     }

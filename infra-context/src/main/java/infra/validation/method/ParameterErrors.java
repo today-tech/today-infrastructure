@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.validation.method;
 
@@ -206,7 +206,7 @@ public class ParameterErrors extends ParameterValidationResult implements Errors
   @Nullable
   @Override
   public Object getFieldValue(String field) {
-    return this.errors.getFieldError(field);
+    return this.errors.getFieldValue(field);
   }
 
   @Nullable

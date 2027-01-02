@@ -265,6 +265,45 @@ public class ProtobufDecoderTests extends AbstractDecoderTests<ProtobufDecoder> 
   }
 
   @Test
+  void decodeTruncatedMessage() throws IOException {
+    ByteArrayOutputStream secondMessage = new ByteArrayOutputStream();
+    this.testMsg2.writeDelimitedTo(secondMessage);
+    byte[] secondMessageBytes = secondMessage.toByteArray();
+
+    DataBuffer buffer = this.bufferFactory.allocateBuffer();
+    this.testMsg1.writeDelimitedTo(buffer.asOutputStream());
+    buffer.write(secondMessageBytes, 0, secondMessageBytes.length / 2);
+
+    testDecode(Mono.just(buffer), Msg.class, step -> step
+            .expectNext(this.testMsg1)
+            .verifyError(DecodingException.class));
+  }
+
+  @Test
+  void decodeEmptyMessage() throws IOException {
+    DataBuffer buffer = this.bufferFactory.allocateBuffer();
+    this.testMsg1.writeDelimitedTo(buffer.asOutputStream());
+    Msg.getDefaultInstance().writeDelimitedTo(buffer.asOutputStream());
+    this.testMsg2.writeDelimitedTo(buffer.asOutputStream());
+    Msg.getDefaultInstance().writeDelimitedTo(buffer.asOutputStream());
+
+    testDecode(Mono.just(buffer), Msg.class, step -> step
+            .expectNext(this.testMsg1)
+            .expectNext(Msg.getDefaultInstance())
+            .expectNext(this.testMsg2)
+            .expectNext(Msg.getDefaultInstance())
+            .verifyComplete());
+  }
+
+  @Test
+  void decodeTruncatedMessageSize() {
+    DataBuffer buffer = this.bufferFactory.allocateBuffer();
+    buffer.write((byte) 0x80);
+
+    testDecode(Mono.just(buffer), Msg.class, step -> step.verifyError(DecodingException.class));
+  }
+
+  @Test
   public void decodeMergedChunks() throws IOException {
     DataBuffer buffer = this.bufferFactory.allocateBuffer(256);
     this.testMsg1.writeDelimitedTo(buffer.asOutputStream());

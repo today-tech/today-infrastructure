@@ -338,7 +338,7 @@ final class JdkDynamicAopProxy implements AopProxy, InvocationHandler, Serializa
       boolean equalsDefined = false;
       boolean hashCodeDefined = false;
       for (Class<?> proxiedInterface : this.proxiedInterfaces) {
-        Method[] methods = proxiedInterface.getDeclaredMethods();
+        Method[] methods = ReflectionUtils.getDeclaredMethods(proxiedInterface);
         for (Method method : methods) {
           if (ReflectionUtils.isEqualsMethod(method)) {
             equalsDefined = true;

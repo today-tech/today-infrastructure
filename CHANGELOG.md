@@ -23,6 +23,7 @@
 
 ### Changed
 
+- 在首次应用 `BEFORE` 或 `AFTER` 重置策略前，测试监听器不会为重置模拟对象而初始化 Mockito。
 - 1.0 开发线的 Maven groupId 改为 `cn.infra-tech`，应用 Gradle 插件 ID 改为 `cn.infra-tech.application`，Java 包名仍为 `infra.*`。
 - 响应式 `MockServerHttpRequest` 的 `sslInfo(...)` 现在返回构建器，支持链式调用。已编译的调用方需重新编译。
 
@@ -35,6 +36,9 @@
 
 ### Fixed
 
+- 方法参数校验失败时，`ParameterErrors.getFieldValue()` 返回字段值，修复了此前返回 `FieldError` 或 `null` 的问题。
+- AOP 方法匹配器取并集时，运行期按各分支的类过滤器和静态条件筛选，避免调用静态匹配器的运行期方法或遗漏引介接口。
+- HTTP 接口使用带 `charset` 参数的 `application/x-www-form-urlencoded` 时，将请求参数写入表单正文，避免拼入 URL。
 - `@Sql` 脚本路径支持测试环境占位符，`ReflectionTestUtils` 对 CGLIB 未拦截的方法调用实际目标对象。
 - 修复 MockMvc 客户端上传 multipart 时丢失表单字段和文件、传递多条 Cookie 时丢失值，以及模拟响应遗漏 Cookie 属性的问题。
 - 修复两个测试客户端对 JSON 空值进行带类型 JSONPath 断言时的异常，以及 WebTestClient 主动读取未消费内容时未释放缓冲区的问题。

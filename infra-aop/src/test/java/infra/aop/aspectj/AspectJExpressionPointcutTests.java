@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.aop.aspectj;
 
@@ -39,7 +39,12 @@ import infra.aop.MethodMatcher;
 import infra.aop.Pointcut;
 import infra.aop.framework.DefaultMethodInvocation;
 import infra.aop.framework.ProxyFactory;
+import infra.aop.interceptor.ExposeInvocationInterceptor;
+import infra.aop.support.ComposablePointcut;
 import infra.aop.support.DefaultPointcutAdvisor;
+import infra.aop.support.NameMatchMethodPointcut;
+import infra.aop.testfixture.mixin.LockMixinAdvisor;
+import infra.aop.testfixture.mixin.Lockable;
 import infra.beans.testfixture.beans.IOther;
 import infra.beans.testfixture.beans.ITestBean;
 import infra.beans.testfixture.beans.TestBean;
@@ -79,6 +84,31 @@ public class AspectJExpressionPointcutTests {
     for (Method method : HasGeneric.class.getMethods()) {
       methodsOnHasGeneric.put(method.getName(), method);
     }
+  }
+
+  @Test
+  void dynamicMatchingProxyWithUnionAndIntroduction() {
+    // Only matches a proxy that implements Lockable, which requires an introduction.
+    String expression = "execution(int getAge()) && this(infra.aop.testfixture.mixin.Lockable)";
+    Pointcut lockablePointcut = getPointcut(expression);
+    Pointcut setNamePointcut = new NameMatchMethodPointcut().addMethodName("setName");
+    Pointcut union = new ComposablePointcut(lockablePointcut).union(setNamePointcut);
+    CallCountingInterceptor interceptor = new CallCountingInterceptor();
+
+    ProxyFactory pf = new ProxyFactory(new TestBean());
+    pf.addAdvisor(ExposeInvocationInterceptor.ADVISOR);
+    pf.addAdvisor(new LockMixinAdvisor());
+    pf.addAdvisor(new DefaultPointcutAdvisor(union, interceptor));
+    ITestBean testBean = (ITestBean) pf.getProxy();
+
+    assertThat(testBean).isInstanceOf(Lockable.class);
+    assertThat(interceptor.getCount()).as("Calls should be 0").isEqualTo(0);
+    testBean.getAge();
+    assertThat(interceptor.getCount()).as("Calls should be 1").isEqualTo(1);
+    testBean.setName("test");
+    assertThat(interceptor.getCount()).as("Calls should be 2").isEqualTo(2);
+    testBean.setAge(90);
+    assertThat(interceptor.getCount()).as("Calls should still be 2").isEqualTo(2);
   }
 
   @Test

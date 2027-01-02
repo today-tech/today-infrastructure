@@ -48,6 +48,14 @@ import static org.mockito.Mockito.mock;
 class DefaultWebTestClientTests {
 
   @Test
+  void assertsMappedBodyWithConsumer() {
+    WebTestClient client = WebTestClient.bindToServer(this.connector).build();
+    var body = client.get().uri("/").exchange().expectBody(String.class);
+
+    body.value(String::length, length -> assertThat(length).isEqualTo(4)).isEqualTo("done");
+  }
+
+  @Test
   void consumesTheStreamingResultWithItsExchangeMetadata() {
     WebTestClient client = WebTestClient.bindToServer(this.connector).build();
     var result = client.get().uri("/stream").exchange().returnResult(String.class);

@@ -14,10 +14,13 @@
  * limitations under the License.
  */
 
+// Modifications Copyright 2017 - 2027 the TODAY authors.
+
 package infra.test.context.bean.override.mockito;
 
 import org.junit.jupiter.api.Test;
 
+import infra.core.test.tools.CompileWithForkedClassLoader;
 import infra.test.context.TestContext;
 
 import static org.mockito.Mockito.mock;
@@ -34,6 +37,18 @@ import static org.mockito.Mockito.when;
 class MockitoResetTestExecutionListenerTests {
 
   private final TestContext testContext = mock();
+
+  @Test
+  @CompileWithForkedClassLoader  // Other tests in this JVM may have applied a MockReset.
+  void isNoOpWhenMockResetHasNotBeenApplied() {
+    when(testContext.hasApplicationContext()).thenReturn(true);
+
+    MockitoResetTestExecutionListener listener = new MockitoResetTestExecutionListener();
+    listener.beforeTestMethod(testContext);
+    listener.afterTestMethod(testContext);
+
+    verify(testContext, never()).getApplicationContext();
+  }
 
   @Test
   void beforeTestMethodIsNoOpWhenContextIsNotAvailable() {

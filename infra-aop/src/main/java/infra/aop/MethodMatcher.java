@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.aop;
 
@@ -26,6 +26,7 @@ import java.io.Serializable;
 import java.lang.reflect.Method;
 import java.util.Objects;
 
+import infra.aop.support.AopUtils;
 import infra.util.Assert;
 
 /**
@@ -242,7 +243,20 @@ public interface MethodMatcher {
 
     @Override
     public boolean matches(MethodInvocation invocation) {
-      return this.mm1.matches(invocation) || this.mm2.matches(invocation);
+      Method method = invocation.getMethod();
+      Class<?> targetClass = AopUtils.getTargetClass(invocation);
+      // Only one branch needed to match statically, so recheck each branch separately.
+      return (matchesClass1(targetClass) && matchesAtRuntime(this.mm1, method, targetClass, invocation)) ||
+              (matchesClass2(targetClass) && matchesAtRuntime(this.mm2, method, targetClass, invocation));
+    }
+
+    private static boolean matchesAtRuntime(MethodMatcher mm, Method method, Class<?> targetClass,
+            MethodInvocation invocation) {
+      if (mm.isRuntime()) {
+        // Introductions are unknown here. Let the runtime check make the final decision.
+        return MethodMatcher.matches(mm, method, targetClass, true) && mm.matches(invocation);
+      }
+      return mm.matches(method, targetClass);
     }
 
     @Override

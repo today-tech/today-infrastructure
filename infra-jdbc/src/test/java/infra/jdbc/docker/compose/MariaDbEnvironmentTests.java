@@ -17,9 +17,14 @@
 package infra.jdbc.docker.compose;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Collections;
 import java.util.Map;
+import java.util.HashMap;
+
+import org.jspecify.annotations.Nullable;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
@@ -34,6 +39,17 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
  * @author Scott Frederick
  */
 class MariaDbEnvironmentTests {
+
+  @ParameterizedTest
+  @ValueSource(strings = { "MARIADB_USER_FILE", "MYSQL_USER_FILE", "MARIADB_PASSWORD_FILE", "MYSQL_PASSWORD_FILE",
+          "MARIADB_ROOT_PASSWORD_FILE", "MYSQL_ROOT_PASSWORD_FILE", "MARIADB_DATABASE_FILE", "MYSQL_DATABASE_FILE" })
+  void createWhenHasFileVariableThrowsException(String fileVariable) {
+    Map<String, @Nullable String> env = new HashMap<>(Map.of("MARIADB_USER", "myself", "MARIADB_PASSWORD", "secret",
+            "MARIADB_DATABASE", "db"));
+    env.put(fileVariable, "/run/secrets/value");
+    assertThatIllegalStateException().isThrownBy(() -> new MariaDbEnvironment(env))
+            .withMessage(fileVariable + " is not supported");
+  }
 
 	@Test
 	void createWhenHasMariadbRandomRootPasswordThrowsException() {

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.http.service.invoker;
 
@@ -592,8 +592,8 @@ public class HttpRequestValues {
     }
 
     private boolean hasFormDataContentType() {
-      return (this.headers != null &&
-              MediaType.APPLICATION_FORM_URLENCODED.equals(this.headers.getContentType()));
+      MediaType contentType = getContentType();
+      return (contentType != null && contentType.equalsTypeAndSubtype(MediaType.APPLICATION_FORM_URLENCODED));
     }
 
     private String appendQueryParams(String uriTemplate, Map<String, String> uriVars, MultiValueMap<String, String> requestParams) {

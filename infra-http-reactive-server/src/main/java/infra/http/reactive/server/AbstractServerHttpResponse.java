@@ -22,7 +22,6 @@ import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -57,6 +56,10 @@ public abstract class AbstractServerHttpResponse implements ServerHttpResponse {
    */
   private enum State {
     NEW, COMMITTING, COMMIT_ACTION_FAILED, COMMITTED
+  }
+
+  private enum BufferState {
+    PENDING, WRITTEN, RELEASED
   }
 
   private @Nullable Integer statusCode;
@@ -178,23 +181,26 @@ public abstract class AbstractServerHttpResponse implements ServerHttpResponse {
     if (body instanceof Mono) {
       return ((Mono<? extends DataBuffer>) body).flatMap(buffer -> {
                 touchDataBuffer(buffer);
-                AtomicBoolean subscribed = new AtomicBoolean();
+                AtomicReference<BufferState> bufferState = new AtomicReference<>(BufferState.PENDING);
+                Runnable releaseIfPending = () -> {
+                  if (bufferState.compareAndSet(BufferState.PENDING, BufferState.RELEASED)) {
+                    buffer.release();
+                  }
+                };
                 return doCommit(() -> {
                   try {
                     return writeWithInternal(
-                            Mono.fromCallable(() -> buffer)
-                                    .doOnSubscribe(s -> subscribed.set(true))
+                            Mono.fromCallable(() ->
+                                    (bufferState.compareAndExchange(BufferState.PENDING, BufferState.WRITTEN) !=
+                                            BufferState.RELEASED ? buffer : null))
+                                    .doOnCancel(releaseIfPending)
                                     .doOnDiscard(DataBuffer.class, DataBuffer.RELEASE_CONSUMER)
                     );
                   }
                   catch (Throwable ex) {
                     return Mono.error(ex);
                   }
-                }).doOnError(ex -> buffer.release()).doOnCancel(() -> {
-                  if (!subscribed.get()) {
-                    buffer.release();
-                  }
-                });
+                }).doOnError(ex -> releaseIfPending.run()).doOnCancel(releaseIfPending);
               })
               .doOnError(t -> getHeaders().clearContentHeaders())
               .doOnDiscard(DataBuffer.class, DataBuffer.RELEASE_CONSUMER);
