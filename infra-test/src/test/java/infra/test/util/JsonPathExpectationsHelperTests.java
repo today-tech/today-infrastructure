@@ -49,7 +49,7 @@ import static org.hamcrest.core.Is.is;
  */
 class JsonPathExpectationsHelperTests {
 
-  private static final Configuration JACKSON_MAPPING_CONFIGURATION = Configuration.defaultConfiguration()
+  static final Configuration JACKSON_MAPPING_CONFIGURATION = Configuration.defaultConfiguration()
           .mappingProvider(new JacksonMappingProvider());
 
   private static final String CONTENT = """
