@@ -241,7 +241,7 @@ public class FreeMarkerProperties implements InitializingBean, ApplicationContex
   public MimeType getContentType() {
     if (this.contentType.getCharset() == null) {
       Map<String, String> parameters = new LinkedHashMap<>();
-      parameters.put("charset", this.charset.name());
+      parameters.put(MimeType.PARAM_CHARSET, this.charset.name());
       parameters.putAll(this.contentType.getParameters());
       return new MimeType(this.contentType, parameters);
     }

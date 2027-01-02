@@ -54,6 +54,7 @@ import infra.http.converter.multipart.MultipartHttpMessageConverter;
 import infra.http.converter.xml.SourceHttpMessageConverter;
 import infra.util.DataSize;
 import infra.util.LinkedMultiValueMap;
+import infra.util.MimeType;
 import infra.util.MultiValueMap;
 
 import static infra.http.MediaType.APPLICATION_FORM_URLENCODED;
@@ -307,7 +308,7 @@ class FormHttpMessageConverterTests {
     parts.add("json", entity);
 
     Map<String, String> parameters = new LinkedHashMap<>(2);
-    parameters.put("charset", StandardCharsets.UTF_8.name());
+    parameters.put(MimeType.PARAM_CHARSET, StandardCharsets.UTF_8.name());
     parameters.put("foo", "bar");
 
     StreamingMockHttpOutputMessage outputMessage = new StreamingMockHttpOutputMessage();
@@ -391,7 +392,7 @@ class FormHttpMessageConverterTests {
     parts.add("xml", entity);
 
     Map<String, String> parameters = new LinkedHashMap<>(2);
-    parameters.put("charset", StandardCharsets.UTF_8.name());
+    parameters.put(MimeType.PARAM_CHARSET, StandardCharsets.UTF_8.name());
     parameters.put("foo", "bar");
 
     StreamingMockHttpOutputMessage outputMessage = new StreamingMockHttpOutputMessage();

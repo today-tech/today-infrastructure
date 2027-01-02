@@ -50,6 +50,7 @@ import infra.session.Session;
 import infra.session.SessionManager;
 import infra.util.CollectionUtils;
 import infra.util.LinkedCaseInsensitiveMap;
+import infra.util.MimeType;
 import infra.util.MultiValueMap;
 import infra.util.StringUtils;
 import infra.web.AbstractServerHttpExchange;
@@ -421,7 +422,7 @@ public class MockServerHttpExchange extends AbstractServerHttpExchange implement
           Charset charSet = Charset.forName(requestEncoding);
           Map<String, String> params = new LinkedCaseInsensitiveMap<>();
           params.putAll(contentType.getParameters());
-          params.put("charset", charSet.toString());
+          params.put(MimeType.PARAM_CHARSET, charSet.toString());
           MediaType mediaType = new MediaType(contentType.getType(), contentType.getSubtype(), params);
           httpHeaders.setContentType(mediaType);
         }

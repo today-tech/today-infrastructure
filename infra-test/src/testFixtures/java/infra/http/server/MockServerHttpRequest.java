@@ -44,6 +44,7 @@ import infra.http.MediaType;
 import infra.util.ArrayIterator;
 import infra.util.Assert;
 import infra.util.LinkedCaseInsensitiveMap;
+import infra.util.MimeType;
 import infra.util.StringUtils;
 import infra.web.mock.MockRequest;
 import infra.web.mock.MockUtils;
@@ -170,7 +171,7 @@ public class MockServerHttpRequest extends AbstractHttpRequest implements Server
             Charset charSet = Charset.forName(requestEncoding);
             Map<String, String> params = new LinkedCaseInsensitiveMap<>();
             params.putAll(contentType.getParameters());
-            params.put("charset", charSet.toString());
+            params.put(MimeType.PARAM_CHARSET, charSet.toString());
             MediaType mediaType = new MediaType(contentType.getType(), contentType.getSubtype(), params);
             this.headers.setContentType(mediaType);
           }

@@ -54,6 +54,7 @@ import infra.lang.Constant;
 import infra.util.Assert;
 import infra.util.CollectionUtils;
 import infra.util.LinkedMultiValueMap;
+import infra.util.MimeType;
 import infra.util.MimeTypeUtils;
 import infra.util.MultiValueMap;
 
@@ -312,11 +313,11 @@ public class MultipartHttpMessageConverter implements SmartHttpMessageConverter<
     if (!isFilenameCharsetSet()
             && !this.charset.equals(StandardCharsets.UTF_8)
             && !this.charset.equals(StandardCharsets.US_ASCII)) {
-      parameters.put("charset", this.charset.name());
+      parameters.put(MimeType.PARAM_CHARSET, this.charset.name());
     }
 
     byte[] boundary = generateMultipartBoundary();
-    parameters.put("boundary", new String(boundary, StandardCharsets.US_ASCII));
+    parameters.put(HttpHeaders.BOUNDARY, new String(boundary, StandardCharsets.US_ASCII));
 
     // Add parameters to output content type
     contentType = new MediaType(contentType, parameters);
