@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.context.properties.bind;
 
@@ -104,7 +104,7 @@ class BindResultTests {
   void mapWhenMapperIsNullShouldThrowException() {
     BindResult<String> result = BindResult.of("foo");
     assertThatIllegalArgumentException().isThrownBy(() -> result.map(null))
-            .withMessageContaining("Mapper is required");
+            .withMessageContaining("mapper is required");
   }
 
   @Test
@@ -112,6 +112,12 @@ class BindResultTests {
     BindResult<String> result = BindResult.of("foo");
     given(this.mapper.apply("foo")).willReturn("bar");
     assertThat(result.map(this.mapper).get()).isEqualTo("bar");
+  }
+
+  @Test
+  void mapWhenMapperReturnsNullShouldReturnUnbound() {
+    BindResult<String> result = BindResult.of("foo").map(value -> null);
+    assertThat(result.isBound()).isFalse();
   }
 
   @Test

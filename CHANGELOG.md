@@ -36,6 +36,7 @@
 
 ### Fixed
 
+- 修正 `BindResult` 的空值标注：`map` 的映射函数可以返回 `null`，此时结果为未绑定；`equals` 可以接收 `null`。
 - 方法参数校验失败时，`ParameterErrors.getFieldValue()` 返回字段值，修复了此前返回 `FieldError` 或 `null` 的问题。
 - AOP 方法匹配器取并集时，运行期按各分支的类过滤器和静态条件筛选，避免调用静态匹配器的运行期方法或遗漏引介接口。
 - HTTP 接口使用带 `charset` 参数的 `application/x-www-form-urlencoded` 时，将请求参数写入表单正文，避免拼入 URL。

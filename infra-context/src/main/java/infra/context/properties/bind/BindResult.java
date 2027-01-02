@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-// Modifications Copyright 2017 - 2026 the TODAY authors.
+// Modifications Copyright 2017 - 2027 the TODAY authors.
 
 package infra.context.properties.bind;
 
@@ -25,8 +25,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import infra.util.Assert;
 import infra.lang.Contract;
+import infra.util.Assert;
 import infra.util.ObjectUtils;
 
 /**
@@ -42,8 +42,7 @@ public final class BindResult<T> {
 
   private static final BindResult<?> UNBOUND = new BindResult<>(null);
 
-  @Nullable
-  private final T value;
+  private final @Nullable T value;
 
   private BindResult(@Nullable T value) {
     this.value = value;
@@ -87,8 +86,8 @@ public final class BindResult<T> {
   }
 
   /**
-   * Apply the provided mapping function to the bound value, or return an updated
-   * unbound result if no value has been bound.
+   * Apply the provided mapping function to the bound value. Return an unbound result
+   * if no value has been bound or the mapping function returns {@code null}.
    *
    * @param <U> the type of the result of the mapping function
    * @param mapper a mapping function to apply to the bound value. The mapper will not
@@ -96,9 +95,9 @@ public final class BindResult<T> {
    * @return a {@code BindResult} describing the result of applying a mapping function
    * to the value of this {@code BindResult}.
    */
-  public <U> BindResult<U> map(Function<? super T, ? extends U> mapper) {
-    Assert.notNull(mapper, "Mapper is required");
-    return of((this.value != null) ? mapper.apply(this.value) : null);
+  public <U> BindResult<U> map(Function<? super T, ? extends @Nullable U> mapper) {
+    Assert.notNull(mapper, "mapper is required");
+    return of(this.value != null ? mapper.apply(this.value) : null);
   }
 
   /**
@@ -156,7 +155,7 @@ public final class BindResult<T> {
   }
 
   @Override
-  public boolean equals(Object obj) {
+  public boolean equals(@Nullable Object obj) {
     if (this == obj) {
       return true;
     }
